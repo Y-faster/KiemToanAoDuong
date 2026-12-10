@@ -35,7 +35,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 ## Lệnh
 - pnpm test — toàn bộ test (unit + golden)
 - pnpm test:unit — unit, schema data/golden (phải luôn xanh)
-- pnpm test:golden — chỉ golden (P0: đỏ có chủ đích vì lõi chưa cài đặt)
+- pnpm test:golden — chỉ golden (P1: G1, G2, G2b, G3, G5 phải xanh; G6 bỏ qua đến P2)
 - pnpm lint && pnpm typecheck
 - pnpm verify — lint + typecheck + unit + golden
 - Trích lại golden từ bảng tính: xem tools/golden-extract/README.md (cần LibreOffice)

@@ -31,9 +31,7 @@ jobs:
   golden:
     name: Golden (G1–G6)
     runs-on: ubuntu-latest
-    # P0: lõi chưa cài đặt nên golden đỏ có chủ đích. Bỏ dòng dưới khi P1 làm xanh G1, G2, G3, G5,
-    # rồi bật branch protection cho main yêu cầu job này (docs/decisions/0001).
-    continue-on-error: true
+    # P1: G1, G2, G2b, G3 (b, c), G5 xanh nên job này bắt buộc xanh. G6 (P2) đang describe.skip.
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4
