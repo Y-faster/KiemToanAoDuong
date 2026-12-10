@@ -1,0 +1,12 @@
+node_modules/
+dist/
+*.tsbuildinfo
+coverage/
+.DS_Store
+.env*
+# Tài liệu có bản quyền / hồ sơ dự án: KHÔNG commit (xem reference/README.md)
+reference/*
+!reference/README.md
+# file trung gian của tools/golden-extract
+_spreadsheet_raw.json
+__pycache__/

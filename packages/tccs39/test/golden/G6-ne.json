@@ -1,0 +1,596 @@
+{
+  "id": "G6-ne",
+  "group": "G6",
+  "title": "Quy đổi N_e – theo phổ trục nhập trực tiếp và suy từ thành phần xe",
+  "source": {
+    "type": "spreadsheet",
+    "revision": "Kiem toan Ao duong cung TCCS39-2022 (Google Sheets, sửa 07/12/2026), D12 = v3.0",
+    "sha256": "e0e5a40cfc2c84cf4bbf2818f23b1fd5b2df468b04e6b5e39d1b3c100bcfc8ed",
+    "engine": "LibreOffice headless calculateAll()",
+    "extractedAt": "2026-12-10",
+    "sheet": "Quy Doi Truc Xe (Ne)",
+    "state": "nguyên trạng; đổi ô D15 giữa hai cách tính"
+  },
+  "cases": {
+    "vehicle-mix": {
+      "input": {
+        "ADTT": 300.0,
+        "designLife": 20.0,
+        "gr": 0.05,
+        "kch": 0.55,
+        "fL": 1.0,
+        "nPer3000": 1.0,
+        "eta": 0.35,
+        "axleSource": "vehicle-mix",
+        "axleSpectrum": [
+          {
+            "p": 0.4,
+            "P": 60.0
+          },
+          {
+            "p": 0.35,
+            "P": 100.0
+          },
+          {
+            "p": 0.2,
+            "P": 120.0
+          },
+          {
+            "p": 0.05,
+            "P": 150.0
+          }
+        ],
+        "vehicleMix": [
+          {
+            "name": "Xe tải nhẹ 2 trục 6 bánh (≈ 3,5–5 t hàng), đầy tải",
+            "q": 0.35,
+            "axles": [
+              30.0,
+              65.0
+            ]
+          },
+          {
+            "name": "Xe tải trung 2 trục (tổng ≤ 16 t), đầy tải đúng giới hạn",
+            "q": 0.25,
+            "axles": [
+              60.0,
+              100.0
+            ]
+          },
+          {
+            "name": "Xe khách lớn 2 trục, chở đầy",
+            "q": 0.0,
+            "axles": [
+              60.0,
+              100.0
+            ]
+          },
+          {
+            "name": "Xe tải 3 trục (trục trước + cụm trục kép sau), đầy tải",
+            "q": 0.1,
+            "axles": [
+              60.0,
+              90.0,
+              90.0
+            ]
+          },
+          {
+            "name": "Xe tải 4 trục (2 trục trước + cụm trục kép sau), đầy tải",
+            "q": 0.1,
+            "axles": [
+              60.0,
+              60.0,
+              90.0,
+              90.0
+            ]
+          },
+          {
+            "name": "Đầu kéo + sơ mi rơ moóc 5 trục (container 40'), đầy tải",
+            "q": 0.05,
+            "axles": [
+              60.0,
+              90.0,
+              90.0,
+              90.0,
+              90.0
+            ]
+          },
+          {
+            "name": "Đầu kéo + sơ mi rơ moóc 6 trục (SMRM cụm trục ba), đầy tải",
+            "q": 0.08,
+            "axles": [
+              60.0,
+              90.0,
+              90.0,
+              80.0,
+              80.0,
+              80.0
+            ]
+          },
+          {
+            "name": "Xe ben 4 trục / xe chở vật liệu, vượt tải ≈ 40% (kịch bản)",
+            "q": 0.02,
+            "axles": [
+              70.0,
+              70.0,
+              140.0,
+              140.0
+            ]
+          },
+          {
+            "name": "Đầu kéo + SMRM 5 trục chở container rỗng (chiều về)",
+            "q": 0.05,
+            "axles": [
+              55.0,
+              45.0,
+              45.0,
+              25.0,
+              25.0
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "axleSpectrum": [
+          {
+            "p": 0.4,
+            "P": 60.0,
+            "kp": 0.00028211099074559984,
+            "kpTimesP": 0.00011284439629823994,
+            "row": 19
+          },
+          {
+            "p": 0.35,
+            "P": 100.0,
+            "kp": 1.0,
+            "kpTimesP": 0.35,
+            "row": 20
+          },
+          {
+            "p": 0.2,
+            "P": 120.0,
+            "kp": 18.48842588950363,
+            "kpTimesP": 3.6976851779007265,
+            "row": 21
+          },
+          {
+            "p": 0.05,
+            "P": 150.0,
+            "kp": 656.8408355712891,
+            "kpTimesP": 32.84204177856446,
+            "row": 22
+          }
+        ],
+        "sumP": 1.0,
+        "sumKpP": 36.88983980086148,
+        "vehicleMix": [
+          {
+            "name": "Xe tải nhẹ 2 trục 6 bánh (≈ 3,5–5 t hàng), đầy tải",
+            "q": 0.35,
+            "axles": [
+              30.0,
+              65.0
+            ],
+            "nAxles": 2.0,
+            "K": 0.0010153494724931145,
+            "contribution": 3.900868368294816e-05,
+            "row": 38
+          },
+          {
+            "name": "Xe tải trung 2 trục (tổng ≤ 16 t), đầy tải đúng giới hạn",
+            "q": 0.25,
+            "axles": [
+              60.0,
+              100.0
+            ],
+            "nAxles": 2.0,
+            "K": 1.0002821109907456,
+            "contribution": 0.02744986509461172,
+            "row": 39
+          },
+          {
+            "name": "Xe khách lớn 2 trục, chở đầy",
+            "q": 0.0,
+            "axles": [
+              60.0,
+              100.0
+            ],
+            "nAxles": 2.0,
+            "K": 1.0002821109907456,
+            "contribution": 0.0,
+            "row": 40
+          },
+          {
+            "name": "Xe tải 3 trục (trục trước + cụm trục kép sau), đầy tải",
+            "q": 0.1,
+            "axles": [
+              60.0,
+              90.0,
+              90.0
+            ],
+            "nAxles": 3.0,
+            "K": 0.3708861487611139,
+            "contribution": 0.004071161380210612,
+            "row": 41
+          },
+          {
+            "name": "Xe tải 4 trục (2 trục trước + cụm trục kép sau), đầy tải",
+            "q": 0.1,
+            "axles": [
+              60.0,
+              60.0,
+              90.0,
+              90.0
+            ],
+            "nAxles": 4.0,
+            "K": 0.3711682597518595,
+            "contribution": 0.004074258070055441,
+            "row": 42
+          },
+          {
+            "name": "Đầu kéo + sơ mi rơ moóc 5 trục (container 40'), đầy tải",
+            "q": 0.05,
+            "axles": [
+              60.0,
+              90.0,
+              90.0,
+              90.0,
+              90.0
+            ],
+            "nAxles": 5.0,
+            "K": 0.7414901865314822,
+            "contribution": 0.004069613035288197,
+            "row": 43
+          },
+          {
+            "name": "Đầu kéo + sơ mi rơ moóc 6 trục (SMRM cụm trục ba), đầy tải",
+            "q": 0.08,
+            "axles": [
+              60.0,
+              90.0,
+              90.0,
+              80.0,
+              80.0,
+              80.0
+            ],
+            "nAxles": 6.0,
+            "K": 0.4553286417743108,
+            "contribution": 0.003998459123668805,
+            "row": 44
+          },
+          {
+            "name": "Xe ben 4 trục / xe chở vật liệu, vượt tải ≈ 40% (kịch bản)",
+            "q": 0.02,
+            "axles": [
+              70.0,
+              70.0,
+              140.0,
+              140.0
+            ],
+            "nAxles": 4.0,
+            "K": 435.5973141479877,
+            "contribution": 0.9562972187591658,
+            "row": 45
+          },
+          {
+            "name": "Đầu kéo + SMRM 5 trục chở container rỗng (chiều về)",
+            "q": 0.05,
+            "axles": [
+              55.0,
+              45.0,
+              45.0,
+              25.0,
+              25.0
+            ],
+            "nAxles": 5.0,
+            "K": 7.576915804604668e-05,
+            "contribution": 4.1585331654812293e-07,
+            "row": 46
+          }
+        ],
+        "sumQ": 1.0,
+        "meanAxlesPerVehicle": 2.96,
+        "meanKPerAxle": 3.0777304773650442,
+        "sumQK": 9.110082213000531,
+        "ADTTlane": 165.0,
+        "Ns1": 1503.1635651450877,
+        "Ne": 6349626.909776813,
+        "trafficClass": "heavy"
+      }
+    },
+    "axle-spectrum": {
+      "input": {
+        "ADTT": 300.0,
+        "designLife": 20.0,
+        "gr": 0.05,
+        "kch": 0.55,
+        "fL": 1.0,
+        "nPer3000": 1.0,
+        "eta": 0.35,
+        "axleSource": "axle-spectrum",
+        "axleSpectrum": [
+          {
+            "p": 0.4,
+            "P": 60.0
+          },
+          {
+            "p": 0.35,
+            "P": 100.0
+          },
+          {
+            "p": 0.2,
+            "P": 120.0
+          },
+          {
+            "p": 0.05,
+            "P": 150.0
+          }
+        ],
+        "vehicleMix": [
+          {
+            "name": "Xe tải nhẹ 2 trục 6 bánh (≈ 3,5–5 t hàng), đầy tải",
+            "q": 0.35,
+            "axles": [
+              30.0,
+              65.0
+            ]
+          },
+          {
+            "name": "Xe tải trung 2 trục (tổng ≤ 16 t), đầy tải đúng giới hạn",
+            "q": 0.25,
+            "axles": [
+              60.0,
+              100.0
+            ]
+          },
+          {
+            "name": "Xe khách lớn 2 trục, chở đầy",
+            "q": 0.0,
+            "axles": [
+              60.0,
+              100.0
+            ]
+          },
+          {
+            "name": "Xe tải 3 trục (trục trước + cụm trục kép sau), đầy tải",
+            "q": 0.1,
+            "axles": [
+              60.0,
+              90.0,
+              90.0
+            ]
+          },
+          {
+            "name": "Xe tải 4 trục (2 trục trước + cụm trục kép sau), đầy tải",
+            "q": 0.1,
+            "axles": [
+              60.0,
+              60.0,
+              90.0,
+              90.0
+            ]
+          },
+          {
+            "name": "Đầu kéo + sơ mi rơ moóc 5 trục (container 40'), đầy tải",
+            "q": 0.05,
+            "axles": [
+              60.0,
+              90.0,
+              90.0,
+              90.0,
+              90.0
+            ]
+          },
+          {
+            "name": "Đầu kéo + sơ mi rơ moóc 6 trục (SMRM cụm trục ba), đầy tải",
+            "q": 0.08,
+            "axles": [
+              60.0,
+              90.0,
+              90.0,
+              80.0,
+              80.0,
+              80.0
+            ]
+          },
+          {
+            "name": "Xe ben 4 trục / xe chở vật liệu, vượt tải ≈ 40% (kịch bản)",
+            "q": 0.02,
+            "axles": [
+              70.0,
+              70.0,
+              140.0,
+              140.0
+            ]
+          },
+          {
+            "name": "Đầu kéo + SMRM 5 trục chở container rỗng (chiều về)",
+            "q": 0.05,
+            "axles": [
+              55.0,
+              45.0,
+              45.0,
+              25.0,
+              25.0
+            ]
+          }
+        ]
+      },
+      "expected": {
+        "axleSpectrum": [
+          {
+            "p": 0.4,
+            "P": 60.0,
+            "kp": 0.00028211099074559984,
+            "kpTimesP": 0.00011284439629823994,
+            "row": 19
+          },
+          {
+            "p": 0.35,
+            "P": 100.0,
+            "kp": 1.0,
+            "kpTimesP": 0.35,
+            "row": 20
+          },
+          {
+            "p": 0.2,
+            "P": 120.0,
+            "kp": 18.48842588950363,
+            "kpTimesP": 3.6976851779007265,
+            "row": 21
+          },
+          {
+            "p": 0.05,
+            "P": 150.0,
+            "kp": 656.8408355712891,
+            "kpTimesP": 32.84204177856446,
+            "row": 22
+          }
+        ],
+        "sumP": 1.0,
+        "sumKpP": 36.88983980086148,
+        "vehicleMix": [
+          {
+            "name": "Xe tải nhẹ 2 trục 6 bánh (≈ 3,5–5 t hàng), đầy tải",
+            "q": 0.35,
+            "axles": [
+              30.0,
+              65.0
+            ],
+            "nAxles": 2.0,
+            "K": 0.0010153494724931145,
+            "contribution": 3.900868368294816e-05,
+            "row": 38
+          },
+          {
+            "name": "Xe tải trung 2 trục (tổng ≤ 16 t), đầy tải đúng giới hạn",
+            "q": 0.25,
+            "axles": [
+              60.0,
+              100.0
+            ],
+            "nAxles": 2.0,
+            "K": 1.0002821109907456,
+            "contribution": 0.02744986509461172,
+            "row": 39
+          },
+          {
+            "name": "Xe khách lớn 2 trục, chở đầy",
+            "q": 0.0,
+            "axles": [
+              60.0,
+              100.0
+            ],
+            "nAxles": 2.0,
+            "K": 1.0002821109907456,
+            "contribution": 0.0,
+            "row": 40
+          },
+          {
+            "name": "Xe tải 3 trục (trục trước + cụm trục kép sau), đầy tải",
+            "q": 0.1,
+            "axles": [
+              60.0,
+              90.0,
+              90.0
+            ],
+            "nAxles": 3.0,
+            "K": 0.3708861487611139,
+            "contribution": 0.004071161380210612,
+            "row": 41
+          },
+          {
+            "name": "Xe tải 4 trục (2 trục trước + cụm trục kép sau), đầy tải",
+            "q": 0.1,
+            "axles": [
+              60.0,
+              60.0,
+              90.0,
+              90.0
+            ],
+            "nAxles": 4.0,
+            "K": 0.3711682597518595,
+            "contribution": 0.004074258070055441,
+            "row": 42
+          },
+          {
+            "name": "Đầu kéo + sơ mi rơ moóc 5 trục (container 40'), đầy tải",
+            "q": 0.05,
+            "axles": [
+              60.0,
+              90.0,
+              90.0,
+              90.0,
+              90.0
+            ],
+            "nAxles": 5.0,
+            "K": 0.7414901865314822,
+            "contribution": 0.004069613035288197,
+            "row": 43
+          },
+          {
+            "name": "Đầu kéo + sơ mi rơ moóc 6 trục (SMRM cụm trục ba), đầy tải",
+            "q": 0.08,
+            "axles": [
+              60.0,
+              90.0,
+              90.0,
+              80.0,
+              80.0,
+              80.0
+            ],
+            "nAxles": 6.0,
+            "K": 0.4553286417743108,
+            "contribution": 0.003998459123668805,
+            "row": 44
+          },
+          {
+            "name": "Xe ben 4 trục / xe chở vật liệu, vượt tải ≈ 40% (kịch bản)",
+            "q": 0.02,
+            "axles": [
+              70.0,
+              70.0,
+              140.0,
+              140.0
+            ],
+            "nAxles": 4.0,
+            "K": 435.5973141479877,
+            "contribution": 0.9562972187591658,
+            "row": 45
+          },
+          {
+            "name": "Đầu kéo + SMRM 5 trục chở container rỗng (chiều về)",
+            "q": 0.05,
+            "axles": [
+              55.0,
+              45.0,
+              45.0,
+              25.0,
+              25.0
+            ],
+            "nAxles": 5.0,
+            "K": 7.576915804604668e-05,
+            "contribution": 4.1585331654812293e-07,
+            "row": 46
+          }
+        ],
+        "sumQ": 1.0,
+        "meanAxlesPerVehicle": 2.96,
+        "meanKPerAxle": 3.0777304773650442,
+        "sumQK": 9.110082213000531,
+        "ADTTlane": 165.0,
+        "Ns1": 6086.823567142144,
+        "Ne": 25711811.816872355,
+        "trafficClass": "very-heavy"
+      }
+    }
+  },
+  "tolerance": {
+    "rel": 0.001,
+    "reason": "Số đọc lại từ ô bảng tính sau khi LibreOffice tính lại toàn bộ; không có số nào do script tự tính. Dung sai 0,1% theo kế hoạch (mục Bộ golden test)."
+  },
+  "notes": [
+    "Cùng một bộ số liệu đầu vào, hai cách cho N_e khác nhau khoảng 4 lần (phổ trục nhập trực tiếp ≈ 25,7·10^6 → quy mô Rất nặng; suy từ thành phần xe ≈ 6,35·10^6 → Nặng). Phổ trục ở Mục II là số liệu cũ nhập theo loại xe, bảng tính ghi 'cần thay bằng phổ trục cân xe'. Golden chỉ khóa công thức, không xác nhận số liệu giao thông.",
+    "Ô n/3000 (D13) đang tạm lấy 1,00 vì chưa có số liệu cân xe."
+  ]
+}

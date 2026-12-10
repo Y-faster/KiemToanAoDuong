@@ -1,0 +1,78 @@
+{
+  "id": "slab-thickness-reference",
+  "title": "Chiều dày tấm BTXM tham khảo (cm) theo cấp đường và quy mô giao thông",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Bảng 2, Điều 5.1.4",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "note": "Bảng 2 mang tính tham khảo để chọn h_c sơ bộ; h_c chính thức theo kết quả kiểm toán (Điều 5.1.4). Ô trống trong Bảng 2 ghi null = tiêu chuẩn không quy định.",
+  "unit": "cm",
+  "records": [
+    {
+      "roadClasses": [
+        "expressway"
+      ],
+      "extreme": {
+        "min": 32,
+        "max": null
+      },
+      "very-heavy": {
+        "min": 28,
+        "max": 32
+      },
+      "heavy": {
+        "min": 25,
+        "max": 28
+      },
+      "medium": null,
+      "light": null,
+      "source": "Bảng 2"
+    },
+    {
+      "roadClasses": [
+        "I",
+        "II",
+        "III"
+      ],
+      "extreme": {
+        "min": 30,
+        "max": null
+      },
+      "very-heavy": {
+        "min": 26,
+        "max": 30
+      },
+      "heavy": {
+        "min": 24,
+        "max": 27
+      },
+      "medium": {
+        "min": 22,
+        "max": 25
+      },
+      "light": null,
+      "source": "Bảng 2"
+    },
+    {
+      "roadClasses": [
+        "IV",
+        "V",
+        "VI"
+      ],
+      "extreme": null,
+      "very-heavy": null,
+      "heavy": null,
+      "medium": {
+        "min": 20,
+        "max": 24
+      },
+      "light": {
+        "min": 18,
+        "max": 20
+      },
+      "source": "Bảng 2"
+    }
+  ]
+}

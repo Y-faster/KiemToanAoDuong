@@ -1,0 +1,53 @@
+{
+  "id": "traffic-classes",
+  "title": "Phân cấp quy mô giao thông theo N_e",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Bảng 1, Điều 3.4",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "note": "Bảng 1 ghi khoảng dạng '3.10^4 ÷ 1.10^6', không nói rõ giá trị đúng bằng ranh giới thuộc cấp nào. Bảng tính xếp: Nhẹ khi N_e < 3·10^4; các cấp trên lấy cận trên khép (≤). Quy ước ranh giới này là nhận định – xem docs/decisions/0002-p0-unresolved.md (U-01).",
+  "boundaryRule": {
+    "value": "lower-open-upper-closed-except-light",
+    "engineeringJudgment": true,
+    "source": "Bảng tính D32"
+  },
+  "records": [
+    {
+      "key": "light",
+      "label": "Nhẹ",
+      "NeMin": null,
+      "NeMax": 30000.0,
+      "source": "Bảng 1"
+    },
+    {
+      "key": "medium",
+      "label": "Trung bình",
+      "NeMin": 30000.0,
+      "NeMax": 1000000.0,
+      "source": "Bảng 1"
+    },
+    {
+      "key": "heavy",
+      "label": "Nặng",
+      "NeMin": 1000000.0,
+      "NeMax": 20000000.0,
+      "source": "Bảng 1"
+    },
+    {
+      "key": "very-heavy",
+      "label": "Rất nặng",
+      "NeMin": 20000000.0,
+      "NeMax": 10000000000.0,
+      "source": "Bảng 1"
+    },
+    {
+      "key": "extreme",
+      "label": "Cực nặng",
+      "NeMin": 10000000000.0,
+      "NeMax": null,
+      "source": "Bảng 1"
+    }
+  ]
+}

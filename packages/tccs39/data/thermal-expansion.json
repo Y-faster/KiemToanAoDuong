@@ -1,0 +1,44 @@
+{
+  "id": "thermal-expansion",
+  "title": "Hệ số dãn nở nhiệt α_c của BTXM theo loại đá cốt liệu thô",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Bảng 10, Điều 8.3.6",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "note": "Bảng tính gộp 'Đá silic / Sa thạch' thành một lựa chọn (cùng 12·10^-6). Điều 8.3.6 ghi 'có thể chọn trị số theo Bảng 10' nên cho phép ghi đè có nguồn (xem errata E-B2-alphaC).",
+  "unit": "1/°C",
+  "records": [
+    {
+      "aggregate": "silica",
+      "label": "Đá silic",
+      "alphaC": 1.2e-05,
+      "source": "Bảng 10"
+    },
+    {
+      "aggregate": "sandstone",
+      "label": "Sa thạch",
+      "alphaC": 1.2e-05,
+      "source": "Bảng 10"
+    },
+    {
+      "aggregate": "gravel",
+      "label": "Cuội sỏi",
+      "alphaC": 1.1e-05,
+      "source": "Bảng 10"
+    },
+    {
+      "aggregate": "granite",
+      "label": "Granit",
+      "alphaC": 1e-05,
+      "source": "Bảng 10"
+    },
+    {
+      "aggregate": "limestone",
+      "label": "Đá vôi",
+      "alphaC": 7e-06,
+      "source": "Bảng 10"
+    }
+  ]
+}

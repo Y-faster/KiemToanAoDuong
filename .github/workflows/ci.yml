@@ -1,0 +1,57 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  verify:
+    name: Lint, typecheck, unit
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm lint
+      - run: pnpm typecheck
+      - run: pnpm test:unit
+
+  golden:
+    name: Golden (G1–G6)
+    runs-on: ubuntu-latest
+    # P0: lõi chưa cài đặt nên golden đỏ có chủ đích. Bỏ dòng dưới khi P1 làm xanh G1, G2, G3, G5,
+    # rồi bật branch protection cho main yêu cầu job này (docs/decisions/0001).
+    continue-on-error: true
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Golden tests
+        run: pnpm test:golden --reporter=default --reporter=junit --outputFile.junit=golden-junit.xml
+      - name: Tóm tắt
+        if: always()
+        run: |
+          if [ -f golden-junit.xml ]; then
+            python3 - <<'PY' >> "$GITHUB_STEP_SUMMARY"
+          import xml.etree.ElementTree as ET
+          r = ET.parse("golden-junit.xml").getroot()
+          t, f, e = (int(r.get(k, 0)) for k in ("tests", "failures", "errors"))
+          print(f"### Golden: {t - f - e}/{t} đạt")
+          PY
+          fi

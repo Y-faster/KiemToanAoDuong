@@ -1,0 +1,86 @@
+{
+  "id": "lane-distribution",
+  "title": "Hệ số phân phối xe nặng cho làn thiết kế f_L và hệ số phân chiều",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Bảng A.1, Điều A.2, A.3 (Phụ lục A, tham khảo)",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "note": "Đường giao thông hỗn hợp (không phải cao tốc) có nhiều phương tiện không phải ô tô thì lấy trị số nhỏ (chú thích Bảng A.1).",
+  "directionFactor": {
+    "min": 0.5,
+    "max": 0.6,
+    "source": "Điều A.2"
+  },
+  "records": [
+    {
+      "roadType": "expressway",
+      "lanesPerDirection": 1,
+      "fL": null,
+      "source": "Bảng A.1"
+    },
+    {
+      "roadType": "expressway",
+      "lanesPerDirection": 2,
+      "fL": {
+        "min": 0.7,
+        "max": 0.85
+      },
+      "source": "Bảng A.1"
+    },
+    {
+      "roadType": "expressway",
+      "lanesPerDirection": 3,
+      "fL": {
+        "min": 0.45,
+        "max": 0.6
+      },
+      "source": "Bảng A.1"
+    },
+    {
+      "roadType": "expressway",
+      "lanesPerDirection": 4,
+      "lanesIsMinimum": true,
+      "fL": {
+        "min": 0.4,
+        "max": 0.5
+      },
+      "source": "Bảng A.1 (≥ 4)"
+    },
+    {
+      "roadType": "other",
+      "lanesPerDirection": 1,
+      "fL": {
+        "min": 1.0,
+        "max": 1.0
+      },
+      "source": "Bảng A.1"
+    },
+    {
+      "roadType": "other",
+      "lanesPerDirection": 2,
+      "fL": {
+        "min": 0.5,
+        "max": 0.75
+      },
+      "source": "Bảng A.1"
+    },
+    {
+      "roadType": "other",
+      "lanesPerDirection": 3,
+      "fL": {
+        "min": 0.5,
+        "max": 0.75
+      },
+      "source": "Bảng A.1"
+    },
+    {
+      "roadType": "other",
+      "lanesPerDirection": 4,
+      "lanesIsMinimum": true,
+      "fL": null,
+      "source": "Bảng A.1 (≥ 4: không quy định)"
+    }
+  ]
+}

@@ -1,0 +1,20 @@
+# Golden test TCCS 39:2022
+
+| File | Nhóm | Nguồn | Dung sai | Giai đoạn phải xanh |
+| --- | --- | --- | --- | --- |
+| `G1-B1.json` | G1 | Ví dụ B.1 (mô hình 8.3) | 0,5% | P1 |
+| `G2-B2.json` | G2 | Ví dụ B.2 (mô hình 8.4) | 0,5% | P1 |
+| `G2b-alpha-table.json` | G2 | Ví dụ B.2, α_c tra Bảng 10 (11·10⁻⁶) chạy qua bảng tính | 0,1% | P1 |
+| `G3-sheet-current.json` | G3 | Bảng tính, nguyên trạng | 0,1% | P1 (kết quả cường độ), P2 (cấu tạo, khe nối) |
+| `G3b-lean-concrete.json` | G3 | Bảng tính, biến thể BT nghèo + BTN cách ly (ĐK3) | 0,1% | P1 |
+| `G3c-granular-two-layers.json` | G3 | Bảng tính, biến thể 8.3 hai lớp hạt | 0,1% | P1 |
+| `G5-hc-sweep.json` | G5 | Sheet Toi Uu h_c, 18 dòng | 0,1% | P1 |
+| `G6-ne.json` | G6 | Sheet Quy Doi Truc Xe (Ne), hai cách | 0,1% | P2 |
+| – | G3d | Trạng thái cũ ĐK1 96,9%, ĐK2 106,4% | – | Chờ file đầu vào (0002, S-02) |
+| – | G4 | Sheet Kich Ban Tai Trung Binh | – | **Chưa có nguồn** (docs/decisions/0002, S-01) |
+
+Quy tắc:
+- Không sửa số trong golden để test qua. Bảng tính đổi → chạy lại `tools/golden-extract`, review diff, ghi lý do.
+- `errata` ghi chỗ ví dụ tiêu chuẩn tự mâu thuẫn và quyết định tạm.
+- G1, G2 có `spreadsheetCrossCheck` (cùng đầu vào chạy qua bảng tính) chỉ để đối chiếu; `golden-files.test.ts` kiểm số in khớp bảng tính trong dung sai.
+- Khóa của `expected` bám ký hiệu tiêu chuẩn và là hợp đồng với `PavementResult.values` của lõi.

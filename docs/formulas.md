@@ -1,0 +1,123 @@
+# Truy vết công thức TCCS 39:2022/TCĐBVN
+
+Mỗi dòng: biểu thức trong tiêu chuẩn → module lõi sẽ cài đặt → ô bảng tính tương ứng → khóa trong golden.
+Đơn vị nội bộ: m, MPa, kN, °C/m. Ký hiệu khóa golden bám ký hiệu tiêu chuẩn (CLAUDE.md).
+Nguồn: bản PDF TCCS 39:2022 (QĐ 2231/QĐ-TCĐBVN), Điều 8 trang 27–37, Phụ lục A trang 39–41. Đọc từ ảnh scan ngày 10/12/2026, **kỹ sư cần soát lại**.
+
+Bảng tính = `Kiem Toan Ao Duong Cung` (KT), `Quy Doi Truc Xe (Ne)` (NE), `Toi Uu h_c` (TU).
+
+## 1. Điều kiện giới hạn (Điều 8.2.2) – module `checks`
+
+| BT | Nội dung | Công thức | Ô bảng tính | Khóa golden |
+| --- | --- | --- | --- | --- |
+| (6) | ĐK1 mỏi | γ_r·(σ_pr + σ_tr) ≤ f_r | KT D91–D93 | dk1Stress, dk1, dk1Ratio |
+| (7) | ĐK2 cực đại | γ_r·(σ_pmax + σ_tmax) ≤ f_r | KT D94–D96 | dk2Stress, dk2, dk2Ratio |
+| (8) | ĐK3 mỏi móng (BT nghèo, BTĐL) | γ_r·σ_bpr ≤ f_br | KT D99–D101 | dk3Stress, dk3, dk3Ratio |
+
+Tỷ lệ sử dụng = vế trái / vế phải (bảng tính, không có trong tiêu chuẩn – chỉ để hiển thị).
+
+## 2. Giao thông (Điều 8.2.6, Phụ lục A) – module `traffic`
+
+| BT | Công thức | Ô bảng tính | Khóa golden (G6) |
+| --- | --- | --- | --- |
+| (9) | N_s = Σ N_i·(P_i/P_s)^16 | – | – |
+| (A.1) | k_pi = (P_i/P_s)^16, P_s = 100 kN | NE E19:E26 | axleSpectrum[].kp |
+| (A.2) | N_s¹ = ADTT·(n/3000)·Σ(k_pi·p_i) | NE D32 | Ns1 |
+| A.2, A.3 | ADTT làn = ADTT 2 chiều × hệ số chiều (0,5–0,6) × f_L (Bảng A.1) | NE D31 | ADTTlane |
+| (A.3) | N_e = N_s¹·[(1+g_r)^t − 1]·365/g_r·η | NE D33 | Ne |
+| Bảng 1 | Quy mô giao thông theo N_e | KT D32 | trafficClass |
+
+Cách "suy từ thành phần xe" (NE D50, D51) là cách của bảng tính, không có trong tiêu chuẩn: n/3000 = Σ q_j·n_j; Σ(k_pi·p_i) = Σ q_j·K_j / Σ q_j·n_j với K_j = Σ (P/100)^16 của từng trục. Về toán học tương đương (A.2) khi phổ trục được suy từ thành phần xe → ghi `engineeringJudgment` cho giả định tải trục từng loại xe.
+Nếu g_r = 0, bảng tính dùng N_s¹·365·t (giới hạn của (A.3)).
+
+## 3. Móng – nền tương đương (Điều 8.3.2, 8.3.4, 8.4.1) – module `foundation`
+
+| BT | Công thức | Ô bảng tính | Khóa golden |
+| --- | --- | --- | --- |
+| (12) | E_t = (E_x/E_0)^α·E_0 | KT D66 | Et |
+| (13) | E_x = Σ(h_i²·E_i)/Σh_i² | KT D64 | Ex |
+| (14) | α = 0,86 + 0,26·ln h_x | KT D65 | alpha |
+| (15) | h_x = Σh_i | KT D63 | hx |
+| (17) | E_t = 18621/W_0 (FWD 50 kN, r = 150 mm) | KT D66 | – (KB3, chưa có case) |
+| (18) | E_t = 13739·W_0^−1,04 (Benkelman, trục 100 kN) | KT D66 | – |
+| (19) | W_0 = W̄ + 1,04·S_w (đơn vị 0,01 mm) | KT D62 | – |
+
+- Mô hình 8.3: các lớp hạt gồm móng trên hạt + móng dưới. Mô hình 8.4: chỉ các lớp **dưới** móng trên (Điều 8.4.1).
+- h_x = 0 → E_t = E_0 (bảng tính; ln 0 không xác định) – nhận định hợp lý, ghi trace.
+
+## 4. Ứng suất do tải trọng – `model83`, `model84`
+
+| BT | Công thức | Điều | Ô bảng tính | Khóa golden |
+| --- | --- | --- | --- | --- |
+| (10) | σ_pr = k_r·k_f·k_c·σ_ps | 8.3.1 | KT D79 | sigmaPr |
+| (11) | σ_ps = 1,47·10⁻³·r^0,70·h_c⁻²·P_s^0,94 | 8.3.2 | KT D78 | sigmaPs |
+| (11) | r = 1,21·(D_c/E_t)^(1/3) | 8.3.2 | KT D69 | r |
+| (11) | D_c = E_c·h_c³ / [12(1−μ_c²)] | 8.3.2 | KT D67 | Dc |
+| (16) | k_f = N_e^λ, λ = 0,057 (tấm), 0,065 (móng BT nghèo/BTĐL) | 8.3.3 | KT D77, D97 | kf, kfBase |
+| (20) | σ_pmax = k_r·k_c·σ_pm, σ_pm = σ_ps với P_s = P_m | 8.3.5, 8.4.3 | KT D80, D81 | sigmaPm, sigmaPmax |
+| (25) | σ_ps = 1,45·10⁻³/(1 + D_b/D_c)·r_g^0,65·h_c⁻²·P_s^0,94 | 8.4.1 | KT D78 | sigmaPs |
+| (25) | D_b = E_b·h_b³ / [12(1−μ_b²)] | 8.4.1 | KT D68 | Db |
+| (25) | r_g = 1,21·[(D_c + D_b)/E_t]^(1/3) | 8.4.1 | KT D69 | r |
+| (26) | σ_bpr = k_f·k_c·σ_bps (k_f với λ = 0,065) | 8.4.2 | KT D99 (đã nhân γ_r) | dk3Stress |
+| (27) | σ_bps = 1,41·10⁻³/(1 + D_c/D_b)·r_g^0,68·h_b⁻²·P_s^0,94 | 8.4.2 | KT D98 | sigmaBps |
+
+Hệ số: k_r (lề cùng dày 0,87 / mỏng hơn 0,92 / lề mềm 1,0), k_c (cao tốc 1,15; cấp I–II 1,10; cấp III 1,05; cấp IV↓ 1,00) – `data/coefficients.json`, Điều 8.3.1.
+Bộ hệ số hồi quy có nguồn riêng (a_t/b_t/c_t của k_t, 18621 của E_t, 13739 và −1,04, số mũ 16 của N_e…) cũng ở `data/coefficients.json`; chỉ hằng số trong thân biểu thức như 1,47·10⁻³, 0,70 của BT (11) để trong code.
+
+Hợp đồng đầu vào (P0 vòng 2): `base` là union theo `type` (granular: hb, Eb; cement-treated/asphalt: thêm muB bắt buộc và asphaltInterlayer; lean-concrete: thêm fbr); móng dưới là mảng `subbaseLayers: [{h, E}]`; `EcTest` bắt buộc khai báo (null nếu không thí nghiệm).
+
+Lưu ý: bảng tính KT D99 = γ_r·k_f,b·k_c·σ_bps (đã nhân γ_r) nên khóa `dk3Stress` là vế trái của (8), không phải σ_bpr.
+
+## 5. Ứng suất nhiệt – module `thermal`
+
+| BT | Công thức | Điều | Ô bảng tính | Khóa golden |
+| --- | --- | --- | --- | --- |
+| (21) | σ_tr = k_t·σ_tmax | 8.3.6 | KT D88 | sigmaTr |
+| (22) | σ_tmax = α_c·h_c·E_c·T_g/2·B_L (T_g theo °C/m) | 8.3.6 | KT D86 | sigmaTmax |
+| (23) | B_L = 1,77·e^(−4,48·h_c)·C_L − 0,131·(1 − C_L) | 8.3.6 | KT D85 | BL |
+| (23) | C_L = 1 − (sh t·cos t + ch t·sin t)/(cos t·sin t + sh t·ch t), t = L/(3r) | 8.3.6 | KT D84 | CL, t |
+| (24) | k_t = (f_r/σ_tmax)·[a_t·(σ_tmax/f_r)^b_t − c_t]; (0,841; 1,323; 0,058) hoặc (0,871; 1,287; 0,071), lấy lớn hơn | 8.3.7 | KT D87 | kt |
+| (28) | C_L = 1 − [1/(1+ζ)]·(…như 23…), t = L/(3r_g) | 8.4.5 | KT D84 | CL |
+| (28) | ζ = −[(k_n·r_g⁴ − D_c)·r_β³] / [(k_n·r_β⁴ − D_c)·r_g³] | 8.4.5 | KT D72 | zeta |
+| (28) | r_β = [D_c·D_b / ((D_c + D_b)·k_n)]^(1/4) | 8.4.5 | KT D71 | rBeta |
+| (28) | k_n = ½·(h_c/E_c + h_b/E_b)⁻¹; có lớp BTN cách ly: k_n = 3000 MPa/m | 8.4.5 | KT D70 | kn |
+
+Nhận định của bảng tính (không có trong tiêu chuẩn): k_t = 0 khi σ_tmax ≤ 0 và chặn k_t ≥ 0. Xảy ra thật với h_c lớn (G5: h_c = 0,35 m cho σ_tmax < 0). Phải gắn `engineeringJudgment: true`.
+
+## 6. Vật liệu – module `materials`
+
+| Đại lượng | Căn cứ | Ô bảng tính | Ghi chú |
+| --- | --- | --- | --- |
+| E_c theo f_r | Bảng 11, Điều 9.5 | KT D42 | Bảng tính nội suy tuyến tính f_r trung gian (nhận định); có thí nghiệm thì dùng E_c thí nghiệm (D43) |
+| α_c | Bảng 10 | KT D46 | Cho phép ghi đè có nguồn (errata E-B2-alphaC) |
+| μ_c | Điều 8.3.2 "có thể lấy 0,15" | KT D44 | Kỹ sư nhập |
+| μ_b | Điều 8.4.1 ghi 0,15; Ví dụ B.2 dùng 0,20 | KT D53 | Bắt buộc nhập |
+| E_b CPĐD gia cố XM | Điều 9.3: 1300–1700 MPa (90 ngày) | KT D52 | Không đặt mặc định |
+| f_r tối thiểu | Điều 8.2.3 | KT D109 | `coefficients.frMin` |
+
+## 7. Cấu tạo và khe nối – `constructive`, `joints`
+
+| Kiểm tra | Căn cứ | Ô bảng tính | Khóa golden (expectedConstructive / expectedJoints) |
+| --- | --- | --- | --- |
+| γ_r trong khoảng | Bảng 9 | KT D107–D108 | gammaRRange, gammaRCheck |
+| f_r ≥ f_r,min | Điều 8.2.3 | KT D109–D110 | frMin, frCheck |
+| Loại móng trên | Bảng 3, Điều 5.2.1 | KT D111–D112 | baseRequired, baseCheck |
+| Có móng dưới khi quy mô nặng trở lên | Điều 5.2.5 | KT D113 | subbaseCheck |
+| Lề cùng kết cấu (k_r = 0,87) | Điều 5.4.1, 8.3.1 | KT D114 | shoulderCheck |
+| h_c tham khảo | Bảng 2 | KT D115 | hcReference |
+| Thời hạn phục vụ | Bảng 9 | KT D116 | designLifeCheck |
+| η trong khoảng | Bảng A.2 | KT D117 | etaCheck |
+| P_m ≥ trục nặng nhất của phổ | Điều 8.2.7, A.5 | KT D118 | PmCheck |
+| Lớp BTN cách ly ≥ 30 mm trên móng BT nghèo | Điều 5.2.4 | KT D119 | interlayerCheck |
+| h_b trong khoảng sơ bộ | Điều 5.2.2 | KT D120 | hbCheck |
+| L, B, L/B | Điều 5.1.1 | KT D121–D123 | LCheck, BCheck, LBCheck |
+| h_tk = h_c + 6 mm | Điều 4.1.2 (đánh số trong bản in; các điều khác dẫn là 4.2.2) | KT D103 | hDesign |
+| Thanh truyền lực bắt buộc | Điều 6.2.3 | KT D129 | dowelRequired |
+| Kích thước thanh truyền lực | Bảng 6, Điều 6.2.6 | KT D130 | dowel |
+| Thanh liên kết | Bảng 5, Điều 6.1.4 | KT D131 | tieBar |
+| Chiều sâu cắt khe co | Điều 6.2.4 | KT D132 | contractionCutDepth |
+| Chiều sâu cắt khe dọc | Điều 6.1.2 | KT D133 | longitudinalCutDepth |
+| Tấm làn ngoài +0,6 m | Điều 5.1.3 | KT D134 | outerSlabWidth |
+| Khe dãn | Điều 6.2.5 | KT D135 | expansionJoint |
+
+Chưa có trong bảng tính, nên bổ sung ở P2: chiều dày móng dưới (Điều 5.2.6), mở rộng móng trên 300/650 mm (Điều 5.2.8).

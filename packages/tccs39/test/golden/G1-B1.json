@@ -1,0 +1,258 @@
+{
+  "id": "G1-B1",
+  "group": "G1",
+  "title": "Ví dụ B.1 – tấm 1 lớp trên móng cấp phối đá dăm (mô hình Điều 8.3)",
+  "source": {
+    "type": "standard-example",
+    "document": "TCCS 39:2022/TCĐBVN",
+    "clause": "Phụ lục B, mục B.1 (B.1.1–B.1.3)",
+    "pages": "42–44",
+    "extractedAt": "2026-12-10",
+    "extractedBy": "Claude Code (P0), đọc từ bản PDF scan, cần kỹ sư soát lại"
+  },
+  "model": "8.3",
+  "input": {
+    "roadClass": "IV",
+    "gammaR": 1.04,
+    "Ne": 28000,
+    "designLife": 10,
+    "Ps": 100,
+    "Pm": 150,
+    "Tg": 86,
+    "L": 4.5,
+    "B": 3.5,
+    "carriagewayWidth": 7.0,
+    "shoulder": "flexible",
+    "slab": {
+      "hc": 0.23,
+      "fr": 4.5,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "granular",
+      "hb": 0.2,
+      "Eb": 300
+    },
+    "subbaseLayers": [],
+    "E0": 40,
+    "joints": {
+      "tieBars": true,
+      "dowels": false
+    }
+  },
+  "expected": {
+    "trafficClass": {
+      "value": "light",
+      "ref": "B.1.1 mục 4; Bảng 1"
+    },
+    "Ec": {
+      "value": 29000,
+      "unit": "MPa",
+      "printed": "29 GPa",
+      "ref": "B.1.2 mục 1; Bảng 11"
+    },
+    "alphaC": {
+      "value": 1e-05,
+      "unit": "1/°C",
+      "printed": "10.10^-6",
+      "ref": "B.1.2 mục 1; Bảng 10"
+    },
+    "kr": {
+      "value": 1.0,
+      "unit": "-",
+      "ref": "B.1.3 mục 6 (lề đất)"
+    },
+    "kc": {
+      "value": 1.0,
+      "unit": "-",
+      "ref": "B.1.3 mục 6 (đường cấp IV)"
+    },
+    "Ex": {
+      "value": 300,
+      "unit": "MPa",
+      "printed": "300",
+      "ref": "B.1.3 mục 1; BT (13)"
+    },
+    "hx": {
+      "value": 0.2,
+      "unit": "m",
+      "printed": "0,2",
+      "ref": "B.1.3 mục 2; BT (15)"
+    },
+    "alpha": {
+      "value": 0.442,
+      "unit": "-",
+      "printed": "0,442",
+      "ref": "B.1.3 mục 3; BT (14)"
+    },
+    "Et": {
+      "value": 97.46,
+      "unit": "MPa",
+      "printed": "97,46",
+      "ref": "B.1.3 mục 4; BT (12)"
+    },
+    "Dc": {
+      "value": 30.1,
+      "unit": "MN.m",
+      "printed": "30,1",
+      "ref": "B.1.3 mục 5; BT (11)"
+    },
+    "r": {
+      "value": 0.818,
+      "unit": "m",
+      "printed": "0,818",
+      "ref": "B.1.3 mục 5; BT (11)"
+    },
+    "sigmaPs": {
+      "value": 1.831,
+      "unit": "MPa",
+      "printed": "1,831",
+      "ref": "B.1.3 mục 6; BT (11)"
+    },
+    "sigmaPm": {
+      "value": 2.681,
+      "unit": "MPa",
+      "printed": "2,681",
+      "ref": "B.1.3 mục 6; BT (11) với P_s = P_m"
+    },
+    "sigmaPr": {
+      "value": 3.282,
+      "unit": "MPa",
+      "printed": "3,282",
+      "ref": "B.1.3 mục 6; BT (10)"
+    },
+    "sigmaPmax": {
+      "value": 2.681,
+      "unit": "MPa",
+      "printed": "2,681",
+      "ref": "B.1.3 mục 6; BT (20)"
+    },
+    "t": {
+      "value": 1.833,
+      "unit": "-",
+      "printed": "1,833",
+      "ref": "B.1.3 mục 7; BT (23)"
+    },
+    "CL": {
+      "value": 0.758,
+      "unit": "-",
+      "printed": "0,758",
+      "ref": "B.1.3 mục 7; BT (23)"
+    },
+    "BL": {
+      "value": 0.447,
+      "unit": "-",
+      "printed": "0,447",
+      "ref": "B.1.3 mục 7; BT (23)"
+    },
+    "sigmaTmax": {
+      "value": 1.282,
+      "unit": "MPa",
+      "printed": "1,282",
+      "ref": "B.1.3 mục 7; BT (22)"
+    },
+    "kt": {
+      "value": 0.357,
+      "unit": "-",
+      "printed": "0,357",
+      "ref": "B.1.3 mục 7; BT (24)",
+      "erratum": "E-B1-kt"
+    },
+    "sigmaTr": {
+      "value": 0.458,
+      "unit": "MPa",
+      "printed": "0,458",
+      "ref": "B.1.3 mục 7; BT (21)",
+      "erratum": "E-B1-kt"
+    },
+    "dk1Stress": {
+      "value": 3.889,
+      "unit": "MPa",
+      "printed": "3,889",
+      "ref": "B.1.3 mục 8; BT (6)",
+      "tolerance": {
+        "rel": 0.001
+      }
+    },
+    "dk1": {
+      "value": "pass",
+      "ref": "B.1.3 mục 8: 3,889 ≤ 4,5 MPa"
+    },
+    "dk2Stress": {
+      "value": 4.121,
+      "unit": "MPa",
+      "printed": "4,121",
+      "ref": "B.1.3 mục 8; BT (7)",
+      "tolerance": {
+        "rel": 0.001
+      }
+    },
+    "dk2": {
+      "value": "pass",
+      "ref": "B.1.3 mục 8: 4,121 ≤ 4,5 MPa"
+    }
+  },
+  "tolerance": {
+    "rel": 0.005,
+    "reason": "Ví dụ làm tròn đại lượng trung gian rồi tính tiếp (ví dụ α = 0,442 rồi mới tính E_t), nên chuỗi tính không làm tròn của lõi lệch tối đa khoảng 0,4% so với số in. Dung sai 0,1% của kế hoạch áp dụng cho golden từ bảng tính (G3–G6); kết quả cuối ĐK1, ĐK2 lệch < 0,1%. Kết quả cuối dk1Stress, dk2Stress giữ dung sai 0,1% theo kế hoạch (tolerance riêng từng khóa)."
+  },
+  "errata": [
+    {
+      "id": "E-B1-kt",
+      "description": "Điều 8.3.7 yêu cầu tính k_t với cả hai bộ (a_t; b_t; c_t) và lấy giá trị lớn hơn. Ví dụ B.1 chỉ tính bộ thứ nhất (0,841; 1,323; 0,058) → 0,357. Bộ thứ hai (0,871; 1,287; 0,071) cho ≈ 0,358, lớn hơn. Lõi làm theo Điều 8.3.7 (lấy max); chênh lệch nằm trong dung sai.",
+      "decision": "follow-clause",
+      "needsEngineerConfirmation": true
+    }
+  ],
+  "spreadsheetCrossCheck": {
+    "note": "Cùng đầu vào chạy qua bảng tính (độ chính xác đầy đủ). Dùng để thấy phần lệch do ví dụ làm tròn trung gian; không phải tiêu chí đạt của golden.",
+    "source": {
+      "type": "spreadsheet",
+      "revision": "Kiem toan Ao duong cung TCCS39-2022 (Google Sheets, sửa 07/12/2026), D12 = v3.0",
+      "sha256": "e0e5a40cfc2c84cf4bbf2818f23b1fd5b2df468b04e6b5e39d1b3c100bcfc8ed",
+      "engine": "LibreOffice headless calculateAll()",
+      "extractedAt": "2026-12-10",
+      "sheet": "Kiem Toan Ao Duong Cung"
+    },
+    "values": {
+      "trafficClass": "light",
+      "model": "8.3",
+      "alphaC": 1e-05,
+      "Ec": 29000.0,
+      "hx": 0.2,
+      "Ex": 300.0,
+      "alpha": 0.4415461427671339,
+      "Et": 97.37330634149009,
+      "Dc": 30.080392156862747,
+      "Db": 0.0,
+      "r": 0.8179621905160905,
+      "kn": 0.0,
+      "rBeta": 0.0,
+      "zeta": 0.0,
+      "kr": 1.0,
+      "kc": 1.0,
+      "kf": 1.7926190519272593,
+      "sigmaPs": 1.8313650560241295,
+      "sigmaPr": 3.282939890462687,
+      "sigmaPm": 2.681024030998148,
+      "sigmaPmax": 2.681024030998148,
+      "CL": 0.7581253024933614,
+      "BL": 0.44718396614483547,
+      "sigmaTmax": 1.2825683333000029,
+      "kt": 0.35841702795317193,
+      "sigmaTr": 0.45969433016824024,
+      "dk1Stress": 3.892339589456164,
+      "dk1": "pass",
+      "dk1Ratio": 0.8649643532124809,
+      "dk2Stress": 4.122136058870077,
+      "dk2": "pass",
+      "dk2Ratio": 0.9160302353044616,
+      "dk3": "not-required",
+      "strengthOk": "pass",
+      "hDesign": 0.23600000000000002
+    },
+    "constructiveConclusion": "ĐẠT CÁC YÊU CẦU CẤU TẠO (1 CẢNH BÁO)"
+  }
+}

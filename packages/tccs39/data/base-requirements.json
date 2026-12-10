@@ -1,0 +1,160 @@
+{
+  "id": "base-requirements",
+  "title": "Loại và chiều dày lớp móng trên, yêu cầu lớp móng dưới theo quy mô giao thông",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Bảng 3; Điều 5.2.1, 5.2.2, 5.2.4, 5.2.5, 5.2.6",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "baseThicknessRangesM": [
+    {
+      "baseType": "lean-concrete",
+      "min": 0.12,
+      "max": 0.2,
+      "source": "Điều 5.2.2"
+    },
+    {
+      "baseType": "cement-treated",
+      "min": 0.15,
+      "max": 0.25,
+      "source": "Điều 5.2.2"
+    },
+    {
+      "baseType": "asphalt",
+      "min": 0.07,
+      "max": 0.1,
+      "source": "Điều 5.2.2"
+    },
+    {
+      "baseType": "granular",
+      "min": 0.18,
+      "max": 0.2,
+      "source": "Điều 5.2.2"
+    }
+  ],
+  "asphaltInterlayerOnLeanConcrete": {
+    "required": true,
+    "minThicknessM": 0.03,
+    "source": "Điều 5.2.4"
+  },
+  "subbase": {
+    "requiredForTrafficClasses": [
+      "heavy",
+      "very-heavy",
+      "extreme"
+    ],
+    "source": "Điều 5.2.5",
+    "material": [
+      {
+        "trafficClasses": [
+          "heavy"
+        ],
+        "options": [
+          "CPĐD CBR ≥ 30%"
+        ],
+        "source": "Điều 5.2.6"
+      },
+      {
+        "trafficClasses": [
+          "very-heavy",
+          "extreme"
+        ],
+        "options": [
+          "CPĐD gia cố XM 3–5%",
+          "CPĐD CBR ≥ 100%"
+        ],
+        "source": "Điều 5.2.6"
+      }
+    ],
+    "thicknessRangesM": [
+      {
+        "material": "granular",
+        "min": 0.18,
+        "max": 0.24,
+        "source": "Điều 5.2.6"
+      },
+      {
+        "material": "cement-treated",
+        "min": 0.15,
+        "max": 0.2,
+        "source": "Điều 5.2.6"
+      }
+    ]
+  },
+  "note": "Điều 5.2.2 ghi khoảng chiều dày là 'sơ bộ', bảng tính chỉ CẢNH BÁO khi ngoài khoảng. Bảng tính chưa kiểm tra chiều dày móng dưới theo Điều 5.2.6 (U-08).",
+  "records": [
+    {
+      "trafficClasses": [
+        "extreme",
+        "very-heavy"
+      ],
+      "allowedBaseTypes": [
+        "lean-concrete"
+      ],
+      "requirements": {
+        "Rc7MPa": 7.0,
+        "Rc28MPa": 10.0,
+        "fbrMinMPa": 2.5
+      },
+      "testStandards": [
+        "TCVN 3118",
+        "TCVN 3119"
+      ],
+      "source": "Bảng 3"
+    },
+    {
+      "trafficClasses": [
+        "heavy"
+      ],
+      "allowedBaseTypes": [
+        "cement-treated",
+        "asphalt"
+      ],
+      "requirements": {
+        "cementTreatedRc14MPa": 4.0,
+        "asphaltMarshallKN": 5.5
+      },
+      "testStandards": [
+        "TCVN 8858",
+        "TCVN 8819",
+        "TCVN 8860"
+      ],
+      "source": "Bảng 3"
+    },
+    {
+      "trafficClasses": [
+        "medium"
+      ],
+      "allowedBaseTypes": [
+        "cement-treated",
+        "asphalt"
+      ],
+      "requirements": {
+        "cementTreatedRc14MPa": 3.0,
+        "asphaltMarshallKN": 5.5
+      },
+      "testStandards": [
+        "TCVN 8858",
+        "TCVN 8819",
+        "TCVN 8860"
+      ],
+      "source": "Bảng 3"
+    },
+    {
+      "trafficClasses": [
+        "light"
+      ],
+      "allowedBaseTypes": [
+        "granular"
+      ],
+      "requirements": {
+        "CBRMinPct": 100
+      },
+      "testStandards": [
+        "TCVN 8859"
+      ],
+      "source": "Bảng 3; Điều 5.2.1 (CPĐD chỉ dùng cho quy mô nhẹ)"
+    }
+  ]
+}

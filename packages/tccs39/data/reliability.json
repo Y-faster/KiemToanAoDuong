@@ -1,0 +1,92 @@
+{
+  "id": "reliability",
+  "title": "Độ tin cậy, thời hạn phục vụ và hệ số độ tin cậy γ_r theo cấp đường",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Bảng 9, Điều 8.2.4",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "note": "γ_r là giá trị kỹ sư chọn trong khoảng (kết cấu, vật liệu càng kém đồng nhất thì chọn càng lớn – Điều 8.2.4). Lõi không đặt mặc định, chỉ kiểm tra nằm trong khoảng.",
+  "records": [
+    {
+      "roadClasses": [
+        "expressway"
+      ],
+      "safety": "Rất cao",
+      "designLifeYears": {
+        "min": 30,
+        "max": 30
+      },
+      "reliabilityPct": {
+        "min": 95,
+        "max": 95
+      },
+      "gammaR": {
+        "min": 1.33,
+        "max": 1.5
+      },
+      "source": "Bảng 9"
+    },
+    {
+      "roadClasses": [
+        "I",
+        "II"
+      ],
+      "safety": "Rất cao",
+      "designLifeYears": {
+        "min": 30,
+        "max": 30
+      },
+      "reliabilityPct": {
+        "min": 90,
+        "max": 90
+      },
+      "gammaR": {
+        "min": 1.16,
+        "max": 1.23
+      },
+      "source": "Bảng 9"
+    },
+    {
+      "roadClasses": [
+        "III"
+      ],
+      "safety": "Cao",
+      "designLifeYears": {
+        "min": 20,
+        "max": 20
+      },
+      "reliabilityPct": {
+        "min": 85,
+        "max": 85
+      },
+      "gammaR": {
+        "min": 1.08,
+        "max": 1.13
+      },
+      "source": "Bảng 9"
+    },
+    {
+      "roadClasses": [
+        "IV",
+        "V",
+        "VI"
+      ],
+      "safety": "Trung bình",
+      "designLifeYears": {
+        "min": 10,
+        "max": 15
+      },
+      "reliabilityPct": {
+        "min": 70,
+        "max": 80
+      },
+      "gammaR": {
+        "min": 1.04,
+        "max": 1.07
+      },
+      "source": "Bảng 9 (đường từ cấp IV trở xuống)"
+    }
+  ]
+}
