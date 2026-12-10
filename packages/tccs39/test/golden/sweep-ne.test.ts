@@ -2,41 +2,49 @@ import { compareClose } from "@kiemtoan/pave-common";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
-import { GOLDEN_DIR, computeNe, sweepThickness } from "../../src/index.js";
+import { z } from "zod";
+import { computeNe, pavementInputSchema, sweepThickness } from "../../src/index.js";
+import { GOLDEN_DIR } from "../helpers/golden.js";
 
-// Đọc thô vì G5/G6 có cấu trúc riêng (rows / cases); schema chung đã kiểm ở golden-files.test.ts.
 const read = (name: string): unknown => JSON.parse(readFileSync(join(GOLDEN_DIR, name), "utf8"));
+const cell = z.union([z.number(), z.string(), z.null()]);
+
+/** So một giá trị: số theo sai số tương đối, chuỗi (đạt/không đạt, quy mô…) phải trùng. */
+function expectMatch(actual: unknown, expected: number | string | null, label: string): void {
+  if (typeof expected === "number") {
+    expect(typeof actual, `${label} phải là số`).toBe("number");
+    expect(compareClose(Number(actual), expected, { rel: 0.001 }).ok, `${label}: ${String(actual)} ≠ ${expected}`).toBe(true);
+  } else {
+    expect(actual, label).toBe(expected);
+  }
+}
+
+const g5 = z
+  .looseObject({ input: z.unknown(), rows: z.array(z.record(z.string(), cell)).length(18) })
+  .parse(read("G5-hc-sweep.json"));
 
 describe("G5-hc-sweep (P1)", () => {
-  const g5 = read("G5-hc-sweep.json");
-  it("khớp từng dòng quét h_c 0,18–0,35 m", () => {
-    if (typeof g5 !== "object" || g5 === null || !("rows" in g5) || !Array.isArray(g5.rows)) throw new Error("G5 sai cấu trúc");
-    const rows: unknown[] = g5.rows;
-    const hc = rows.map((r) => (typeof r === "object" && r !== null && "hc" in r ? Number(r.hc) : Number.NaN));
-    const actual = sweepThickness("input" in g5 ? g5.input : undefined, hc);
-    rows.forEach((row, i) => {
-      if (typeof row !== "object" || row === null) return;
-      for (const [k, v] of Object.entries(row)) {
-        if (typeof v !== "number" || k === "row") continue;
-        expect(compareClose(Number(actual[i]?.[k]), v, { rel: 0.001 }).ok, `h_c=${hc[i]} ${k}`).toBe(true);
-      }
-    });
+  const input = pavementInputSchema.parse(g5.input);
+  it.each(g5.rows.map((r, i): [number | string | null | undefined, number] => [r.hc, i]))("h_c = %s m", (hc, i) => {
+    const row = g5.rows[i] ?? {};
+    const actual = sweepThickness(input, [Number(hc)])[0] ?? {};
+    for (const [key, expected] of Object.entries(row)) {
+      if (key === "row" || expected === null) continue;
+      expectMatch(actual[key], expected, `h_c=${String(hc)} ${key}`);
+    }
   });
 });
 
+const neCase = z.looseObject({ input: z.unknown(), expected: z.record(z.string(), z.unknown()) });
+const g6 = z.looseObject({ cases: z.record(z.string(), neCase) }).parse(read("G6-ne.json"));
+
 describe("G6-ne (P2)", () => {
-  const g6 = read("G6-ne.json");
-  it.each(["vehicle-mix", "axle-spectrum"])("N_e theo cách %s", (method) => {
-    if (typeof g6 !== "object" || g6 === null || !("cases" in g6)) throw new Error("G6 sai cấu trúc");
-    const cases: unknown = g6.cases;
-    const c: unknown = typeof cases === "object" && cases !== null ? Object.entries(cases).find(([k]) => k === method)?.[1] : undefined;
-    if (typeof c !== "object" || c === null || !("input" in c) || !("expected" in c)) throw new Error("thiếu case");
-    const expected: unknown = c.expected;
+  it.each(Object.keys(g6.cases))("N_e theo cách %s", (method) => {
+    const c = g6.cases[method];
+    if (c === undefined) throw new Error(`thiếu case ${method}`);
     const res = computeNe(c.input);
-    if (typeof expected !== "object" || expected === null) throw new Error("thiếu expected");
-    for (const key of ["ADTTlane", "Ns1", "Ne"]) {
-      const v: unknown = Object.entries(expected).find(([k]) => k === key)?.[1];
-      expect(compareClose(Number(res[key]), Number(v), { rel: 0.001 }).ok, key).toBe(true);
+    for (const key of ["ADTTlane", "Ns1", "Ne", "trafficClass"]) {
+      expectMatch(res[key], cell.parse(c.expected[key]), key);
     }
   });
 });

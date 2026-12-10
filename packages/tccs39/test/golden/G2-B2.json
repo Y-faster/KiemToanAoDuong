@@ -38,10 +38,12 @@
       "muB": 0.2,
       "asphaltInterlayer": false
     },
-    "subbase": {
-      "hsb": 0.18,
-      "Esb": 300
-    },
+    "subbaseLayers": [
+      {
+        "h": 0.18,
+        "E": 300
+      }
+    ],
     "E0": 45,
     "joints": {
       "tieBars": true,
@@ -194,7 +196,10 @@
       "value": 4.571,
       "unit": "MPa",
       "printed": "4,571",
-      "ref": "B.2.3 mục 5; BT (6)"
+      "ref": "B.2.3 mục 5; BT (6)",
+      "tolerance": {
+        "rel": 0.001
+      }
     },
     "dk1": {
       "value": "pass",
@@ -204,7 +209,10 @@
       "value": 4.217,
       "unit": "MPa",
       "printed": "4,217",
-      "ref": "B.2.3 mục 5; BT (7)"
+      "ref": "B.2.3 mục 5; BT (7)",
+      "tolerance": {
+        "rel": 0.001
+      }
     },
     "dk2": {
       "value": "pass",
@@ -217,19 +225,19 @@
   },
   "tolerance": {
     "rel": 0.005,
-    "reason": "Ví dụ làm tròn đại lượng trung gian (r_g = 0,947; B_L = 0,347…) rồi tính tiếp; lệch lớn nhất của chuỗi không làm tròn ≈ 0,4% (σ_tr). ĐK1, ĐK2 lệch < 0,1%."
+    "reason": "Ví dụ làm tròn đại lượng trung gian (r_g = 0,947; B_L = 0,347…) rồi tính tiếp; lệch lớn nhất của chuỗi không làm tròn ≈ 0,4% (σ_tr). ĐK1, ĐK2 lệch < 0,1%. Kết quả cuối dk1Stress, dk2Stress giữ dung sai 0,1% theo kế hoạch (tolerance riêng từng khóa)."
   },
   "errata": [
     {
       "id": "E-B2-alphaC",
       "description": "B.2.2 mục 1 ghi cốt liệu cuội sỏi, α_c = 11·10^-6/°C, nhưng phép tính σ_tmax ở B.2.3 mục 4 dùng 10^-5. Số in 1,287 MPa chỉ tái lập được với α_c = 10·10^-6. Dùng 11·10^-6 thì σ_tmax ≈ 1,413 MPa (lệch ≈ 10%), ĐK1 ≈ 93,5%.",
-      "decision": "golden dùng alphaCOverride = 1,0·10^-5 để khớp số in; lõi phải hỗ trợ ghi đè α_c có ghi nguồn",
-      "needsEngineerConfirmation": true
+      "decision": "Anh Yan chốt 10/12/2026: golden dùng alphaCOverride = 1,0·10^-5 để khớp số in; lõi hỗ trợ ghi đè α_c có ghi nguồn. Đường tra Bảng 10 cho cuội sỏi được kiểm ở G2b-alpha-table.",
+      "needsEngineerConfirmation": false
     },
     {
       "id": "E-B2-muB",
       "description": "Điều 8.4.1 ghi μ_b = 0,15 nhưng Ví dụ B.2 dùng μ_b = 0,20 cho CPĐD gia cố xi măng. Golden giữ 0,20 như ví dụ; lõi cần cho nhập μ_b, không cố định 0,15.",
-      "decision": "input",
+      "decision": "μ_b là đầu vào bắt buộc với móng có chất liên kết (pavementInputSchema)",
       "needsEngineerConfirmation": true
     },
     {
@@ -283,7 +291,7 @@
       "dk2": "pass",
       "dk2Ratio": 0.8430231728329627,
       "dk3": "not-required",
-      "strengthOk": "ĐẠT YÊU CẦU CƯỜNG ĐỘ (SATISFIED)",
+      "strengthOk": "pass",
       "hDesign": 0.266
     },
     "constructiveConclusion": "ĐẠT CÁC YÊU CẦU CẤU TẠO (2 CẢNH BÁO)"

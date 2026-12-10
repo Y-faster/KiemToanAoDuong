@@ -32,13 +32,14 @@
       "hb": 0.18,
       "Eb": 1300.0,
       "muB": 0.2,
-      "fbr": 2.5,
       "asphaltInterlayer": false
     },
-    "subbase": {
-      "hsb": 0.15,
-      "Esb": 260.0
-    },
+    "subbaseLayers": [
+      {
+        "h": 0.15,
+        "E": 260.0
+      }
+    ],
     "E0": 40.0,
     "shoulder": "same-thickness",
     "Ne": 6349626.909776813

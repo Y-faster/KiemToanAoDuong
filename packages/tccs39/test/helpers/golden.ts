@@ -3,7 +3,7 @@ import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { z } from "zod";
 
-export const GOLDEN_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "test", "golden");
+export const GOLDEN_DIR = join(dirname(fileURLToPath(import.meta.url)), "..", "golden");
 
 const scalar = z.union([z.number(), z.string(), z.boolean()]);
 export const expectedEntrySchema = z.looseObject({
@@ -12,7 +12,9 @@ export const expectedEntrySchema = z.looseObject({
   ref: z.string().optional(),
   cell: z.string().optional(),
   printed: z.string().optional(),
-  erratum: z.string().optional()
+  erratum: z.string().optional(),
+  /** Dung sai riêng của khóa, chặt hơn dung sai chung (ví dụ kết quả cuối của G1/G2 giữ 0,1%). */
+  tolerance: z.object({ rel: z.number().positive() }).optional()
 });
 
 export const goldenFileSchema = z.looseObject({
@@ -23,6 +25,8 @@ export const goldenFileSchema = z.looseObject({
   tolerance: z.object({ rel: z.number().positive().max(0.01), reason: z.string().min(1) }),
   input: z.unknown().optional(),
   expected: z.record(z.string(), expectedEntrySchema).optional(),
+  expectedConstructive: z.record(z.string(), expectedEntrySchema).optional(),
+  expectedJoints: z.record(z.string(), expectedEntrySchema).optional(),
   spreadsheetCrossCheck: z.object({ note: z.string(), source: z.unknown(), values: z.record(z.string(), z.union([scalar, z.null()])), constructiveConclusion: z.string() }).optional(),
   errata: z
     .array(z.object({ id: z.string(), description: z.string(), decision: z.string(), needsEngineerConfirmation: z.boolean() }))

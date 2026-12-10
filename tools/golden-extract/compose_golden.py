@@ -58,6 +58,19 @@ def main(raw_path, out):
             "notes": [note, "Chỉ kiểm chứng lõi khớp bảng tính, không chứng minh bảng tính đúng tiêu chuẩn ở nhánh này (chưa có ví dụ tiêu chuẩn cho ĐK3)."]
         })
 
+    v = raw["variants"]["G2b-alpha-table"]
+    dump(os.path.join(out, "G2b-alpha-table.json"), {
+        "id": "G2b-alpha-table", "group": "G2",
+        "title": "Biến thể Ví dụ B.2 – α_c tra Bảng 10 cho cuội sỏi (11·10⁻⁶)",
+        "source": {**base_src, "sheet": "Kiem Toan Ao Duong Cung", "state": "ô nhập được ghi đè theo tools/golden-extract/spreadsheet_cases.json (G2b-alpha-table)"},
+        "model": v["expected"]["model"]["value"],
+        "input": v["input"], "expected": v["expected"],
+        "expectedConstructive": v["expectedConstructive"], "expectedJoints": v["expectedJoints"],
+        "tolerance": {"rel": 0.001, "reason": SRC_NOTE},
+        "notes": ["Phủ đường tra Bảng 10 cho cuội sỏi mà G2 (dùng alphaCOverride theo errata E-B2-alphaC, anh Yan chốt 10/12/2026) không kiểm.",
+                  "Số lấy từ bảng tính, không phải số in của tiêu chuẩn."]
+    })
+
     g5 = raw["G5"]
     dump(os.path.join(out, "G5-hc-sweep.json"), {
         "id": "G5-hc-sweep", "group": "G5",

@@ -26,7 +26,7 @@ TU = "Toi Uu h_c"
 
 ROAD_CLASS = {"Cao tốc": "expressway", "Cấp I": "I", "Cấp II": "II", "Cấp III": "III", "Cấp IV": "IV"}
 ROAD_CLASS_INV = {v: k for k, v in ROAD_CLASS.items()}
-AGGREGATE = {"Đá granit": "granite", "Đá vôi": "limestone", "Cuội sỏi": "gravel", "Đá silic / Sa thạch": "silica-sandstone"}
+AGGREGATE = {"Đá granit": "granite", "Đá vôi": "limestone", "Cuội sỏi": "gravel", "Đá silic / Sa thạch": "silica"}
 AGGREGATE_INV = {v: k for k, v in AGGREGATE.items()}
 BASE = {"Vật liệu hạt (CPĐD)": "granular", "CPĐD gia cố xi măng": "cement-treated",
         "Bê tông nghèo / BT đầm lăn": "lean-concrete", "BTN / đá dăm trộn nhựa": "asphalt",
@@ -76,7 +76,7 @@ KT_OUT = [
     ("dk3Stress", "D99", "MPa", "BT (26), (8)", "num"),
     ("dk3", "D100", "-", "BT (8)", "status"),
     ("dk3Ratio", "D101", "-", "BT (8)", "num"),
-    ("strengthOk", "D102", "-", "Mục VI bảng tính", "text"),
+    ("strengthOk", "D102", "-", "Mục VI bảng tính: đạt đồng thời ĐK1, ĐK2 (và ĐK3 nếu có)", "strength"),
     ("hDesign", "D103", "m", "Điều 4.1.2: h_c + 6 mm", "num"),
 ]
 KT_CONSTRUCTIVE = [
@@ -126,11 +126,24 @@ def norm(kind, v):
         return float(v)
     if kind == "status":
         return STATUS.get(v.strip(), v)
+    if kind == "strength":
+        return "pass" if v.startswith("ĐẠT") else "fail"
     if kind == "traffic":
         return TRAFFIC.get(v, v)
     if kind == "model":
         return "8.3" if v.startswith("Điều 8.3") else "8.4"
     return v
+
+
+def base_input(base_type, g):
+    """Chỉ giữ trường mà pavementInputSchema yêu cầu cho từng loại móng."""
+    b = {"type": base_type, "hb": g("D51"), "Eb": g("D52")}
+    if base_type != "granular":
+        b["muB"] = g("D53")
+        b["asphaltInterlayer"] = g("D55") == "Có"
+    if base_type == "lean-concrete":
+        b["fbr"] = g("D54")
+    return b
 
 
 def read_inputs(wb):
@@ -145,9 +158,8 @@ def read_inputs(wb):
         "L": g("D35"), "B": g("D36"), "carriagewayWidth": g("D37"),
         "slab": {"hc": g("D40"), "fr": g("D41"), "EcTest": g("D43"), "muC": g("D44"),
                  "aggregate": AGGREGATE[g("D45")]},
-        "base": {"type": base_type, "hb": g("D51"), "Eb": g("D52"), "muB": g("D53"), "fbr": g("D54"),
-                 "asphaltInterlayer": g("D55") == "Có"},
-        "subbase": ({"hsb": hsb, "Esb": g("D57")} if hsb > 0 else None),
+        "base": base_input(base_type, g),
+        "subbaseLayers": ([{"h": hsb, "E": g("D57")}] if hsb > 0 else []),
         "E0": g("D58"),
         "shoulder": KR_BY_SHOULDER.get(g("D75"), f"kr={g('D75')}"),
     }
@@ -161,7 +173,7 @@ def read_outputs(wb):
         if v is None:
             continue
         out[key] = {"value": v, "unit": unit, "cell": f"{KT}!{cell}", "ref": ref}
-        if kind in ("status", "traffic", "model", "text"):
+        if kind in ("status", "traffic", "model", "text", "strength"):
             out[key]["sheetText"] = wb.get(KT, cell)
     cons = {}
     for key, cell, ref, kind in KT_CONSTRUCTIVE:
@@ -195,6 +207,8 @@ def write_inputs(wb, case):
     s("D54", b.get("fbr", 2.5)); s("D55", "Có" if b.get("asphaltInterlayer") else "Không")
     sb = m.get("subbase")
     s("D56", sb["hsb"] if sb else 0); s("D57", sb["Esb"] if sb else 0)
+    if "alphaCOverride" in sl:
+        raise ValueError("bảng tính không có ô ghi đè α_c")
     s("D58", m["E0"]); s("D75", m["kr"])
     if "Ne" in m:
         s("D31", m["Ne"])

@@ -30,15 +30,14 @@
     "base": {
       "type": "granular",
       "hb": 0.2,
-      "Eb": 300.0,
-      "muB": 0.2,
-      "fbr": 2.5,
-      "asphaltInterlayer": false
+      "Eb": 300.0
     },
-    "subbase": {
-      "hsb": 0.15,
-      "Esb": 260.0
-    },
+    "subbaseLayers": [
+      {
+        "h": 0.15,
+        "E": 260.0
+      }
+    ],
     "E0": 40.0,
     "shoulder": "same-thickness",
     "Ne": 6349626.909776813
@@ -248,10 +247,10 @@
       "sheetText": "KHÔNG YÊU CẦU"
     },
     "strengthOk": {
-      "value": "ĐẠT YÊU CẦU CƯỜNG ĐỘ (SATISFIED)",
+      "value": "pass",
       "unit": "-",
       "cell": "Kiem Toan Ao Duong Cung!D102",
-      "ref": "Mục VI bảng tính",
+      "ref": "Mục VI bảng tính: đạt đồng thời ĐK1, ĐK2 (và ĐK3 nếu có)",
       "sheetText": "ĐẠT YÊU CẦU CƯỜNG ĐỘ (SATISFIED)"
     },
     "hDesign": {
