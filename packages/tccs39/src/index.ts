@@ -1,18 +1,30 @@
 export { checkRigidPavement, type PavementResult } from "./check.js";
 export {
-  DATA_DIR,
+  baseRequirementsSchema,
+  coefficient,
+  coefficientSchema,
+  coefficientsSchema,
   concreteModulusSchema,
-  dataFileSchema,
-  listDataFiles,
-  readDataFile,
+  dowelsSchema,
+  laneDistributionSchema,
+  lateralDistributionSchema,
+  loadTccs39Data,
+  parseTccs39Data,
+  rawTccs39Data,
+  reliabilitySchema,
+  slabThicknessReferenceSchema,
+  tccs39DataSchema,
   thermalExpansionSchema,
+  tieBarsSchema,
   trafficClassesSchema,
-  type DataFile
+  type Coefficient,
+  type Tccs39Data
 } from "./data.js";
-export { GOLDEN_DIR, goldenFileSchema, listGoldenFiles, readGoldenFile, type GoldenFile } from "./golden.js";
 export {
   aggregateSchema,
+  baseSchema,
   baseTypeSchema,
+  granularLayerSchema,
   pavementInputSchema,
   roadClassSchema,
   shoulderSchema,

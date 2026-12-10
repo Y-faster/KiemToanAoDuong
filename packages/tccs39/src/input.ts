@@ -1,19 +1,56 @@
 import { z } from "zod";
 
 /**
- * Hợp đồng đầu vào sơ bộ của lõi tccs39 (P0). Đơn vị nội bộ: m, MPa, kN, °C/m.
+ * Hợp đồng đầu vào của lõi tccs39. Đơn vị nội bộ: m, MPa, kN, °C/m.
  * P1 có thể bổ sung trường nhưng không đổi đơn vị hay ý nghĩa của trường đã có
  * mà không cập nhật golden kèm ghi chú.
  */
 export const roadClassSchema = z.enum(["expressway", "I", "II", "III", "IV", "V", "VI"]);
-export const aggregateSchema = z.enum(["silica", "sandstone", "silica-sandstone", "gravel", "granite", "limestone"]);
+/** Khóa khớp data/thermal-expansion.json (Bảng 10). */
+export const aggregateSchema = z.enum(["silica", "sandstone", "gravel", "granite", "limestone"]);
 export const baseTypeSchema = z.enum(["granular", "cement-treated", "lean-concrete", "asphalt", "old-asphalt-deflection"]);
 export const shoulderSchema = z.enum(["same-thickness", "thinner", "flexible"]);
 export const trafficClassSchema = z.enum(["light", "medium", "heavy", "very-heavy", "extreme"]);
 
 const positive = z.number().positive();
+const poisson = z.number().min(0).max(0.5);
 
-export const pavementInputSchema = z.object({
+/** Một lớp vật liệu hạt tính E_x theo BT (13). */
+export const granularLayerSchema = z.strictObject({ h: positive, E: positive });
+
+/**
+ * Móng trên, phân nhánh theo loại:
+ * - granular: thuộc các lớp hạt của BT (13) (mô hình 8.3), không cần μ_b.
+ * - có chất liên kết (mô hình 8.4): bắt buộc μ_b (Điều 8.4.1 ghi 0,15, Ví dụ B.2 dùng 0,20 – errata E-B2-muB).
+ * - lean-concrete: bắt buộc thêm f_br (ĐK3, BT 8).
+ */
+export const baseSchema = z.discriminatedUnion("type", [
+  z.strictObject({ type: z.literal("granular"), hb: positive, Eb: positive }),
+  z.strictObject({
+    type: z.literal("cement-treated"),
+    hb: positive,
+    Eb: positive,
+    muB: poisson,
+    asphaltInterlayer: z.boolean()
+  }),
+  z.strictObject({
+    type: z.literal("asphalt"),
+    hb: positive,
+    Eb: positive,
+    muB: poisson,
+    asphaltInterlayer: z.boolean()
+  }),
+  z.strictObject({
+    type: z.literal("lean-concrete"),
+    hb: positive,
+    Eb: positive,
+    muB: poisson,
+    fbr: positive,
+    asphaltInterlayer: z.boolean()
+  })
+]);
+
+export const pavementInputSchema = z.strictObject({
   roadClass: roadClassSchema,
   /** γ_r – kỹ sư chọn trong khoảng Bảng 9. */
   gammaR: positive,
@@ -31,27 +68,21 @@ export const pavementInputSchema = z.object({
   B: positive,
   carriagewayWidth: positive.optional(),
   shoulder: shoulderSchema,
-  slab: z.object({
+  slab: z.strictObject({
     hc: positive,
     fr: positive,
-    EcTest: positive.nullable().optional(),
-    muC: z.number().min(0).max(0.5),
+    EcTest: positive.nullable(),
+    muC: poisson,
     aggregate: aggregateSchema,
-    /** Ghi đè α_c (1/°C) khi có căn cứ khác Bảng 10; phải ghi nguồn ở tầng ứng dụng. */
+    /** Ghi đè α_c (1/°C) khi có căn cứ khác Bảng 10 (errata E-B2-alphaC); phải ghi nguồn ở tầng ứng dụng. */
     alphaCOverride: positive.optional()
   }),
-  base: z.object({
-    type: baseTypeSchema,
-    hb: positive,
-    Eb: positive,
-    muB: z.number().min(0).max(0.5).optional(),
-    fbr: positive.optional(),
-    asphaltInterlayer: z.boolean().optional()
-  }),
-  subbase: z.object({ hsb: positive, Esb: positive }).nullable(),
+  base: baseSchema,
+  /** Các lớp hạt dưới móng trên, từ trên xuống (BT 13: Σ cho n lớp). Mảng rỗng nếu không có. */
+  subbaseLayers: z.array(granularLayerSchema),
   /** E_0 (MPa) – Phụ lục B TCCS 38. */
   E0: positive,
-  joints: z.object({ tieBars: z.boolean(), dowels: z.boolean() }).optional()
+  joints: z.strictObject({ tieBars: z.boolean(), dowels: z.boolean() }).optional()
 });
 
 export type PavementInput = z.infer<typeof pavementInputSchema>;

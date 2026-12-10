@@ -7,19 +7,31 @@
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
   "reviewedByEngineer": false,
-  "note": "Khóa 'spacingByDistanceM' là khoảng cách đến khe dọc liền kề không bố trí thanh liên kết (m). Bảng 5 không phủ h < 200 mm và 250 < h < 260 mm; bảng tính lấy h ≤ 250 → Ø14, còn lại Ø16, và lấy cấp khoảng cách lớn hơn gần nhất (U-05). Thép có gờ, đặt giữa chiều dày, chống gỉ 100 mm đoạn giữa (Điều 6.1.4).",
+  "note": "'spacing[].distanceM' là khoảng cách đến khe dọc liền kề không bố trí thanh liên kết (m). Bảng 5 không phủ h < 200 mm và 250 < h < 260 mm; bảng tính lấy h ≤ 250 → Ø14, còn lại Ø16, và lấy cấp khoảng cách lớn hơn gần nhất (U-05). Thép có gờ, đặt giữa chiều dày, chống gỉ 100 mm đoạn giữa (Điều 6.1.4).",
   "records": [
     {
       "hMinMm": 200,
       "hMaxMm": 250,
       "diameterMm": 14,
       "lengthMm": 700,
-      "spacingByDistanceM": {
-        "3.00": 900,
-        "3.50": 800,
-        "3.75": 700,
-        "4.50": 600
-      },
+      "spacing": [
+        {
+          "distanceM": 3.0,
+          "spacingMm": 900
+        },
+        {
+          "distanceM": 3.5,
+          "spacingMm": 800
+        },
+        {
+          "distanceM": 3.75,
+          "spacingMm": 700
+        },
+        {
+          "distanceM": 4.5,
+          "spacingMm": 600
+        }
+      ],
       "source": "Bảng 5"
     },
     {
@@ -27,12 +39,24 @@
       "hMaxMm": null,
       "diameterMm": 16,
       "lengthMm": 800,
-      "spacingByDistanceM": {
-        "3.00": 800,
-        "3.50": 700,
-        "3.75": 600,
-        "4.50": 500
-      },
+      "spacing": [
+        {
+          "distanceM": 3.0,
+          "spacingMm": 800
+        },
+        {
+          "distanceM": 3.5,
+          "spacingMm": 700
+        },
+        {
+          "distanceM": 3.75,
+          "spacingMm": 600
+        },
+        {
+          "distanceM": 4.5,
+          "spacingMm": 500
+        }
+      ],
       "source": "Bảng 5"
     }
   ]
