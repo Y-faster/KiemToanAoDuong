@@ -239,8 +239,10 @@ Cần phân biệt ba loại số liệu giá, vì chúng không thay thế đư
 | Nhóm | Nguồn | Nội dung so khớp | Dung sai |
 | --- | --- | --- | --- |
 | G1 | Ví dụ B.1 TCCS 39:2022 | Toàn bộ đại lượng trung gian và kết luận | ≤ 0,1% hoặc đúng số chữ số in trong ví dụ |
-| G2 | Ví dụ B.2 TCCS 39:2022 (mô hình 8.4) | D\_b, r\_g, k\_n, σps, σbps, σtmax, k\_t, ĐK1–3 | như G1 |
-| G3 | Bảng tính hiện tại — trạng thái cấp III, P\_m 180 | ĐK1 96,9%; ĐK2 106,4% (không đạt) | ≤ 0,1% |
+| G2 | Ví dụ B.2 TCCS 39:2022 (mô hình 8.4) | D\_b, r\_g, k\_n, σps, σbps, σtmax, k\_t, ĐK1–3 (giữ α\_c = 10·10⁻⁶ như ví dụ đã tính) | như G1 |
+| G2b | Ví dụ B.2, α\_c tra Bảng 10 (11·10⁻⁶) | σtmax, k\_t, ĐK1, ĐK2 | 0,1% so với bảng tính |
+| G3 | Bảng tính hiện hành (bản 07/12/2026 10:53) — cấp III, P\_m 180 kN | ĐK1 97,9%; ĐK2 90,7% (đạt); kèm biến thể G3b (BT nghèo + BTN cách ly), G3c (8.3 hai lớp hạt) | ≤ 0,1% |
+| G3d | Trạng thái cũ của bảng tính (chờ file đầu vào) | ĐK1 96,9%; ĐK2 106,4% (không đạt) | ≤ 0,1% — thêm khi có file, không chặn P1 |
 | G4 | Kich Ban Tai Trung Binh — các phương án TB-1…TB-8 | Tỷ lệ sử dụng, chi phí /m² (ví dụ TB-2 ĐK 86,7%) | ≤ 0,1%; chi phí ≤ 1 đ |
 | G5 | Toi Uu h\_c — 18 dòng h\_c 0,18–0,35 | σpr, σtmax, k\_t, kết luận từng dòng, h\_min | ≤ 0,1% |
 | G6 | Quy Doi Truc Xe (Ne) — cả hai cách tính | N\_s1, N\_e theo phổ trục và theo thành phần xe | ≤ 0,1% |
@@ -538,4 +540,4 @@ Claude Code cập nhật mục này khi kết thúc mỗi phiên (giai đoạn, 
 | Ngày | Giai đoạn | Đã xong | Golden | Việc tồn / ghi chú |
 | --- | --- | --- | --- | --- |
 | 10/12/2026 | Chuẩn bị | Chốt kế hoạch, xuất `docs/plan.md` | Chưa có | Chạy P0 |
-| 10/12/2026 | P0 | Monorepo pnpm + CI; `data/*.json` 11 bảng tra có nguồn; golden G1, G2 (ví dụ B.1, B.2), G3 (+2 biến thể), G5, G6 trích bằng LibreOffice từ bảng tính; CLAUDE.md; docs/formulas.md; ADR 0001, việc tồn 0002 | Unit xanh; golden đỏ có chủ đích (lõi chưa có) | G4 thiếu nguồn (sheet Kich Ban Tai Trung Binh); G3 trong kế hoạch (96,9% / 106,4%) không tái lập được; errata B.2 α_c; kỹ sư soát data/ |
+| 10/12/2026 | P0 | Monorepo pnpm + CI; `data/*.json` 11 bảng tra có nguồn; golden G1, G2 (ví dụ B.1, B.2), G3 (+2 biến thể), G5, G6 trích bằng LibreOffice từ bảng tính; CLAUDE.md; docs/formulas.md; ADR 0001, việc tồn 0002 | Unit xanh; golden đỏ có chủ đích (lõi chưa có) | G4 thiếu nguồn (sheet Kich Ban Tai Trung Binh); G3 chốt theo bảng tính hiện hành (97,9% / 90,7%), G3d (96,9% / 106,4%) chờ file đầu vào cũ; G2 giữ α_c override, thêm G2b; errata B.2 α_c; kỹ sư soát data/ |

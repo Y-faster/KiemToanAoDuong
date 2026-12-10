@@ -62,6 +62,9 @@ Nếu g_r = 0, bảng tính dùng N_s¹·365·t (giới hạn của (A.3)).
 | (27) | σ_bps = 1,41·10⁻³/(1 + D_c/D_b)·r_g^0,68·h_b⁻²·P_s^0,94 | 8.4.2 | KT D98 | sigmaBps |
 
 Hệ số: k_r (lề cùng dày 0,87 / mỏng hơn 0,92 / lề mềm 1,0), k_c (cao tốc 1,15; cấp I–II 1,10; cấp III 1,05; cấp IV↓ 1,00) – `data/coefficients.json`, Điều 8.3.1.
+Bộ hệ số hồi quy có nguồn riêng (a_t/b_t/c_t của k_t, 18621 của E_t, 13739 và −1,04, số mũ 16 của N_e…) cũng ở `data/coefficients.json`; chỉ hằng số trong thân biểu thức như 1,47·10⁻³, 0,70 của BT (11) để trong code.
+
+Hợp đồng đầu vào (P0 vòng 2): `base` là union theo `type` (granular: hb, Eb; cement-treated/asphalt: thêm muB bắt buộc và asphaltInterlayer; lean-concrete: thêm fbr); móng dưới là mảng `subbaseLayers: [{h, E}]`; `EcTest` bắt buộc khai báo (null nếu không thí nghiệm).
 
 Lưu ý: bảng tính KT D99 = γ_r·k_f,b·k_c·σ_bps (đã nhân γ_r) nên khóa `dk3Stress` là vế trái của (8), không phải σ_bpr.
 
@@ -108,7 +111,7 @@ Nhận định của bảng tính (không có trong tiêu chuẩn): k_t = 0 khi 
 | Lớp BTN cách ly ≥ 30 mm trên móng BT nghèo | Điều 5.2.4 | KT D119 | interlayerCheck |
 | h_b trong khoảng sơ bộ | Điều 5.2.2 | KT D120 | hbCheck |
 | L, B, L/B | Điều 5.1.1 | KT D121–D123 | LCheck, BCheck, LBCheck |
-| h_tk = h_c + 6 mm | Điều 4.1.2 | KT D103 | hDesign |
+| h_tk = h_c + 6 mm | Điều 4.1.2 (đánh số trong bản in; các điều khác dẫn là 4.2.2) | KT D103 | hDesign |
 | Thanh truyền lực bắt buộc | Điều 6.2.3 | KT D129 | dowelRequired |
 | Kích thước thanh truyền lực | Bảng 6, Điều 6.2.6 | KT D130 | dowel |
 | Thanh liên kết | Bảng 5, Điều 6.1.4 | KT D131 | tieBar |

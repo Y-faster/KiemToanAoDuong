@@ -7,8 +7,8 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 | Mã | Vấn đề | Đề xuất |
 | --- | --- | --- |
 | S-01 | **G4 thiếu nguồn.** Không bảng tính nào nhận được có sheet `Kich Ban Tai Trung Binh` (TB-1…TB-8). Hai bản "Kiem toan Ao duong cung TCCS39-2022" trên Drive có 7 sheet, không có sheet này. | Anh gửi file có sheet đó (bản Excel "có link"?). G4 cần trước P2. |
-| S-02 | **G3 không tái lập được số trong kế hoạch.** Kế hoạch ghi ĐK1 96,9%, ĐK2 106,4% (không đạt). Bảng tính hiện hành (cấp III, P_m = 180 kN) cho ĐK1 97,9%, ĐK2 90,7% (đạt). | Golden G3 tạm lấy trạng thái hiện hành. Anh xác nhận, hoặc cho bộ đầu vào của trạng thái 96,9% / 106,4%. |
-| S-03 | **Hai cách tính N_e lệch 4 lần trên cùng bộ số liệu** (phổ trục Mục II: 25,7·10⁶ → Rất nặng; suy từ thành phần xe: 6,35·10⁶ → Nặng). Phổ trục Mục II là số liệu cũ. | Không phải lỗi công thức; G6 chỉ khóa công thức. Với hồ sơ thật cần số liệu cân xe. |
+| S-02 | **G3 không tái lập được số trong kế hoạch.** Kế hoạch ghi ĐK1 96,9%, ĐK2 106,4% (không đạt). Bảng tính hiện hành (cấp III, P_m = 180 kN) cho ĐK1 97,9%, ĐK2 90,7% (đạt). | **Đã chốt 10/12/2026 (anh Yan):** G3 = trạng thái hiện hành; plan.md ghi cả G3d (96,9% / 106,4%, không đạt), thêm khi có file đầu vào cũ, không chặn P1. |
+| S-03 | **Hai cách tính N_e lệch 4 lần trên cùng bộ số liệu** (phổ trục Mục II: 25,7·10⁶ → Rất nặng; suy từ thành phần xe: 6,35·10⁶ → Nặng). Phổ trục Mục II là số liệu cũ. | Không phải lỗi công thức; G6 chỉ khóa công thức. Nguyên nhân định lượng: (1) ô D13 n/3000 để giữ chỗ 1,00 trong khi Σq·n của thành phần xe là 2,96; (2) phổ trục Mục II cho Σk·p = 36,9 so với 3,08 suy từ thành phần xe (≈ 12 lần). Ở P2, n/3000 là **đầu vào bắt buộc**, không có mặc định (U-11). Với hồ sơ thật cần số liệu cân xe. |
 | S-04 | Bản cũ của bảng tính (Drive, 07/12/2026 10:35) có lỗi ô k_c: `VALUE("1.05")` bị hiểu thành ngày (46143) do định dạng vùng, ĐK1 thành 199.534 MPa. Bản 10:53 đã sửa bằng cột số riêng. | Dùng bản 10:53 (sha256 trong golden). Bài học cho app: không lưu số dạng chuỗi (đã có trong CLAUDE.md). |
 
 ## B. Sai lệch trong ví dụ của tiêu chuẩn (errata, ghi trong golden)
@@ -19,7 +19,7 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 | E-B2-alphaC | B.2 ghi cuội sỏi α_c = 11·10⁻⁶ nhưng tính σ_tmax bằng 10·10⁻⁶. Dùng 11·10⁻⁶ thì σ_tmax ≈ 1,413 MPa, ĐK1 ≈ 93,5% thay vì 91,4%. | Golden dùng `alphaCOverride = 1,0·10⁻⁵`. Cần kỹ sư xác nhận cách xử lý. |
 | E-B2-muB | Điều 8.4.1 ghi μ_b = 0,15; B.2 dùng 0,20. | μ_b là đầu vào bắt buộc. |
 | E-B2-kr-text | B.2 ghi "k_r = 0,87 (lề đất)" nhưng lề cùng kết cấu; giá trị 0,87 đúng. | Lỗi chữ, không ảnh hưởng. |
-| E-412 | Ví dụ B.1, B.2 dẫn "Điều 4.2.2" cho 6 mm dự phòng mài mòn; trong tiêu chuẩn nội dung này nằm ở mục đánh số 4.1.2 (dưới tiêu đề 4.2). | Trace ghi "Điều 4.1.2". |
+| E-412 | Ví dụ B.1, B.2 dẫn "Điều 4.2.2" cho 6 mm dự phòng mài mòn; bản in đánh số mục này là 4.1.2 (dưới tiêu đề 4.2). | Trace ghi "Điều 4.1.2 (đánh số trong bản in; các điều khác dẫn là 4.2.2)". |
 
 ## C. Quy tắc bảng tính không có trong tiêu chuẩn (nhận định)
 
@@ -34,8 +34,12 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 | U-07 | Kiểm tra η theo Bảng A.2 và P_m so với phổ trục chỉ ra CẢNH BÁO, không chặn. | D117, D118 | Giữ. |
 | U-08 | Chưa kiểm tra chiều dày móng dưới (Điều 5.2.6: CPĐD 180–240 mm, CPĐD gia cố XM 150–200 mm) và vật liệu móng dưới theo quy mô. | – | Thêm ở P2 (data đã có trong base-requirements.json). |
 | U-09 | Cách suy phổ trục từ thành phần xe (NE Mục IV) và tải trục giả định từng loại xe. | NE D38:I47 | Phương pháp của bảng tính; tải trục giả định phải ghi nguồn khi dùng cho hồ sơ. |
+| U-10 | ĐK2 cộng thẳng σ_tmax kể cả khi âm (σ_pmax + σ_tmax), trong khi k_t đã bị chặn ≥ 0 (U-03). G5 tại h_c = 0,35 m: ĐK2 38,75% thay vì 39,19% nếu chặn σ_tmax ≥ 0, tức lệch về phía không an toàn (nhỏ). | KT D90, TU cột ĐK2 | Golden giữ cách bảng tính. Cần kỹ sư quyết có chặn σ_tmax ≥ 0 trong ĐK2 không; nếu chặn thì cập nhật golden G5 kèm lý do. |
+| U-11 | Hệ số n/3000 (D13) để mặc định 1,00, là nguyên nhân chính làm hai cách N_e lệch 4 lần (S-03). | NE D13 | P2: bắt buộc nhập, không mặc định; UI hiển thị Σq·n tham khảo. |
 
 ## D. Còn phải làm
 - Kỹ sư soát `packages/tccs39/data/*.json` với bản tiêu chuẩn (đặt `reviewedByEngineer: true` sau khi soát).
 - Kiểm tra hiệu lực hiện hành của TCCS 39:2022 và cơ quan kế thừa của Tổng cục Đường bộ VN trước khi phát hành.
 - KB3 (đo võng) chưa có case kiểm chứng – không đổi so với kế hoạch.
+- Bổ sung data cho P2 (chưa có trong `data/`): Bảng 4; khoảng E vật liệu móng theo Điều 9.3–9.4; Điều 5.2.8; Điều 5.1.5; yêu cầu IRI và H_tb của Điều 4.1.2.
+- Ví dụ B.2: đã chốt 10/12/2026 giữ `alphaCOverride = 1e-5` cho G2 (theo số ví dụ đã tính) và thêm G2b tra Bảng 10 (E-B2-alphaC).

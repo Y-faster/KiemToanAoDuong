@@ -7,7 +7,8 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 
 ## Quy tắc miền (bắt buộc)
 - Không tự đặt hệ số. Mọi giá trị tra bảng hoặc chọn theo điều kiện lấy từ packages/<tiêu chuẩn>/data/*.json, có source.
-  Hằng số hồi quy nằm trong biểu thức (ví dụ 1,47·10⁻³ của BT 11) để trong code, ghi số hiệu biểu thức ngay cạnh.
+  Bộ hệ số hồi quy có nguồn riêng (a_t/b_t/c_t, 18621, 13739 và −1,04, 1,04, số mũ 16…) cũng nằm trong data/.
+  Chỉ hằng số nằm trong thân một biểu thức (ví dụ 1,47·10⁻³ của BT 11, 0,70, 1,21) để trong code, ghi số hiệu biểu thức ngay cạnh.
 - Thiếu căn cứ → dừng và hỏi, không đoán. Không "làm cho test qua" bằng cách sửa golden.
 - Golden từ ví dụ tiêu chuẩn (G1, G2) có dung sai 0,5% vì ví dụ làm tròn trung gian; golden từ bảng tính (G3–G6) dung sai 0,1%.
   Mục `errata` trong golden ghi chỗ ví dụ tự mâu thuẫn; làm theo `decision` đã ghi, cần đổi thì hỏi kỹ sư.
@@ -25,6 +26,11 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - So sánh số thực bằng compareClose (pave-common), không dùng ===.
 - Test trước, code sau. Mỗi công thức có unit test; mỗi module có golden test.
 - Commit nhỏ, mỗi commit một module/tính năng, message tiếng Anh dạng conventional commits.
+
+## Quy trình
+- Một đầu việc = một thread = một PR. CI (job verify) xanh trước khi review.
+- Review độc lập (đúng tiêu chuẩn, golden, chất lượng code), tối đa 2 vòng sửa; vướng tiêu chuẩn hoặc golden thì hỏi kỹ sư.
+- Kỹ sư (anh Yan) duyệt và merge. Không phát hành khi data còn `reviewedByEngineer: false`.
 
 ## Lệnh
 - pnpm test — toàn bộ test (unit + golden)
