@@ -1,0 +1,9 @@
+{
+  "name": "@kiemtoan/tccs39",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Lõi kiểm toán áo đường cứng BTXM theo TCCS 39:2022/TCĐBVN",
+  "type": "module",
+  "exports": { ".": { "types": "./src/index.ts", "default": "./src/index.ts" } },
+  "dependencies": { "@kiemtoan/pave-common": "workspace:*", "zod": "^4.1.13" }
+}

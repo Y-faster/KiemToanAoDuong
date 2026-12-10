@@ -1,0 +1,78 @@
+{
+  "id": "concrete-modulus",
+  "title": "Mô đun đàn hồi tính toán của BTXM theo cường độ kéo uốn",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Bảng 11, Điều 9.5",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "note": "Tuổi mẫu 28 ngày; f_r theo TCVN 3119, R_nén theo TCVN 3118. Có thí nghiệm thì E_c suy từ thí nghiệm (Điều 9.5). Bảng tính nội suy tuyến tính cho f_r trung gian và chặn f_r trong [1,0; 5,5] – tiêu chuẩn không quy định nội suy (U-02, engineeringJudgment).",
+  "interpolation": {
+    "method": "linear",
+    "engineeringJudgment": true,
+    "source": "Bảng tính D42"
+  },
+  "records": [
+    {
+      "frMPa": 1.0,
+      "RcMPa": 5,
+      "EcMPa": 10000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 1.5,
+      "RcMPa": 7,
+      "EcMPa": 15000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 2.0,
+      "RcMPa": 11,
+      "EcMPa": 18000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 2.5,
+      "RcMPa": 15,
+      "EcMPa": 21000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 3.0,
+      "RcMPa": 20,
+      "EcMPa": 23000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 3.5,
+      "RcMPa": 25,
+      "EcMPa": 25000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 4.0,
+      "RcMPa": 30,
+      "EcMPa": 27000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 4.5,
+      "RcMPa": 36,
+      "EcMPa": 29000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 5.0,
+      "RcMPa": 42,
+      "EcMPa": 31000,
+      "source": "Bảng 11"
+    },
+    {
+      "frMPa": 5.5,
+      "RcMPa": 49,
+      "EcMPa": 33000,
+      "source": "Bảng 11"
+    }
+  ]
+}

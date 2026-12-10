@@ -1,0 +1,10 @@
+{
+  "files": [],
+  "references": [
+    { "path": "packages/pave-common" },
+    { "path": "packages/tccs39" },
+    { "path": "packages/optimizer" },
+    { "path": "packages/report" },
+    { "path": "packages/cli" }
+  ]
+}

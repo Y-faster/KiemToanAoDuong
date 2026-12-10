@@ -1,0 +1,28 @@
+{
+  "name": "kiemtoanaoduong",
+  "private": true,
+  "version": "0.0.0",
+  "description": "Kiểm toán kết cấu áo đường: TCCS 39:2022 (áo đường cứng), sau đó TCCS 38:2022 (áo đường mềm)",
+  "type": "module",
+  "packageManager": "pnpm@10.28.0",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "test": "vitest run",
+    "test:golden": "vitest run --project golden",
+    "test:unit": "vitest run --project unit",
+    "lint": "eslint .",
+    "typecheck": "tsc -b",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:golden"
+  },
+  "devDependencies": {
+    "@eslint/js": "^10.0.1",
+    "@types/node": "^22.19.1",
+    "eslint": "^10.16.0",
+    "fast-check": "^4.3.0",
+    "typescript": "^5.9.3",
+    "typescript-eslint": "^8.48.0",
+    "vitest": "^5.1.2"
+  }
+}

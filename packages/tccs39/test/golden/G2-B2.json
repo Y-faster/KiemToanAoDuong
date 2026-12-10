@@ -1,0 +1,291 @@
+{
+  "id": "G2-B2",
+  "group": "G2",
+  "title": "Ví dụ B.2 – tấm 2 lớp tách rời trên móng CPĐD gia cố xi măng (mô hình Điều 8.4)",
+  "source": {
+    "type": "standard-example",
+    "document": "TCCS 39:2022/TCĐBVN",
+    "clause": "Phụ lục B, mục B.2 (B.2.1–B.2.3)",
+    "pages": "44–47",
+    "extractedAt": "2026-12-10",
+    "extractedBy": "Claude Code (P0), đọc từ bản PDF scan, cần kỹ sư soát lại"
+  },
+  "model": "8.4",
+  "input": {
+    "roadClass": "III",
+    "gammaR": 1.13,
+    "Ne": 17070000,
+    "designLife": 20,
+    "Ps": 100,
+    "Pm": 180,
+    "Tg": 92,
+    "L": 4.8,
+    "B": 3.5,
+    "carriagewayWidth": 7.0,
+    "shoulder": "same-thickness",
+    "slab": {
+      "hc": 0.26,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "gravel",
+      "alphaCOverride": 1e-05
+    },
+    "base": {
+      "type": "cement-treated",
+      "hb": 0.2,
+      "Eb": 1300,
+      "muB": 0.2,
+      "asphaltInterlayer": false
+    },
+    "subbase": {
+      "hsb": 0.18,
+      "Esb": 300
+    },
+    "E0": 45,
+    "joints": {
+      "tieBars": true,
+      "dowels": true
+    }
+  },
+  "expected": {
+    "trafficClass": {
+      "value": "heavy",
+      "ref": "B.2.1 mục 3; Bảng 1"
+    },
+    "Ec": {
+      "value": 31000,
+      "unit": "MPa",
+      "printed": "31 GPa",
+      "ref": "B.2.2 mục 1; Bảng 11"
+    },
+    "kr": {
+      "value": 0.87,
+      "unit": "-",
+      "ref": "B.2.3 mục 3"
+    },
+    "kc": {
+      "value": 1.05,
+      "unit": "-",
+      "ref": "B.2.3 mục 3 (đường cấp III)"
+    },
+    "Ex": {
+      "value": 300,
+      "unit": "MPa",
+      "printed": "300",
+      "ref": "B.2.3 mục 1; BT (13)"
+    },
+    "hx": {
+      "value": 0.18,
+      "unit": "m",
+      "printed": "0,18",
+      "ref": "B.2.3 mục 1; BT (15)"
+    },
+    "alpha": {
+      "value": 0.414,
+      "unit": "-",
+      "printed": "0,414",
+      "ref": "B.2.3 mục 1; BT (14)"
+    },
+    "Et": {
+      "value": 98.7,
+      "unit": "MPa",
+      "printed": "98,70",
+      "ref": "B.2.3 mục 1; BT (12)"
+    },
+    "Dc": {
+      "value": 46.45,
+      "unit": "MN.m",
+      "printed": "46,45",
+      "ref": "B.2.3 mục 2; BT (11)"
+    },
+    "Db": {
+      "value": 0.903,
+      "unit": "MN.m",
+      "printed": "0,903",
+      "ref": "B.2.3 mục 2; BT (25)"
+    },
+    "r": {
+      "value": 0.947,
+      "unit": "m",
+      "printed": "0,947",
+      "ref": "B.2.3 mục 2; r_g theo BT (25)"
+    },
+    "sigmaPs": {
+      "value": 1.541,
+      "unit": "MPa",
+      "printed": "1,541",
+      "ref": "B.2.3 mục 3; BT (25)"
+    },
+    "sigmaPm": {
+      "value": 2.677,
+      "unit": "MPa",
+      "printed": "2,677",
+      "ref": "B.2.3 mục 3; BT (25) với P_s = P_m"
+    },
+    "sigmaPr": {
+      "value": 3.637,
+      "unit": "MPa",
+      "printed": "3,637",
+      "ref": "B.2.3 mục 3; BT (10)"
+    },
+    "sigmaPmax": {
+      "value": 2.445,
+      "unit": "MPa",
+      "printed": "2,445",
+      "ref": "B.2.3 mục 3; BT (20)"
+    },
+    "kn": {
+      "value": 3081.98,
+      "unit": "MPa/m",
+      "printed": "3081,98",
+      "ref": "B.2.3 mục 4; BT (28)"
+    },
+    "rBeta": {
+      "value": 0.13,
+      "unit": "m",
+      "printed": "0,130",
+      "ref": "B.2.3 mục 4; BT (28)"
+    },
+    "zeta": {
+      "value": 0.139,
+      "unit": "-",
+      "printed": "0,139",
+      "ref": "B.2.3 mục 4; BT (28)"
+    },
+    "t": {
+      "value": 1.689,
+      "unit": "-",
+      "printed": "1,689",
+      "ref": "B.2.3 mục 4; BT (28)"
+    },
+    "CL": {
+      "value": 0.699,
+      "unit": "-",
+      "printed": "0,699",
+      "ref": "B.2.3 mục 4; BT (28)"
+    },
+    "BL": {
+      "value": 0.347,
+      "unit": "-",
+      "printed": "0,347",
+      "ref": "B.2.3 mục 4; BT (23)"
+    },
+    "sigmaTmax": {
+      "value": 1.287,
+      "unit": "MPa",
+      "printed": "1,287",
+      "ref": "B.2.3 mục 4; BT (22)",
+      "erratum": "E-B2-alphaC"
+    },
+    "kt": {
+      "value": 0.317,
+      "unit": "-",
+      "printed": "0,317",
+      "ref": "B.2.3 mục 4; BT (24)"
+    },
+    "sigmaTr": {
+      "value": 0.408,
+      "unit": "MPa",
+      "printed": "0,408",
+      "ref": "B.2.3 mục 4; BT (21)"
+    },
+    "dk1Stress": {
+      "value": 4.571,
+      "unit": "MPa",
+      "printed": "4,571",
+      "ref": "B.2.3 mục 5; BT (6)"
+    },
+    "dk1": {
+      "value": "pass",
+      "ref": "B.2.3 mục 5: 4,571 ≤ 5,0 MPa"
+    },
+    "dk2Stress": {
+      "value": 4.217,
+      "unit": "MPa",
+      "printed": "4,217",
+      "ref": "B.2.3 mục 5; BT (7)"
+    },
+    "dk2": {
+      "value": "pass",
+      "ref": "B.2.3 mục 5: 4,217 ≤ 5,0 MPa"
+    },
+    "dk3": {
+      "value": "not-required",
+      "ref": "B.2.3 mục 6: móng CPĐD gia cố XM không cần kiểm tra (8)"
+    }
+  },
+  "tolerance": {
+    "rel": 0.005,
+    "reason": "Ví dụ làm tròn đại lượng trung gian (r_g = 0,947; B_L = 0,347…) rồi tính tiếp; lệch lớn nhất của chuỗi không làm tròn ≈ 0,4% (σ_tr). ĐK1, ĐK2 lệch < 0,1%."
+  },
+  "errata": [
+    {
+      "id": "E-B2-alphaC",
+      "description": "B.2.2 mục 1 ghi cốt liệu cuội sỏi, α_c = 11·10^-6/°C, nhưng phép tính σ_tmax ở B.2.3 mục 4 dùng 10^-5. Số in 1,287 MPa chỉ tái lập được với α_c = 10·10^-6. Dùng 11·10^-6 thì σ_tmax ≈ 1,413 MPa (lệch ≈ 10%), ĐK1 ≈ 93,5%.",
+      "decision": "golden dùng alphaCOverride = 1,0·10^-5 để khớp số in; lõi phải hỗ trợ ghi đè α_c có ghi nguồn",
+      "needsEngineerConfirmation": true
+    },
+    {
+      "id": "E-B2-muB",
+      "description": "Điều 8.4.1 ghi μ_b = 0,15 nhưng Ví dụ B.2 dùng μ_b = 0,20 cho CPĐD gia cố xi măng. Golden giữ 0,20 như ví dụ; lõi cần cho nhập μ_b, không cố định 0,15.",
+      "decision": "input",
+      "needsEngineerConfirmation": true
+    },
+    {
+      "id": "E-B2-kr-text",
+      "description": "B.2.3 mục 3 ghi 'k_r = 0,87 (lề đất)' trong khi B.2.1 mô tả lề cùng kết cấu phần xe chạy; giá trị 0,87 đúng với lề cùng chiều dày theo Điều 8.3.1. Chỉ là lỗi chữ, không ảnh hưởng số.",
+      "decision": "shoulder = same-thickness",
+      "needsEngineerConfirmation": false
+    }
+  ],
+  "spreadsheetCrossCheck": {
+    "note": "Cùng đầu vào chạy qua bảng tính (độ chính xác đầy đủ). Dùng để thấy phần lệch do ví dụ làm tròn trung gian; không phải tiêu chí đạt của golden.",
+    "source": {
+      "type": "spreadsheet",
+      "revision": "Kiem toan Ao duong cung TCCS39-2022 (Google Sheets, sửa 07/12/2026), D12 = v3.0",
+      "sha256": "e0e5a40cfc2c84cf4bbf2818f23b1fd5b2df468b04e6b5e39d1b3c100bcfc8ed",
+      "engine": "LibreOffice headless calculateAll()",
+      "extractedAt": "2026-12-10",
+      "sheet": "Kiem Toan Ao Duong Cung"
+    },
+    "values": {
+      "trafficClass": "heavy",
+      "model": "8.4",
+      "alphaC": 1e-05,
+      "Ec": 31000.0,
+      "hx": 0.18,
+      "Ex": 300.0,
+      "alpha": 0.41415240869609904,
+      "Et": 98.72708251957174,
+      "Dc": 46.44978687127025,
+      "Db": 0.902777777777778,
+      "r": 0.947155105080631,
+      "kn": 3081.9822575711223,
+      "rBeta": 0.1301960284306468,
+      "zeta": 0.13874276120298926,
+      "kr": 0.87,
+      "kc": 1.05,
+      "kf": 2.5836715957148324,
+      "sigmaPs": 1.5407608833880244,
+      "sigmaPr": 3.636479188935993,
+      "sigmaPm": 2.677265236913993,
+      "sigmaPmax": 2.4456817939209325,
+      "CL": 0.6988342514436493,
+      "BL": 0.3464530252220887,
+      "sigmaTmax": 1.284509236313416,
+      "kt": 0.3164219763984014,
+      "sigmaTr": 0.4064469512562924,
+      "dk1Stress": 4.5685065384172825,
+      "dk1": "pass",
+      "dk1Ratio": 0.9137013076834565,
+      "dk2Stress": 4.215115864164813,
+      "dk2": "pass",
+      "dk2Ratio": 0.8430231728329627,
+      "dk3": "not-required",
+      "strengthOk": "ĐẠT YÊU CẦU CƯỜNG ĐỘ (SATISFIED)",
+      "hDesign": 0.266
+    },
+    "constructiveConclusion": "ĐẠT CÁC YÊU CẦU CẤU TẠO (2 CẢNH BÁO)"
+  }
+}

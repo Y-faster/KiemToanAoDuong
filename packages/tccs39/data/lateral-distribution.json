@@ -1,0 +1,59 @@
+{
+  "id": "lateral-distribution",
+  "title": "Hệ số phân bố ngang của vệt bánh xe η",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Bảng A.2, Điều A.8 (Phụ lục A, tham khảo)",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "note": "Phần xe chạy càng hẹp hoặc lưu lượng càng lớn thì chọn trị số lớn (chú thích Bảng A.2).",
+  "records": [
+    {
+      "roadClasses": [
+        "expressway",
+        "I",
+        "II"
+      ],
+      "includesTollPlaza": true,
+      "carriagewayWidth": null,
+      "eta": {
+        "min": 0.17,
+        "max": 0.22
+      },
+      "source": "Bảng A.2"
+    },
+    {
+      "roadClasses": [
+        "III",
+        "IV",
+        "V",
+        "VI"
+      ],
+      "carriagewayWidth": {
+        "gtM": 7.0
+      },
+      "eta": {
+        "min": 0.34,
+        "max": 0.39
+      },
+      "source": "Bảng A.2"
+    },
+    {
+      "roadClasses": [
+        "III",
+        "IV",
+        "V",
+        "VI"
+      ],
+      "carriagewayWidth": {
+        "lteM": 7.0
+      },
+      "eta": {
+        "min": 0.54,
+        "max": 0.62
+      },
+      "source": "Bảng A.2"
+    }
+  ]
+}

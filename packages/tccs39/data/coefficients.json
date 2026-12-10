@@ -1,0 +1,253 @@
+{
+  "id": "coefficients",
+  "title": "Hệ số chọn theo điều kiện và hằng số quy định trong điều khoản (không phải hằng số hồi quy của biểu thức)",
+  "standard": "TCCS 39:2022/TCĐBVN",
+  "dataVersion": "0.1.0",
+  "source": "Điều 4.1.2, 5.1.1, 5.1.3, 6.1.2, 6.2.4, 6.2.5, 8.2.3, 8.2.6, 8.2.8, 8.3.1, 8.3.2, 8.3.3, 8.3.4, 8.3.7, 8.4.1, 8.4.5, A.5, A.6",
+  "extractedAt": "2026-12-10",
+  "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
+  "reviewedByEngineer": false,
+  "records": [
+    {
+      "key": "Ps",
+      "value": 100,
+      "unit": "kN",
+      "source": "Điều 8.2.6",
+      "note": "Trục đơn bánh đôi tiêu chuẩn tính mỏi"
+    },
+    {
+      "key": "axleEquivalenceExponent",
+      "value": 16,
+      "unit": "-",
+      "source": "BT (9), (A.1)"
+    },
+    {
+      "key": "PmTypical",
+      "value": [
+        150,
+        180,
+        240
+      ],
+      "unit": "kN",
+      "source": "Điều A.5",
+      "note": "thường không quá 240 kN"
+    },
+    {
+      "key": "kr",
+      "cases": {
+        "same-thickness": 0.87,
+        "thinner": 0.92,
+        "flexible": 1.0
+      },
+      "unit": "-",
+      "source": "Điều 8.3.1",
+      "note": "Lề có tầng mặt cùng chiều dày / mỏng hơn / lề mềm (BTN hoặc lề đất)"
+    },
+    {
+      "key": "kc",
+      "cases": {
+        "expressway": 1.15,
+        "I": 1.1,
+        "II": 1.1,
+        "III": 1.05,
+        "IV": 1.0,
+        "V": 1.0,
+        "VI": 1.0
+      },
+      "unit": "-",
+      "source": "Điều 8.3.1"
+    },
+    {
+      "key": "lambda",
+      "cases": {
+        "slab": 0.057,
+        "lean-concrete-base": 0.065
+      },
+      "unit": "-",
+      "source": "Điều 8.3.3, BT (16)"
+    },
+    {
+      "key": "ktRegression",
+      "sets": [
+        {
+          "at": 0.841,
+          "bt": 1.323,
+          "ct": 0.058
+        },
+        {
+          "at": 0.871,
+          "bt": 1.287,
+          "ct": 0.071
+        }
+      ],
+      "rule": "max",
+      "source": "Điều 8.3.7, BT (24)",
+      "note": "Tính cả hai bộ, lấy k_t lớn hơn"
+    },
+    {
+      "key": "muCDefault",
+      "value": 0.15,
+      "unit": "-",
+      "source": "Điều 8.3.2",
+      "note": "'có thể lấy' 0,15 – là gợi ý, kỹ sư nhập"
+    },
+    {
+      "key": "muBClause",
+      "value": 0.15,
+      "unit": "-",
+      "source": "Điều 8.4.1",
+      "note": "Ví dụ B.2 dùng 0,20 (errata E-B2-muB); lõi bắt buộc nhập μ_b"
+    },
+    {
+      "key": "knWithAsphaltInterlayer",
+      "value": 3000,
+      "unit": "MPa/m",
+      "source": "Điều 8.4.5"
+    },
+    {
+      "key": "frMin",
+      "cases": [
+        {
+          "value": 5.0,
+          "when": "đường cao tốc, cấp I, II hoặc quy mô nặng, rất nặng, cực nặng"
+        },
+        {
+          "value": 4.5,
+          "when": "các cấp đường khác, quy mô trung bình, hoặc quy mô nhẹ có trục đơn > 100 kN"
+        },
+        {
+          "value": 4.0,
+          "when": "quy mô nhẹ không có trục đơn > 100 kN"
+        }
+      ],
+      "unit": "MPa",
+      "source": "Điều 8.2.3"
+    },
+    {
+      "key": "fbrMin",
+      "value": 2.5,
+      "unit": "MPa",
+      "source": "Điều 8.2.3 mục 2, Bảng 3",
+      "note": "móng BT nghèo, BTĐL quy mô rất nặng, cực nặng"
+    },
+    {
+      "key": "Tg",
+      "cases": {
+        "north": 86,
+        "south": 92,
+        "central": {
+          "min": 86,
+          "max": 92
+        }
+      },
+      "unit": "°C/m",
+      "source": "Điều 8.2.8",
+      "note": "Dùng khi không có số liệu quan trắc; chu kỳ lặp 50 năm"
+    },
+    {
+      "key": "abrasionAllowance",
+      "value": 0.006,
+      "unit": "m",
+      "source": "Điều 4.1.2",
+      "note": "Tăng dày 6 mm dự phòng mài mòn. Ví dụ B.1, B.2 dẫn 'Điều 4.2.2' – khác số hiệu"
+    },
+    {
+      "key": "slabWidth",
+      "min": 3.0,
+      "max": 4.5,
+      "unit": "m",
+      "source": "Điều 5.1.1"
+    },
+    {
+      "key": "slabLength",
+      "min": 4.0,
+      "max": 5.0,
+      "unit": "m",
+      "source": "Điều 5.1.1",
+      "southMax": 4.8,
+      "southRecommended": 4.5
+    },
+    {
+      "key": "slabLengthWidthRatioMax",
+      "value": 1.35,
+      "unit": "-",
+      "source": "Điều 5.1.1"
+    },
+    {
+      "key": "outerLaneExtraWidth",
+      "value": 0.6,
+      "unit": "m",
+      "source": "Điều 5.1.3",
+      "note": "nơi tiếp giáp lề đất"
+    },
+    {
+      "key": "longitudinalCutDepthRatio",
+      "cases": {
+        "granular": 0.3333333333333333,
+        "bound": 0.4
+      },
+      "unit": "h",
+      "source": "Điều 6.1.2",
+      "note": "Văn bản xét theo 'lớp móng dưới'; bảng tính xét lớp ngay dưới tấm (U-06)"
+    },
+    {
+      "key": "contractionCutDepthRatio",
+      "cases": {
+        "withDowel": {
+          "min": 0.25,
+          "max": 0.3333333333333333
+        },
+        "withoutDowel": {
+          "min": 0.2,
+          "max": 0.25
+        }
+      },
+      "unit": "h",
+      "source": "Điều 6.2.4"
+    },
+    {
+      "key": "contractionCutWidthMm",
+      "min": 3,
+      "max": 8,
+      "source": "Điều 6.2.4",
+      "note": "cao tốc, cấp I, II cắt 2 lần, khe trên rộng 7–10 mm"
+    },
+    {
+      "key": "expansionJointWidthMm",
+      "min": 20,
+      "max": 25,
+      "source": "Điều 6.2.5"
+    },
+    {
+      "key": "expansionJointSpacingSlabLengths",
+      "min": 12,
+      "max": 15,
+      "source": "Điều 6.2.5",
+      "note": "khoảng cách giữa các khe dãn không nhỏ hơn 12–15 lần chiều dài tấm"
+    },
+    {
+      "key": "deflectionFWD",
+      "value": {
+        "numerator": 18621
+      },
+      "source": "Điều 8.3.4, BT (17)",
+      "note": "E_t = 18621 / W_0; FWD 50 kN, bản ép r = 150 mm, W_0 đơn vị 0,01 mm"
+    },
+    {
+      "key": "deflectionBenkelman",
+      "value": {
+        "coefficient": 13739,
+        "exponent": -1.04
+      },
+      "source": "Điều 8.3.4, BT (18)"
+    },
+    {
+      "key": "deflectionCharacteristic",
+      "value": {
+        "stdMultiplier": 1.04
+      },
+      "source": "BT (19)",
+      "note": "W_0 = W̄ + 1,04·S_w"
+    }
+  ]
+}

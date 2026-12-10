@@ -1,0 +1,9 @@
+{
+  "name": "@kiemtoan/pave-common",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Phần dùng chung: đơn vị, CalcError, trace/warning, so sánh số thực; sau này: giao thông đầu vào, sổ đơn giá, chi phí",
+  "type": "module",
+  "exports": { ".": { "types": "./src/index.ts", "default": "./src/index.ts" } },
+  "dependencies": { "zod": "^4.1.13" }
+}

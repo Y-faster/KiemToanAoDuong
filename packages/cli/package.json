@@ -1,0 +1,9 @@
+{
+  "name": "@kiemtoan/cli",
+  "version": "0.0.0",
+  "private": true,
+  "description": "CLI chạy hàng loạt từ JSON – chưa cài đặt",
+  "type": "module",
+  "exports": { ".": { "types": "./src/index.ts", "default": "./src/index.ts" } },
+  "dependencies": { "@kiemtoan/pave-common": "workspace:*", "@kiemtoan/tccs39": "workspace:*" }
+}

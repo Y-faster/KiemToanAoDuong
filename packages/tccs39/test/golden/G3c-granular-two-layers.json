@@ -1,0 +1,439 @@
+{
+  "id": "G3c-granular-two-layers",
+  "group": "G3",
+  "title": "Biến thể hồi quy – mô hình 8.3 với 2 lớp hạt, cấu tạo không đạt",
+  "source": {
+    "type": "spreadsheet",
+    "revision": "Kiem toan Ao duong cung TCCS39-2022 (Google Sheets, sửa 07/12/2026), D12 = v3.0",
+    "sha256": "e0e5a40cfc2c84cf4bbf2818f23b1fd5b2df468b04e6b5e39d1b3c100bcfc8ed",
+    "engine": "LibreOffice headless calculateAll()",
+    "extractedAt": "2026-12-10",
+    "sheet": "Kiem Toan Ao Duong Cung",
+    "state": "ô nhập được ghi đè theo tools/golden-extract/spreadsheet_cases.json"
+  },
+  "model": "8.3",
+  "input": {
+    "roadClass": "III",
+    "gammaR": 1.13,
+    "Pm": 180.0,
+    "Tg": 92.0,
+    "L": 4.5,
+    "B": 3.5,
+    "carriagewayWidth": 12.0,
+    "slab": {
+      "hc": 0.28,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "limestone"
+    },
+    "base": {
+      "type": "granular",
+      "hb": 0.2,
+      "Eb": 300.0,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": {
+      "hsb": 0.15,
+      "Esb": 260.0
+    },
+    "E0": 40.0,
+    "shoulder": "same-thickness",
+    "Ne": 6349626.909776813
+  },
+  "expected": {
+    "trafficClass": {
+      "value": "heavy",
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D32",
+      "ref": "Bảng 1",
+      "sheetText": "Nặng"
+    },
+    "model": {
+      "value": "8.3",
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D50",
+      "ref": "Điều 8.2.1",
+      "sheetText": "Điều 8.3 – tấm 1 lớp"
+    },
+    "alphaC": {
+      "value": 7e-06,
+      "unit": "1/°C",
+      "cell": "Kiem Toan Ao Duong Cung!D46",
+      "ref": "Bảng 10"
+    },
+    "Ec": {
+      "value": 31000.0,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D42",
+      "ref": "Bảng 11 (nội suy tuyến tính – nhận định của bảng tính)"
+    },
+    "hx": {
+      "value": 0.35,
+      "unit": "m",
+      "cell": "Kiem Toan Ao Duong Cung!D63",
+      "ref": "BT (15)"
+    },
+    "Ex": {
+      "value": 285.6,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D64",
+      "ref": "BT (13)"
+    },
+    "alpha": {
+      "value": 0.5870462476303437,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D65",
+      "ref": "BT (14)"
+    },
+    "Et": {
+      "value": 126.8295125058315,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D66",
+      "ref": "BT (12)"
+    },
+    "Dc": {
+      "value": 58.014663256607,
+      "unit": "MN.m",
+      "cell": "Kiem Toan Ao Duong Cung!D67",
+      "ref": "BT (11)"
+    },
+    "Db": {
+      "value": 0.0,
+      "unit": "MN.m",
+      "cell": "Kiem Toan Ao Duong Cung!D68",
+      "ref": "BT (25)"
+    },
+    "r": {
+      "value": 0.9323046589750231,
+      "unit": "m",
+      "cell": "Kiem Toan Ao Duong Cung!D69",
+      "ref": "BT (11) / (25): r hoặc r_g"
+    },
+    "kn": {
+      "value": 0.0,
+      "unit": "MPa/m",
+      "cell": "Kiem Toan Ao Duong Cung!D70",
+      "ref": "BT (28), Điều 8.4.5"
+    },
+    "rBeta": {
+      "value": 0.0,
+      "unit": "m",
+      "cell": "Kiem Toan Ao Duong Cung!D71",
+      "ref": "BT (28)"
+    },
+    "zeta": {
+      "value": 0.0,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D72",
+      "ref": "BT (28)"
+    },
+    "kr": {
+      "value": 0.87,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D75",
+      "ref": "Điều 8.3.1"
+    },
+    "kc": {
+      "value": 1.05,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D76",
+      "ref": "Điều 8.3.1"
+    },
+    "kf": {
+      "value": 2.442061786687549,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D77",
+      "ref": "BT (16)"
+    },
+    "sigmaPs": {
+      "value": 1.3542279413796705,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D78",
+      "ref": "BT (11) / (25), P_s = 100 kN"
+    },
+    "sigmaPr": {
+      "value": 3.021043437629512,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D79",
+      "ref": "BT (10)"
+    },
+    "sigmaPm": {
+      "value": 2.3531408600800496,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D80",
+      "ref": "BT (11) / (25), P_s = P_m"
+    },
+    "sigmaPmax": {
+      "value": 2.1495941756831254,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D81",
+      "ref": "BT (20)"
+    },
+    "CL": {
+      "value": 0.595594887735696,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D84",
+      "ref": "BT (23) / (28)"
+    },
+    "BL": {
+      "value": 0.24773110161986608,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D85",
+      "ref": "BT (23)"
+    },
+    "sigmaTmax": {
+      "value": 0.692398519783461,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D86",
+      "ref": "BT (22)"
+    },
+    "kt": {
+      "value": 0.02524861678660848,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D87",
+      "ref": "BT (24); chặn k_t ≥ 0 là nhận định của bảng tính"
+    },
+    "sigmaTr": {
+      "value": 0.017482104889627557,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D88",
+      "ref": "BT (21)"
+    },
+    "dk1Stress": {
+      "value": 3.433533863046627,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D91",
+      "ref": "BT (6): γ_r(σ_pr + σ_tr)"
+    },
+    "dk1": {
+      "value": "pass",
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D92",
+      "ref": "BT (6)",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "dk1Ratio": {
+      "value": 0.6867067726093254,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D93",
+      "ref": "BT (6)"
+    },
+    "dk2Stress": {
+      "value": 3.2114517458772425,
+      "unit": "MPa",
+      "cell": "Kiem Toan Ao Duong Cung!D94",
+      "ref": "BT (7): γ_r(σ_pmax + σ_tmax)"
+    },
+    "dk2": {
+      "value": "pass",
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D95",
+      "ref": "BT (7)",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "dk2Ratio": {
+      "value": 0.6422903491754485,
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D96",
+      "ref": "BT (7)"
+    },
+    "dk3": {
+      "value": "not-required",
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D100",
+      "ref": "BT (8)",
+      "sheetText": "KHÔNG YÊU CẦU"
+    },
+    "strengthOk": {
+      "value": "ĐẠT YÊU CẦU CƯỜNG ĐỘ (SATISFIED)",
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D102",
+      "ref": "Mục VI bảng tính",
+      "sheetText": "ĐẠT YÊU CẦU CƯỜNG ĐỘ (SATISFIED)"
+    },
+    "hDesign": {
+      "value": 0.28600000000000003,
+      "unit": "m",
+      "cell": "Kiem Toan Ao Duong Cung!D103",
+      "ref": "Điều 4.1.2: h_c + 6 mm"
+    }
+  },
+  "expectedConstructive": {
+    "gammaRRange": {
+      "value": "1.08 - 1.13",
+      "cell": "Kiem Toan Ao Duong Cung!D107",
+      "ref": "Bảng 9",
+      "sheetText": "1.08 - 1.13"
+    },
+    "gammaRCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D108",
+      "ref": "Điều 8.2.4, Bảng 9",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "frMin": {
+      "value": 5.0,
+      "cell": "Kiem Toan Ao Duong Cung!D109",
+      "ref": "Điều 8.2.3"
+    },
+    "frCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D110",
+      "ref": "Điều 8.2.3",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "baseRequired": {
+      "value": "CPĐD gia cố XM hoặc BTN / đá dăm trộn nhựa",
+      "cell": "Kiem Toan Ao Duong Cung!D111",
+      "ref": "Bảng 3, Điều 5.2.1",
+      "sheetText": "CPĐD gia cố XM hoặc BTN / đá dăm trộn nhựa"
+    },
+    "baseCheck": {
+      "value": "fail",
+      "cell": "Kiem Toan Ao Duong Cung!D112",
+      "ref": "Bảng 3, Điều 5.2.1",
+      "sheetText": "KHÔNG ĐẠT (FAIL)"
+    },
+    "subbaseCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D113",
+      "ref": "Điều 5.2.5",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "shoulderCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D114",
+      "ref": "Điều 5.4.1, 8.3.1",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "hcReference": {
+      "value": "24 – 27 cm",
+      "cell": "Kiem Toan Ao Duong Cung!D115",
+      "ref": "Bảng 2",
+      "sheetText": "24 – 27 cm"
+    },
+    "designLifeCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D116",
+      "ref": "Bảng 9",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "etaCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D117",
+      "ref": "Bảng A.2",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "PmCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D118",
+      "ref": "Điều 8.2.7, A.5",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "interlayerCheck": {
+      "value": "not-required",
+      "cell": "Kiem Toan Ao Duong Cung!D119",
+      "ref": "Điều 5.2.4",
+      "sheetText": "KHÔNG YÊU CẦU"
+    },
+    "hbCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D120",
+      "ref": "Điều 5.2.2",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "LCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D121",
+      "ref": "Điều 5.1.1",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "BCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D122",
+      "ref": "Điều 5.1.1",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "LBCheck": {
+      "value": "pass",
+      "cell": "Kiem Toan Ao Duong Cung!D123",
+      "ref": "Điều 5.1.1",
+      "sheetText": "ĐẠT (PASS)"
+    },
+    "constructiveConclusion": {
+      "value": "KHÔNG ĐẠT - 1 YÊU CẦU CẤU TẠO CHƯA THỎA",
+      "cell": "Kiem Toan Ao Duong Cung!D124",
+      "ref": "Mục VII bảng tính",
+      "sheetText": "KHÔNG ĐẠT - 1 YÊU CẦU CẤU TẠO CHƯA THỎA"
+    }
+  },
+  "expectedJoints": {
+    "hJointMm": {
+      "value": 286.0,
+      "unit": "mm",
+      "cell": "Kiem Toan Ao Duong Cung!D128",
+      "ref": "h_tk × 1000, làm tròn mm",
+      "sheetText": 286.0
+    },
+    "dowelRequired": {
+      "value": "required",
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D129",
+      "ref": "Điều 6.2.3",
+      "sheetText": "BẮT BUỘC"
+    },
+    "dowel": {
+      "value": "Ø34–36 × 500 @ 300",
+      "unit": "mm",
+      "cell": "Kiem Toan Ao Duong Cung!D130",
+      "ref": "Bảng 6, Điều 6.2.6",
+      "sheetText": "Ø34–36 × 500 @ 300"
+    },
+    "tieBar": {
+      "value": "Ø16 × 800 @ 700",
+      "unit": "mm",
+      "cell": "Kiem Toan Ao Duong Cung!D131",
+      "ref": "Bảng 5, Điều 6.1.4",
+      "sheetText": "Ø16 × 800 @ 700"
+    },
+    "contractionCutDepth": {
+      "value": "72 – 95 (1/4–1/3 h)",
+      "unit": "mm",
+      "cell": "Kiem Toan Ao Duong Cung!D132",
+      "ref": "Điều 6.2.4",
+      "sheetText": "72 – 95 (1/4–1/3 h)"
+    },
+    "longitudinalCutDepth": {
+      "value": "95 (1/3 h)",
+      "unit": "mm",
+      "cell": "Kiem Toan Ao Duong Cung!D133",
+      "ref": "Điều 6.1.2 (bảng tính xét lớp ngay dưới tấm – nhận định)",
+      "sheetText": "95 (1/3 h)"
+    },
+    "outerSlabWidth": {
+      "value": 4.1,
+      "unit": "m",
+      "cell": "Kiem Toan Ao Duong Cung!D134",
+      "ref": "Điều 5.1.3",
+      "sheetText": 4.1
+    },
+    "expansionJoint": {
+      "value": "Rộng 20–25 mm; cách nhau ≥ 54 m",
+      "unit": "-",
+      "cell": "Kiem Toan Ao Duong Cung!D135",
+      "ref": "Điều 6.2.5",
+      "sheetText": "Rộng 20–25 mm; cách nhau ≥ 54 m"
+    }
+  },
+  "tolerance": {
+    "rel": 0.001,
+    "reason": "Số đọc lại từ ô bảng tính sau khi LibreOffice tính lại toàn bộ; không có số nào do script tự tính. Dung sai 0,1% theo kế hoạch (mục Bộ golden test)."
+  },
+  "notes": [
+    "Biến thể do Claude Code tạo để phủ E_x nhiều lớp (BT 13) và kiểm tra cấu tạo KHÔNG ĐẠT (móng trên CPĐD ở quy mô Nặng).",
+    "Chỉ kiểm chứng lõi khớp bảng tính, không chứng minh bảng tính đúng tiêu chuẩn ở nhánh này (chưa có ví dụ tiêu chuẩn cho ĐK3)."
+  ]
+}
