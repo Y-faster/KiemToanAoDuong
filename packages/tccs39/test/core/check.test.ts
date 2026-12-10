@@ -33,6 +33,7 @@ describe("checkRigidPavement – nhánh và biên", () => {
     const v = checkRigidPavement(input).values;
     expect(v.model).toBe("8.4");
     expect(v.dk3).toBe("not-required");
+    expect(checkRigidPavement(input).warnings.find((w) => w.code === "ASPHALT-BASE-KN")?.engineeringJudgment).toBe(true);
   });
 
   it("8.4 không có lớp dưới móng (h_x = 0) → E_t = E_0, có cảnh báo nhận định", () => {

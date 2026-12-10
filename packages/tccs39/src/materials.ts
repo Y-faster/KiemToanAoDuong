@@ -1,4 +1,4 @@
-import { CalcError } from "@kiemtoan/pave-common";
+import { CalcError, compareClose } from "@kiemtoan/pave-common";
 import type { Tccs39Data } from "./data.js";
 import type { PavementInput } from "./input.js";
 
@@ -21,17 +21,16 @@ export function concreteModulusFromTable(data: Tccs39Data, fr: number): { Ec: nu
       clause: "Bảng 11"
     });
   }
-  for (let i = 0; i < rows.length; i++) {
-    const lo = rows[i];
-    const hi = rows[i + 1];
-    if (lo === undefined) break;
-    if (fr === lo.frMPa) return { Ec: lo.EcMPa, interpolated: false };
-    if (hi !== undefined && fr < hi.frMPa) {
-      const w = (fr - lo.frMPa) / (hi.frMPa - lo.frMPa);
-      return { Ec: lo.EcMPa + w * (hi.EcMPa - lo.EcMPa), interpolated: true };
-    }
+  const onColumn = rows.find((row) => compareClose(fr, row.frMPa, { rel: 1e-9 }).ok);
+  if (onColumn !== undefined) return { Ec: onColumn.EcMPa, interpolated: false };
+  const hiIndex = rows.findIndex((row) => row.frMPa > fr);
+  const lo = rows[hiIndex - 1];
+  const hi = rows[hiIndex];
+  if (lo === undefined || hi === undefined) {
+    throw new CalcError("MISSING_DATA", "Bảng 11 không có khoảng chứa f_r", { fr, clause: "Bảng 11" });
   }
-  return { Ec: last.EcMPa, interpolated: false };
+  const w = (fr - lo.frMPa) / (hi.frMPa - lo.frMPa);
+  return { Ec: lo.EcMPa + w * (hi.EcMPa - lo.EcMPa), interpolated: true };
 }
 
 /** α_c theo loại cốt liệu (Bảng 10). */

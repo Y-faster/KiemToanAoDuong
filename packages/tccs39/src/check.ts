@@ -98,6 +98,14 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
     });
   }
   const model: Model = base.type === "granular" ? "8.3" : "8.4";
+  if (base.type === "asphalt") {
+    rec.warn({
+      code: "ASPHALT-BASE-KN",
+      message: "Móng trên bằng BTN: Điều 8.4.5 chỉ quy định k_n cho lớp BTN cách ly; lấy k_n theo cờ asphaltInterlayer chưa có căn cứ rõ và chưa có case kiểm chứng (U-12, chờ kỹ sư).",
+      clause: "Điều 8.4.5",
+      engineeringJudgment: true
+    });
+  }
   rec.record("mô hình", model, "-", model === "8.3" ? "móng hạt: tấm 1 lớp" : "móng có chất liên kết: 2 lớp tách rời", "Điều 8.2.1");
 
   let Ec: number;

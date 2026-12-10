@@ -66,7 +66,7 @@ Bộ hệ số hồi quy có nguồn riêng (a_t/b_t/c_t của k_t, 18621 của 
 
 Hợp đồng đầu vào (P0 vòng 2): `base` là union theo `type` (granular: hb, Eb; cement-treated/asphalt: thêm muB bắt buộc và asphaltInterlayer; lean-concrete: thêm fbr); móng dưới là mảng `subbaseLayers: [{h, E}]`; `EcTest` bắt buộc khai báo (null nếu không thí nghiệm).
 
-Cài đặt P1 (10/12/2026): `src/materials.ts`, `foundation.ts`, `model83.ts`, `model84.ts`, `thermal.ts`, `checks.ts` là hàm thuần một công thức; `check.ts` (`checkRigidPavement`) ghép chuỗi và ghi trace; `sweep.ts` (`sweepThickness`) quét h_c cho G5. Chọn mô hình: móng `granular` → 8.3, mọi móng có chất liên kết (`cement-treated`, `asphalt`, `lean-concrete`) → 8.4; ĐK3 chỉ với `lean-concrete`. Với 8.3, `Db`, `kn`, `rBeta`, `zeta` trả 0 như bảng tính. Đã bỏ loại móng `old-asphalt-deflection` (KB3 sẽ thêm nhánh riêng ở P6).
+Cài đặt P1 (10/12/2026): `src/materials.ts`, `foundation.ts`, `model83.ts`, `model84.ts`, `thermal.ts`, `checks.ts` là hàm thuần một công thức; `check.ts` (`checkRigidPavement`) ghép chuỗi và ghi trace; `sweep.ts` (`sweepThickness`) quét h_c cho G5. Chọn mô hình: móng `granular` → 8.3, mọi móng có chất liên kết (`cement-treated`, `asphalt`, `lean-concrete`) → 8.4; ĐK3 chỉ với `lean-concrete`. Kết luận đạt khi tỷ lệ sử dụng ≤ 1 + 1·10⁻⁹ (dung sai số học, tránh kết luận phụ thuộc làm tròn dấu phẩy động khi tỷ lệ sát 1). Móng `asphalt`: k_n theo cờ `asphaltInterlayer`, cảnh báo ASPHALT-BASE-KN (U-12). Với 8.3, `Db`, `kn`, `rBeta`, `zeta` trả 0 như bảng tính. Đã bỏ loại móng `old-asphalt-deflection` (KB3 sẽ thêm nhánh riêng ở P6).
 
 Lưu ý: bảng tính KT D99 = γ_r·k_f,b·k_c·σ_bps (đã nhân γ_r) nên khóa `dk3Stress` là vế trái của (8), không phải σ_bpr.
 

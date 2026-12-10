@@ -38,6 +38,7 @@ describe("materials", () => {
     expect(concreteModulusFromTable(data, 4.5)).toEqual({ Ec: 29000, interpolated: false });
     expect(concreteModulusFromTable(data, 1.0)).toEqual({ Ec: 10000, interpolated: false });
     expect(concreteModulusFromTable(data, 5.5)).toEqual({ Ec: 33000, interpolated: false });
+    expect(concreteModulusFromTable(data, 0.1 + 0.2 + 4.2)).toEqual({ Ec: 29000, interpolated: false }); // 4,5 có sai số dấu phẩy động
     const mid = concreteModulusFromTable(data, 4.75);
     close(mid.Ec, 30000);
     expect(mid.interpolated).toBe(true);
@@ -192,5 +193,7 @@ describe("checks – BT (6)–(8)", () => {
     expect(s.verdict).toBe("pass");
     expect(limitState(1.1, [5], 5).verdict).toBe("fail");
     expect(limitState(1, [5], 5).verdict).toBe("pass");
+    expect(limitState(1, [5 * (1 + 1e-12)], 5).verdict).toBe("pass"); // sai số máy khi tỷ lệ sát 1
+    expect(limitState(1, [5 * (1 + 1e-6)], 5).verdict).toBe("fail");
   });
 });

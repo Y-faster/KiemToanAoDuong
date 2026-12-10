@@ -35,6 +35,7 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 | U-08 | Chưa kiểm tra chiều dày móng dưới (Điều 5.2.6: CPĐD 180–240 mm, CPĐD gia cố XM 150–200 mm) và vật liệu móng dưới theo quy mô. | – | Thêm ở P2 (data đã có trong base-requirements.json). |
 | U-09 | Cách suy phổ trục từ thành phần xe (NE Mục IV) và tải trục giả định từng loại xe. | NE D38:I47 | Phương pháp của bảng tính; tải trục giả định phải ghi nguồn khi dùng cho hồ sơ. |
 | U-10 | ĐK2 cộng thẳng σ_tmax kể cả khi âm (σ_pmax + σ_tmax), trong khi k_t đã bị chặn ≥ 0 (U-03). G5 tại h_c = 0,35 m: ĐK2 38,75% thay vì 39,19% nếu chặn σ_tmax ≥ 0, tức lệch về phía không an toàn (nhỏ). | KT D90, TU cột ĐK2 | Golden giữ cách bảng tính; lõi P1 làm như bảng tính và phát cảnh báo U-10 khi σ_tmax < 0. Cần kỹ sư quyết có chặn σ_tmax ≥ 0 trong ĐK2 không; nếu chặn thì cập nhật golden G5 kèm lý do. |
+| U-12 | Móng trên bằng BTN (`base.type = "asphalt"`, mô hình 8.4): Điều 8.4.5 chỉ cho k_n = 3000 MPa/m khi "có lớp BTN cách ly". Khi chính móng trên là BTN, tấm tiếp xúc trực tiếp với nhựa nên lấy 3000 hay tính theo BT (28) đều có lý. Chưa có case kiểm chứng (bảng tính chưa trích biến thể móng BTN). | – | P1: lõi theo cờ `asphaltInterlayer` và phát cảnh báo ASPHALT-BASE-KN. Cần kỹ sư quyết; thêm golden G3e nếu bảng tính có lựa chọn móng BTN. |
 | U-11 | Hệ số n/3000 (D13) để mặc định 1,00, là nguyên nhân chính làm hai cách N_e lệch 4 lần (S-03). | NE D13 | P2: bắt buộc nhập, không mặc định; UI hiển thị Σq·n tham khảo. |
 
 ## D. Còn phải làm
