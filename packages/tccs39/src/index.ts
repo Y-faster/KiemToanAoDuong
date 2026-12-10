@@ -1,4 +1,18 @@
-export { checkRigidPavement, type PavementResult } from "./check.js";
+export { checkRigidPavement, type Dk3Verdict, type Model, type PavementResult, type RigidValues } from "./check.js";
+export { limitState, type LimitState, type Verdict } from "./checks.js";
+export { equivalentSubgrade, type EquivalentSubgrade, type Layer } from "./foundation.js";
+export { concreteModulusFromTable, thermalExpansion, trafficClassOf, type TrafficClass } from "./materials.js";
+export { fatigueFactor, flexuralRigidity, loadStress83, relativeStiffnessRadius } from "./model83.js";
+export { baseLoadStress, interlayerStiffness, loadStress84, rBetaOf, twoLayerRadius, zetaOf } from "./model84.js";
+export { sweepThickness, type SweepResult, type SweepRow } from "./sweep.js";
+export {
+  curlingFactor,
+  curlingStressFactor,
+  maxThermalStress,
+  thermalFatigueFactor,
+  type KtRegressionSet,
+  type ThermalFatigue
+} from "./thermal.js";
 export {
   baseRequirementsSchema,
   coefficient,
@@ -31,4 +45,4 @@ export {
   trafficClassSchema,
   type PavementInput
 } from "./input.js";
-export { computeNe, sweepThickness } from "./stubs.js";
+export { computeNe } from "./stubs.js";
