@@ -54,12 +54,13 @@ describe("checkRigidPavement – nhánh và biên", () => {
     expect(res.warnings.some((w) => w.code === "U-02")).toBe(true);
   });
 
-  it("σ_tmax < 0 (h_c = 0,35 m) → k_t = 0, cảnh báo U-03 và U-10, ĐK2 cộng thẳng σ_tmax như bảng tính", () => {
+  it("σ_tmax < 0 (h_c = 0,35 m) → k_t = 0, cảnh báo U-03 và U-10, ĐK2 lấy max(σ_tmax, 0) (U-10 kỹ sư chốt)", () => {
     const res = checkRigidPavement({ ...g3, slab: { ...g3.slab, hc: 0.35 } });
     const v = res.values;
     expect(v.sigmaTmax).toBeLessThan(0);
     expect(v.kt).toBe(0);
-    expect(v.dk2Stress).toBeCloseTo(g3.gammaR * (v.sigmaPmax + v.sigmaTmax), 12);
+    expect(v.dk2Stress).toBeCloseTo(g3.gammaR * v.sigmaPmax, 12);
+    expect(res.trace.find((t) => t.symbol === "ĐK2")?.basis).toBe("engineering-judgment");
     expect(res.warnings.map((w) => w.code)).toEqual(expect.arrayContaining(["U-03", "U-10"]));
     expect(res.trace.find((t) => t.symbol === "k_t")?.basis).toBe("engineering-judgment");
   });

@@ -458,7 +458,7 @@
       "kt": 0.0,
       "sigmaTr": -0.0,
       "dk1Ratio": 0.5508435571916117,
-      "dk2Ratio": 0.38749373759559325,
+      "dk2Ratio": 0.3919473939046602,
       "maxRatio": 0.5508435571916117,
       "result": "pass",
       "row": 26
@@ -487,5 +487,22 @@
   },
   "notes": [
     "Các dòng h_c ≥ 0,29 m có σ_tmax rất nhỏ hoặc âm (h_c = 0,35 m: σ_tmax < 0); bảng tính đặt k_t = 0 khi σ_tmax ≤ 0 và chặn k_t ≥ 0 – đây là nhận định kỹ thuật (engineeringJudgment), tiêu chuẩn không quy định."
+  ],
+  "engineerDecisions": [
+    {
+      "id": "U-10",
+      "date": "2026-12-10",
+      "decidedBy": "anh Yan (kỹ sư)",
+      "decision": "ĐK2 dùng max(σ_tmax, 0): không để σ_tmax âm làm giảm ĐK2 (nhận định kỹ thuật, nhất quán với chặn k_t ≥ 0 của U-03).",
+      "changed": [
+        {
+          "row": "h_c = 0,35 m",
+          "key": "dk2Ratio",
+          "spreadsheet": 0.38749373759559325,
+          "value": 0.3919473939046602,
+          "reason": "σ_tmax = −0,0197 MPa < 0 nên không cộng vào ĐK2; dk2Ratio = γ_r·σ_pmax/f_r. maxRatio và kết luận không đổi (ĐK1 khống chế)."
+        }
+      ]
+    }
   ]
 }

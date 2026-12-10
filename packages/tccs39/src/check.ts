@@ -190,11 +190,12 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
   // --- Điều kiện giới hạn -----------------------------------------------------------------
   const dk1 = limitState(inp.gammaR, [sigmaPr, sigmaTr], slab.fr);
   rec.record("ĐK1", dk1.stress, "MPa", "γ_r·(σ_pr + σ_tr) ≤ f_r", "BT (6)");
-  // ĐK2 cộng thẳng σ_tmax kể cả khi âm, như bảng tính (U-10, chờ kỹ sư quyết).
-  const dk2 = limitState(inp.gammaR, [sigmaPmax, sigmaTmax], slab.fr);
-  rec.record("ĐK2", dk2.stress, "MPa", "γ_r·(σ_pmax + σ_tmax) ≤ f_r", "BT (7)");
+  // U-10 (kỹ sư chốt 10/12/2026): σ_tmax âm không được làm giảm ĐK2 → dùng max(σ_tmax, 0). Khác bảng tính.
+  const sigmaTmaxDk2 = Math.max(sigmaTmax, 0);
+  const dk2 = limitState(inp.gammaR, [sigmaPmax, sigmaTmaxDk2], slab.fr);
+  rec.record("ĐK2", dk2.stress, "MPa", sigmaTmax < 0 ? "γ_r·(σ_pmax + max(σ_tmax, 0)) ≤ f_r" : "γ_r·(σ_pmax + σ_tmax) ≤ f_r", "BT (7)", sigmaTmax < 0 ? "engineering-judgment" : "standard");
   if (sigmaTmax < 0) {
-    rec.warn({ code: "U-10", message: "σ_tmax < 0 được cộng thẳng vào ĐK2 như bảng tính (lệch nhỏ về phía không an toàn); chờ kỹ sư quyết có chặn σ_tmax ≥ 0 không.", clause: "BT (7)", engineeringJudgment: true });
+    rec.warn({ code: "U-10", message: "σ_tmax < 0 (sai số của hồi quy BT 23 khi tấm ngắn so với r); ĐK2 lấy σ_tmax = 0, không để ứng suất nhiệt âm làm giảm ĐK2 (kỹ sư chốt, khác bảng tính).", clause: "BT (7), (22), (23)", engineeringJudgment: true });
   }
 
   let kfBase: number | null = null;
