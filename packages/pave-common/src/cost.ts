@@ -46,9 +46,14 @@ export function computeCost(
   priceMap: Readonly<Record<string, string>>,
   onDate: string
 ): CostResult {
+  if (!z.iso.date().safeParse(onDate).success) {
+    throw new CalcError("INVALID_INPUT", "Ngày tính chi phí phải dạng yyyy-mm-dd", { onDate });
+  }
   const warnings: CalcWarning[] = [];
   const lines = quantities.map((raw): CostLine => {
-    const q = quantityLineSchema.parse(raw);
+    const parsed = quantityLineSchema.safeParse(raw);
+    if (!parsed.success) throw new CalcError("INVALID_INPUT", "Dòng khối lượng sai schema", { issues: parsed.error.issues });
+    const q = parsed.data;
     const priceId = priceMap[q.work];
     if (priceId === undefined) throw new CalcError("MISSING_DATA", `Chưa gán đơn giá cho công tác ${q.work}`, { work: q.work });
     const item = findPrice(book, priceId);

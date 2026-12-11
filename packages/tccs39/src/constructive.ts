@@ -117,6 +117,15 @@ export function checkConstructive(
 
   // f_r tối thiểu – Điều 8.2.3 (thứ tự trường hợp theo data, giống bảng tính D109).
   const frMin = rec.record("f_r,min", frMinOf(data, roadClass, trafficClass, inp.Pm), "MPa", "theo cấp đường, quy mô, P_m", "Điều 8.2.3");
+  const frMinBySpectrum = frMinOf(data, roadClass, trafficClass, Math.max(inp.Pm, ctx.maxAxleLoad));
+  if (!compareClose(frMinBySpectrum, frMin, EDGE).ok) {
+    rec.warn({
+      code: "U-14",
+      message: `f_r,min = ${frMin} MPa xét trục đơn bằng P_m như bảng tính D109; phổ trục có trục ${ctx.maxAxleLoad} kN nên theo văn bản Điều 8.2.3 có thể phải lấy ${frMinBySpectrum} MPa – chờ kỹ sư chọn.`,
+      clause: "Điều 8.2.3",
+      engineeringJudgment: true
+    });
+  }
   const frCheck = rec.record("CK f_r", pf(atLeast(inp.slab.fr, frMin)), "-", "f_r ≥ f_r,min", "Điều 8.2.3");
 
   // Loại móng trên – Bảng 3, Điều 5.2.1.
@@ -219,14 +228,20 @@ export function checkConstructive(
 const pf = (ok: boolean): CheckStatus => (ok ? "pass" : "fail");
 const pw = (ok: boolean): CheckStatus => (ok ? "pass" : "warning");
 
-/** f_r,min – Điều 8.2.3: lấy trường hợp đầu tiên thỏa theo thứ tự trong data. */
-export function frMinOf(data: Tccs39Data, roadClass: PavementInput["roadClass"], trafficClass: TrafficClass, Pm: number): number {
+/**
+ * f_r,min – Điều 8.2.3: lấy trường hợp đầu tiên thỏa theo thứ tự trong data.
+ * `heaviestSingleAxle` (kN): trục đơn nặng nhất dùng xét "không có trục đơn > 100 kN" (bảng tính dùng P_m).
+ */
+export function frMinOf(data: Tccs39Data, roadClass: PavementInput["roadClass"], trafficClass: TrafficClass, heaviestSingleAxle: number): number {
   for (const c of coefficient(data, "frMin").cases) {
     if ("otherwise" in c) return c.value;
-    const byClass = c.roadClasses.includes(roadClass) || c.trafficClasses.includes(trafficClass);
-    if (c.singleAxleMaxKN === undefined ? byClass : c.trafficClasses.includes(trafficClass) && Pm <= c.singleAxleMaxKN) return c.value;
+    if ("singleAxleMaxKN" in c) {
+      if (c.trafficClasses.includes(trafficClass) && heaviestSingleAxle <= c.singleAxleMaxKN) return c.value;
+    } else if (c.roadClasses.includes(roadClass) || c.trafficClasses.includes(trafficClass)) {
+      return c.value;
+    }
   }
-  throw new CalcError("MISSING_DATA", "Điều 8.2.3: không có trường hợp f_r,min phù hợp", { roadClass, trafficClass, Pm });
+  throw new CalcError("MISSING_DATA", "Điều 8.2.3: không có trường hợp f_r,min phù hợp", { roadClass, trafficClass, heaviestSingleAxle });
 }
 
 function slabReference(data: Tccs39Data, roadClass: PavementInput["roadClass"], trafficClass: TrafficClass): ConstructiveValues["hcReference"] {

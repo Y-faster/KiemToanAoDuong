@@ -55,6 +55,11 @@ describe("sổ đơn giá", () => {
     expect(codeOf(() => parsePriceBook({ ...book, items: [{ ...concrete, effectiveTo: "2026-11-01" }] }))).toBe("INVALID_INPUT");
   });
 
+  it("đơn giá không giả định phải có kỳ công bố hoặc ngày báo giá", () => {
+    const noPeriod: PriceItem = { ...material, source: { kind: "department-of-construction", issuer: "Sở Xây dựng TP.HCM" } };
+    expect(codeOf(() => parsePriceBook({ ...book, items: [noPeriod] }))).toBe("INVALID_INPUT");
+  });
+
   it("trùng mã đơn giá → lỗi", () => {
     expect(codeOf(() => parsePriceBook({ ...book, items: [concrete, concrete] }))).toBe("INVALID_INPUT");
   });
@@ -64,6 +69,8 @@ describe("sổ đơn giá", () => {
     expect(priceStatus(concrete, "2027-01-01")).toBe("expired");
     expect(priceStatus(concrete, "2026-11-30")).toBe("not-yet-effective");
     expect(priceStatus(base, "2026-12-15")).toBe("assumption");
+    expect(priceStatus(concrete, "2026-12-01")).toBe("valid");
+    expect(priceStatus(concrete, "2026-12-31")).toBe("valid");
   });
 });
 
@@ -88,6 +95,9 @@ describe("computeCost", () => {
     expect(codeOf(() => computeCost(quantities, book, { "slab-concrete": "btxm" }, "2026-12-15"))).toBe("MISSING_DATA");
     expect(codeOf(() => computeCost(quantities, book, { ...map, "slab-concrete": "khong-co" }, "2026-12-15"))).toBe("MISSING_DATA");
     expect(codeOf(() => computeCost(quantities, book, { ...map, "slab-concrete": "cement" }, "2026-12-15"))).toBe("INVALID_INPUT");
+    expect(codeOf(() => computeCost(quantities, book, map, "15/12/2026"))).toBe("INVALID_INPUT");
+    const negative: QuantityLine[] = [{ work: "slab-concrete", description: "BTXM", unit: "m3", quantity: -1, formula: "-1" }];
+    expect(codeOf(() => computeCost(negative, book, map, "2026-12-15"))).toBe("INVALID_INPUT");
     const wrongUnit: QuantityLine[] = [{ work: "slab-concrete", description: "BTXM", unit: "m2", quantity: 1, formula: "1" }];
     expect(codeOf(() => computeCost(wrongUnit, book, map, "2026-12-15"))).toBe("INVALID_INPUT");
   });

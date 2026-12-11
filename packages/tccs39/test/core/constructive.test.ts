@@ -5,12 +5,12 @@ import {
   designJoints,
   designThickness,
   frMinOf,
-  inRange,
   loadTccs39Data,
   pavementInputSchema,
   rigidQuantities,
   type PavementInput
 } from "../../src/index.js";
+import { inRange } from "../../src/constructive.js";
 import { readGoldenFile } from "../helpers/golden.js";
 
 const g3 = pavementInputSchema.parse(readGoldenFile("G3-sheet-current.json").input);
@@ -40,6 +40,14 @@ describe("constructive – Mục VII bảng tính", () => {
     expect(frMinOf(data, "IV", "light", 100)).toBe(4);
     expect(frMinOf(data, "IV", "light", 101)).toBe(4.5);
     expect(frMinOf(data, "III", "medium", 90)).toBe(4.5);
+  });
+
+  it("U-14: quy mô Nhẹ, P_m ≤ 100 kN nhưng phổ trục có trục > 100 kN → cảnh báo, giữ giá trị bảng tính", () => {
+    const light: PavementInput = { ...g3, roadClass: "IV", Ne: 20000, Pm: 100 };
+    const res = checkConstructive(light, ctx);
+    expect(res.values.frMin).toBe(4);
+    expect(res.warnings.find((w) => w.code === "U-14")?.engineeringJudgment).toBe(true);
+    expect(checkConstructive(light, { ...ctx, maxAxleLoad: 95 }).warnings.map((w) => w.code)).not.toContain("U-14");
   });
 
   it("inRange coi giá trị đúng bằng biên là trong khoảng", () => {

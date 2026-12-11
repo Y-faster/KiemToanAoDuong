@@ -34,6 +34,7 @@ Cài đặt P2 (11/12/2026): `src/traffic.ts` (`computeNe`). Tính cả hai mụ
 - `axle-spectrum`: n/3000 **bắt buộc** (U-11, schema báo lỗi nếu thiếu, không mặc định 1).
 - `vehicle-mix`: n/3000 = Σq_j·n_j, Σ(k·p) = Σq_j·K_j/Σq_j·n_j; trace gắn `engineering-judgment`, cảnh báo U-09.
 - Σp ≠ 1 hoặc Σq ≠ 1 (|Σ − 1| ≥ 10⁻⁴ như ô G27, G52): cảnh báo SUM-P / SUM-Q, vẫn tính. k_ch ngoài 0,5–0,6: cảnh báo KCH-RANGE.
+- Chưa đối chiếu f_L với Bảng A.1 vì đầu vào chưa có loại đường và số làn mỗi chiều (thêm khi làm form nhập P3).
 - `maxAxleLoad` = trục đơn nặng nhất của phổ trục đang dùng (KT D118 lấy MAX trên mọi trục đã nhập, kể cả loại xe có q = 0 – giữ như bảng tính).
 
 ## 3. Móng – nền tương đương (Điều 8.3.2, 8.3.4, 8.4.1) – module `foundation`
@@ -132,7 +133,7 @@ Cài đặt P2 (11/12/2026): `src/constructive.ts` (`checkConstructive`), `src/j
 
 | Quy tắc | Căn cứ | Ghi chú cài đặt |
 | --- | --- | --- |
-| f_r,min | Điều 8.2.3 | Điều kiện trong `coefficients.frMin.cases` (có cấu trúc), xét theo thứ tự như D109; trường hợp "nhẹ không có trục đơn > 100 kN" xét P_m ≤ 100 |
+| f_r,min | Điều 8.2.3 | Điều kiện trong `coefficients.frMin.cases` (có cấu trúc), xét theo thứ tự như D109; trường hợp "nhẹ không có trục đơn > 100 kN" xét P_m ≤ 100 như bảng tính, cảnh báo U-14 nếu phổ trục có trục > 100 kN |
 | Loại móng trên | Bảng 3 | Móng loại tốt hơn yêu cầu vẫn đạt theo `baseRequirements.baseTypeRank` (nhận định, U-13) |
 | Lề | Điều 5.4.1 | `coefficients.shoulderSameStructure` (đã đối chiếu PDF trang 13) |
 | η | Bảng A.2 | Không xét đường trạm thu phí; thiếu bề rộng phần xe chạy với cấp III↓ → `not-evaluated` |
@@ -157,4 +158,4 @@ h dùng chọn dòng Bảng 5, 6 là h_tk làm tròn đến mm (D128) – bướ
 | `transverse-joint-cut` | 1/L | m |
 | `longitudinal-joint-cut` | 1/B | m |
 
-Chưa tính: thép thanh truyền lực, thanh liên kết, phần mở rộng móng (P4/P5). Chi phí = Σ khối lượng × đơn giá tổng hợp theo công tác (`computeCost`); chỉ nhận `priceType = composite-work`; đơn giá giả định, quá kỳ hoặc chưa hiệu lực → cảnh báo và cờ `provisional`. Sổ đơn giá: mỗi dòng có nguồn (mặc định Sở Xây dựng TP.HCM), kỳ, ngày hiệu lực, mã hiệu định mức; không nguồn thì bắt buộc `assumption: true`.
+Chuỗi `formula` của khối lượng ghi số thô (để truy vết); định dạng số khi in thuộc UI/tầng xuất. Chưa tính: thép thanh truyền lực, thanh liên kết, phần mở rộng móng (P4/P5). Chi phí = Σ khối lượng × đơn giá tổng hợp theo công tác (`computeCost`); chỉ nhận `priceType = composite-work`; đơn giá giả định, quá kỳ hoặc chưa hiệu lực → cảnh báo và cờ `provisional`. Sổ đơn giá: mỗi dòng có nguồn (mặc định Sở Xây dựng TP.HCM), kỳ, ngày hiệu lực, mã hiệu định mức; không nguồn thì bắt buộc `assumption: true`.

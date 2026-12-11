@@ -124,7 +124,6 @@
         {
           "value": 4.0,
           "when": "quy mô nhẹ không có trục đơn > 100 kN",
-          "roadClasses": [],
           "trafficClasses": [
             "light"
           ],
@@ -138,7 +137,7 @@
       ],
       "unit": "MPa",
       "source": "Điều 8.2.3",
-      "note": "Xét theo thứ tự, lấy trường hợp đầu tiên thỏa: (1) cấp đường HOẶC quy mô thuộc danh sách; (2) quy mô thuộc danh sách VÀ P_m ≤ singleAxleMaxKN (P_m là trục đơn nặng nhất dự báo, Điều 8.2.7); (3) còn lại. Thứ tự giống bảng tính D109."
+      "note": "Xét theo thứ tự, lấy trường hợp đầu tiên thỏa: (1) cấp đường HOẶC quy mô thuộc danh sách; (2) quy mô thuộc danh sách VÀ không có trục đơn > singleAxleMaxKN; (3) còn lại. Bảng tính D109 xét trục đơn bằng P_m; lõi xét thêm trục nặng nhất của phổ trục (U-14)."
     },
     {
       "key": "fbrMin",

@@ -85,14 +85,16 @@ export function designJoints(input: PavementInput, data: Tccs39Data = loadTccs39
   const cut = coefficient(data, "contractionCutDepthRatio").cases;
   const withDowel = required || inp.joints?.dowels === true;
   const ratio = withDowel ? cut.withDowel : cut.withoutDowel;
-  const contractionCutDepth = { minMm: hJointMm * ratio.min, maxMm: hJointMm * ratio.max, ratio: { ...ratio }, withDowel };
+  // Chiều sâu cắt tính từ h_tk chưa làm tròn (làm tròn chỉ để chọn dòng bảng).
+  const hMm = hDesign * 1000;
+  const contractionCutDepth = { minMm: hMm * ratio.min, maxMm: hMm * ratio.max, ratio: { ...ratio }, withDowel };
   rec.record("cắt khe co", `${contractionCutDepth.minMm}–${contractionCutDepth.maxMm}`, "mm", withDowel ? "(1/4–1/3)·h, có thanh truyền lực" : "(1/5–1/4)·h, không thanh truyền lực", "Điều 6.2.4");
   const cw = coefficient(data, "contractionCutWidthMm");
 
   // Khe dọc giả – Điều 6.1.2. U-06: bảng tính xét lớp ngay dưới tấm (móng trên), văn bản nói "lớp móng dưới".
   const lr = coefficient(data, "longitudinalCutDepthRatio").cases;
   const lRatio = inp.base.type === "granular" ? lr.granular : lr.bound;
-  const longitudinalCutDepth = { depthMm: hJointMm * lRatio, ratio: lRatio };
+  const longitudinalCutDepth = { depthMm: hMm * lRatio, ratio: lRatio };
   rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h theo móng trên ${inp.base.type}`, "Điều 6.1.2", "engineering-judgment");
   rec.warn({ code: "U-06", message: "Chiều sâu cắt khe dọc xét theo lớp ngay dưới tấm (móng trên) như bảng tính; Điều 6.1.2 ghi 'lớp móng dưới' – chờ kỹ sư chọn cách hiểu.", clause: "Điều 6.1.2", engineeringJudgment: true });
 

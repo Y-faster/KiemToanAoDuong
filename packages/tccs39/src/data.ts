@@ -23,6 +23,7 @@ const range = z.strictObject({ min: z.number(), max: z.number() });
 const openRange = z.strictObject({ min: z.number(), max: z.number().nullable() });
 const roadClass = z.enum(["expressway", "I", "II", "III", "IV", "V", "VI"]);
 const trafficKey = z.enum(["light", "medium", "heavy", "very-heavy", "extreme"]);
+const shoulderKey = z.enum(["same-thickness", "thinner", "flexible"]);
 const baseType = z.enum(["granular", "cement-treated", "lean-concrete", "asphalt"]);
 
 function dataFile<Id extends string, R extends z.ZodType, X extends z.ZodRawShape>(id: Id, record: R, extra: X) {
@@ -227,13 +228,8 @@ export const coefficientSchema = z.discriminatedUnion("key", [
     cases: z
       .array(
         z.union([
-          z.strictObject({
-            value: z.number(),
-            when: src,
-            roadClasses: z.array(roadClass),
-            trafficClasses: z.array(trafficKey),
-            singleAxleMaxKN: z.number().optional()
-          }),
+          z.strictObject({ value: z.number(), when: src, roadClasses: z.array(roadClass), trafficClasses: z.array(trafficKey) }),
+          z.strictObject({ value: z.number(), when: src, trafficClasses: z.array(trafficKey).min(1), singleAxleMaxKN: z.number() }),
           z.strictObject({ value: z.number(), when: src, otherwise: z.literal(true) })
         ])
       )
@@ -275,7 +271,7 @@ export const coefficientSchema = z.discriminatedUnion("key", [
     key: z.literal("shoulderSameStructure"),
     roadClasses: z.array(roadClass),
     trafficClasses: z.array(trafficKey),
-    requiredKr: z.enum(["same-thickness", "thinner", "flexible"]),
+    requiredKr: shoulderKey,
     source: src,
     note
   }),

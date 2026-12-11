@@ -61,6 +61,9 @@ export const priceItemSchema = z
     if (!item.assumption && item.source === undefined) {
       ctx.addIssue({ code: "custom", path: ["source"], message: "Đơn giá không giả định phải có nguồn" });
     }
+    if (!item.assumption && item.source !== undefined && item.source.period === undefined && item.source.issuedOn === undefined) {
+      ctx.addIssue({ code: "custom", path: ["source", "period"], message: "Đơn giá không giả định phải có kỳ công bố (period) hoặc ngày báo giá/lập dự toán (issuedOn)" });
+    }
     if (!item.assumption && item.effectiveFrom === undefined) {
       ctx.addIssue({ code: "custom", path: ["effectiveFrom"], message: "Đơn giá không giả định phải có ngày hiệu lực" });
     }

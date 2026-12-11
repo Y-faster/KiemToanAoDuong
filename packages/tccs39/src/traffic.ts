@@ -183,7 +183,7 @@ export function computeNe(input: TrafficInput, data: Tccs39Data = loadTccs39Data
   }
   rec.record("P_max phổ trục", maxAxleLoad, "kN", "trục đơn nặng nhất của phổ trục đang dùng", "Điều A.5");
   const Ns1 = rec.record("N_s1", ADTTlane * nPer3000Used * kMeanUsed, "trục/ngày.làn", "ADTT_làn·(n/3000)·Σk_pi·p_i", "BT (A.2)");
-  const Ne = rec.record("N_e", cumulativeAxles(Ns1, inp.gr, inp.designLife, inp.eta), "lần/làn", "N_s1·[(1+g_r)^t − 1]·365/g_r·η", "BT (A.3)");
+  const Ne = rec.record("N_e", cumulativeAxles(Ns1, inp.gr, inp.designLife, inp.eta), "lần/làn", inp.gr === 0 ? "N_s1·365·t·η (g_r = 0, giới hạn của BT A.3)" : "N_s1·[(1+g_r)^t − 1]·365/g_r·η", "BT (A.3)");
   const trafficClass = rec.record("quy mô", trafficClassOf(data, Ne), "-", "theo N_e", "Bảng 1");
 
   const dir = data.laneDistribution.directionFactor;

@@ -2,7 +2,6 @@ export {
   checkConstructive,
   constructiveTrafficSchema,
   frMinOf,
-  inRange,
   type CheckStatus,
   type ConstructiveResult,
   type ConstructiveTraffic,
