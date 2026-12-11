@@ -151,7 +151,7 @@ h dùng chọn dòng Bảng 5, 6 là h_tk làm tròn đến mm (D128) – bướ
 
 | Công tác (`work`) | Khối lượng /1 m² | Ghi chú |
 | --- | --- | --- |
-| `slab-concrete` | h_tk = h_c + 6 mm (mặc định, chờ kỹ sư chốt) hoặc h_c | m³ |
+| `slab-concrete` | h_c (mặc định, anh Yan chốt 11/12/2026); tùy chọn h_tk = h_c + 6 mm | m³ |
 | `asphalt-interlayer` | 1 | m², khi có lớp BTN cách ly |
 | `base:<loại>` | h_b | m³ |
 | `subbase:<i>` | h_i | m³ |

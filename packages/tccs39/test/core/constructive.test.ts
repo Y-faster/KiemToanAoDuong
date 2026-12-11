@@ -125,16 +125,16 @@ describe("joints – Mục VIII bảng tính", () => {
 });
 
 describe("quantities – khối lượng /m²", () => {
-  it("BTXM theo h_tk (mặc định) hoặc h_c; khe co 1/L, khe dọc 1/B", () => {
+  it("BTXM theo h_c (mặc định, kỹ sư chốt) hoặc h_tk; khe co 1/L, khe dọc 1/B", () => {
     const q = rigidQuantities(g3);
     const byWork = Object.fromEntries(q.map((l) => [l.work, l.quantity]));
-    expect(byWork["slab-concrete"]).toBeCloseTo(0.246, 12);
+    expect(byWork["slab-concrete"]).toBe(0.24);
     expect(byWork["base:cement-treated"]).toBe(0.18);
     expect(byWork["subbase:1"]).toBe(0.15);
     expect(byWork["transverse-joint-cut"]).toBeCloseTo(1 / 4.5, 12);
     expect(byWork["longitudinal-joint-cut"]).toBeCloseTo(1 / 3.5, 12);
     expect(byWork["asphalt-interlayer"]).toBeUndefined();
-    expect(rigidQuantities(g3, "calc-thickness").find((l) => l.work === "slab-concrete")?.quantity).toBe(0.24);
+    expect(rigidQuantities(g3, "design-thickness").find((l) => l.work === "slab-concrete")?.quantity).toBeCloseTo(0.246, 12);
   });
 
   it("có lớp BTN cách ly → thêm 1 m²; móng hạt không có dòng cách ly", () => {

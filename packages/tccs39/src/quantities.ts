@@ -10,7 +10,10 @@ import { designThickness } from "./joints.js";
  * (phụ thuộc bề rộng phần xe chạy) – để P4/P5.
  */
 
-/** Chiều dày BTXM dùng tính khối lượng: h_tk = h_c + 6 mm (đề xuất, chờ kỹ sư chốt) hoặc h_c. */
+/**
+ * Chiều dày BTXM dùng tính khối lượng. Kỹ sư chốt 11/12/2026: mặc định h_c (chiều dày kiểm toán);
+ * h_tk = h_c + 6 mm chỉ khi người dùng chọn.
+ */
 export type SlabQuantityBasis = "design-thickness" | "calc-thickness";
 
 const BASE_NAME: Record<PavementInput["base"]["type"], string> = {
@@ -22,7 +25,7 @@ const BASE_NAME: Record<PavementInput["base"]["type"], string> = {
 
 export function rigidQuantities(
   input: PavementInput,
-  basis: SlabQuantityBasis = "design-thickness",
+  basis: SlabQuantityBasis = "calc-thickness",
   data: Tccs39Data = loadTccs39Data()
 ): QuantityLine[] {
   const parsed = pavementInputSchema.safeParse(input);
