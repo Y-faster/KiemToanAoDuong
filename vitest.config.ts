@@ -6,7 +6,7 @@ export default defineConfig({
     coverage: {
       provider: "v8",
       include: ["packages/tccs39/src/**/*.ts"],
-      exclude: ["packages/tccs39/src/stubs.ts", "packages/tccs39/src/index.ts"],
+      exclude: ["packages/tccs39/src/index.ts"],
       reporter: ["text-summary", "text"],
       thresholds: { lines: 95 }
     },

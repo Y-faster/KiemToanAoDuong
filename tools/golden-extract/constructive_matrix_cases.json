@@ -1,0 +1,266 @@
+{
+  "M01-light-IV-granular": {
+    "roadClass": "IV",
+    "gammaR": 1.05,
+    "Ne": 20000,
+    "Pm": 100,
+    "Tg": 86,
+    "L": 5.0,
+    "B": 3.0,
+    "carriagewayWidth": 6.0,
+    "designLife": 10,
+    "slab": {
+      "hc": 0.18,
+      "fr": 4.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "granular",
+      "hb": 0.18,
+      "Eb": 300,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": null,
+    "E0": 40,
+    "kr": 1.0,
+    "note": "Cấp IV, quy mô Nhẹ, móng CPĐD, P_m ≤ 100 kN (f_r,min = 4,0), h_tk < 200 mm, lề mềm, T_g miền Bắc",
+    "ne": {
+      "D14": 0.58
+    }
+  },
+  "M02-light-Pm-over-100": {
+    "roadClass": "IV",
+    "gammaR": 1.05,
+    "Ne": 20000,
+    "Pm": 120,
+    "Tg": 86,
+    "L": 4.5,
+    "B": 3.5,
+    "carriagewayWidth": 6.0,
+    "designLife": 10,
+    "slab": {
+      "hc": 0.2,
+      "fr": 4.5,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "granular",
+      "hb": 0.2,
+      "Eb": 300,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": null,
+    "E0": 40,
+    "kr": 1.0,
+    "note": "Cấp IV, quy mô Nhẹ, P_m > 100 kN (f_r,min = 4,5), η ngoài khoảng"
+  },
+  "M03-medium-III": {
+    "roadClass": "III",
+    "gammaR": 1.13,
+    "Ne": 500000,
+    "Pm": 180,
+    "Tg": 92,
+    "L": 4.5,
+    "B": 3.5,
+    "carriagewayWidth": 7.0,
+    "designLife": 20,
+    "slab": {
+      "hc": 0.25,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "cement-treated",
+      "hb": 0.18,
+      "Eb": 1300,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": null,
+    "E0": 40,
+    "kr": 0.92,
+    "note": "Cấp III, quy mô Trung bình, móng CPĐD gia cố XM, không móng dưới (không yêu cầu), lề mỏng hơn, h 251–259 mm",
+    "ne": {
+      "D14": 0.58
+    }
+  },
+  "M04-very-heavy-wrong-base": {
+    "roadClass": "I",
+    "gammaR": 1.13,
+    "Ne": 30000000,
+    "Pm": 180,
+    "Tg": 92,
+    "L": 4.5,
+    "B": 3.5,
+    "carriagewayWidth": 15.0,
+    "designLife": 20,
+    "slab": {
+      "hc": 0.29,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "cement-treated",
+      "hb": 0.18,
+      "Eb": 1300,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": {
+      "hsb": 0.15,
+      "Esb": 260
+    },
+    "E0": 40,
+    "kr": 0.87,
+    "note": "Cấp I, quy mô Rất nặng, móng CPĐD gia cố XM (Bảng 3 đòi BT nghèo), γ_r ngoài khoảng, t < 30 năm, h > 280 mm"
+  },
+  "M05-very-heavy-lean-no-interlayer": {
+    "roadClass": "expressway",
+    "gammaR": 1.4,
+    "Ne": 30000000,
+    "Pm": 130,
+    "Tg": 92,
+    "L": 4.5,
+    "B": 3.5,
+    "carriagewayWidth": 12.0,
+    "designLife": 30,
+    "slab": {
+      "hc": 0.3,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "lean-concrete",
+      "hb": 0.2,
+      "Eb": 21000,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": {
+      "hsb": 0.15,
+      "Esb": 260
+    },
+    "E0": 40,
+    "kr": 1.0,
+    "note": "Cao tốc, quy mô Rất nặng, móng BT nghèo không có BTN cách ly, lề mềm (không đạt 5.4.1), P_m < trục nặng nhất",
+    "ne": {
+      "D14": 0.2
+    }
+  },
+  "M06-heavy-asphalt-base": {
+    "roadClass": "II",
+    "gammaR": 1.2,
+    "Ne": 6349626.909776813,
+    "Pm": 180,
+    "Tg": 92,
+    "L": 4.8,
+    "B": 4.6,
+    "carriagewayWidth": 12.0,
+    "designLife": 30,
+    "slab": {
+      "hc": 0.26,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "asphalt",
+      "hb": 0.12,
+      "Eb": 1800,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": {
+      "hsb": 0.15,
+      "Esb": 260
+    },
+    "E0": 40,
+    "kr": 0.87,
+    "note": "Cấp II, quy mô Nặng, móng BTN dày ngoài khoảng sơ bộ, B > 4,5 m, L/B ≤ 1,35, η cao tốc/I/II trong khoảng",
+    "ne": {
+      "D14": 0.2
+    }
+  },
+  "M07-heavy-no-subbase-long-slab": {
+    "roadClass": "III",
+    "gammaR": 1.13,
+    "Ne": 6349626.909776813,
+    "Pm": 180,
+    "Tg": 92,
+    "L": 4.9,
+    "B": 3.75,
+    "carriagewayWidth": 12.0,
+    "designLife": 20,
+    "slab": {
+      "hc": 0.24,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "cement-treated",
+      "hb": 0.18,
+      "Eb": 1300,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": null,
+    "E0": 40,
+    "kr": 0.87,
+    "note": "Cấp III, quy mô Nặng, thiếu móng dưới, L vượt 4,8 m (miền Nam), B = 3,75 m"
+  },
+  "M08-heavy-B4": {
+    "roadClass": "III",
+    "gammaR": 1.13,
+    "Ne": 6349626.909776813,
+    "Pm": 180,
+    "Tg": 86,
+    "L": 5.0,
+    "B": 4.0,
+    "carriagewayWidth": 12.0,
+    "designLife": 20,
+    "slab": {
+      "hc": 0.22,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "cement-treated",
+      "hb": 0.18,
+      "Eb": 1300,
+      "muB": 0.2,
+      "fbr": 2.5,
+      "asphaltInterlayer": false
+    },
+    "subbase": {
+      "hsb": 0.15,
+      "Esb": 260
+    },
+    "E0": 40,
+    "kr": 0.87,
+    "note": "Cấp III, quy mô Nặng, B = 4,0 m (cấp khoảng cách 4,5 m của Bảng 5), L = 5,0 miền Bắc"
+  }
+}

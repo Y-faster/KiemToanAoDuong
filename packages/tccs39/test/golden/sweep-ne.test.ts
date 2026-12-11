@@ -3,7 +3,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
-import { computeNe, pavementInputSchema, sweepThickness } from "../../src/index.js";
+import { computeNe, pavementInputSchema, sweepThickness, trafficInputSchema } from "../../src/index.js";
 import { GOLDEN_DIR } from "../helpers/golden.js";
 
 const read = (name: string): unknown => JSON.parse(readFileSync(join(GOLDEN_DIR, name), "utf8"));
@@ -49,17 +49,40 @@ describe("G5-hc-sweep (P1)", () => {
   });
 });
 
-const neCase = z.looseObject({ input: z.unknown(), expected: z.record(z.string(), z.unknown()) });
+const axleRow = z.looseObject({ p: z.number(), P: z.number(), kp: z.number(), kpTimesP: z.number() });
+const vehicleRow = z.looseObject({ name: z.string(), q: z.number(), nAxles: z.number(), K: z.number(), contribution: z.number() });
+const neCase = z.looseObject({
+  input: z.unknown(),
+  expected: z.looseObject({ axleSpectrum: z.array(axleRow), vehicleMix: z.array(vehicleRow) }).catchall(z.unknown())
+});
 const g6 = z.looseObject({ cases: z.record(z.string(), neCase) }).parse(read("G6-ne.json"));
 
-// P2: computeNe chưa cài đặt. Đổi describe.skip → describe khi làm P2 (docs/plan.md). Không sửa golden.
-describe.skip("G6-ne (P2)", () => {
-  it.each(Object.keys(g6.cases))("N_e theo cách %s", (method) => {
+describe("G6-ne (P2)", () => {
+  describe.each(Object.keys(g6.cases))("N_e theo cách %s", (method) => {
     const c = g6.cases[method];
     if (c === undefined) throw new Error(`thiếu case ${method}`);
-    const res = computeNe(c.input);
-    for (const key of ["ADTTlane", "Ns1", "Ne", "trafficClass"]) {
-      expectMatch(res[key], cell.parse(c.expected[key]), key);
-    }
+    const res = computeNe(trafficInputSchema.parse(c.input)).values;
+    const values: Record<string, unknown> = res;
+
+    it.each(["sumP", "sumKpP", "sumQ", "meanAxlesPerVehicle", "meanKPerAxle", "sumQK", "ADTTlane", "Ns1", "Ne", "trafficClass"])("%s", (key) => {
+      expectMatch(values[key], cell.parse(c.expected[key]), key);
+    });
+
+    it("phổ trục Mục II từng dòng", () => {
+      expect(res.axleSpectrum).toHaveLength(c.expected.axleSpectrum.length);
+      c.expected.axleSpectrum.forEach((row, i) => {
+        const got = res.axleSpectrum[i];
+        for (const key of ["p", "P", "kp", "kpTimesP"] as const) expectMatch(got?.[key], row[key], `dòng ${i + 1} ${key}`);
+      });
+    });
+
+    it("thành phần xe Mục IV từng dòng", () => {
+      expect(res.vehicleMix).toHaveLength(c.expected.vehicleMix.length);
+      c.expected.vehicleMix.forEach((row, i) => {
+        const got = res.vehicleMix[i];
+        expect(got?.name).toBe(row.name);
+        for (const key of ["q", "nAxles", "K", "contribution"] as const) expectMatch(got?.[key], row[key], `${row.name} ${key}`);
+      });
+    });
   });
 });
