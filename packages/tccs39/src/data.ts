@@ -79,6 +79,12 @@ export const baseRequirementsSchema = dataFile(
   }),
   {
     baseThicknessRangesM: z.array(z.strictObject({ baseType, min: z.number(), max: z.number(), source: src })),
+    baseTypeRank: z.strictObject({
+      value: z.strictObject({ granular: z.number(), "cement-treated": z.number(), asphalt: z.number(), "lean-concrete": z.number() }),
+      engineeringJudgment: z.literal(true),
+      source: src,
+      note
+    }),
     asphaltInterlayerOnLeanConcrete: z.strictObject({ required: z.boolean(), minThicknessM: z.number(), source: src }),
     subbase: z.strictObject({
       requiredForTrafficClasses: z.array(trafficKey),
@@ -218,7 +224,20 @@ export const coefficientSchema = z.discriminatedUnion("key", [
   scalar("knWithAsphaltInterlayer"),
   z.strictObject({
     key: z.literal("frMin"),
-    cases: z.array(z.strictObject({ value: z.number(), when: src })).min(1),
+    cases: z
+      .array(
+        z.union([
+          z.strictObject({
+            value: z.number(),
+            when: src,
+            roadClasses: z.array(roadClass),
+            trafficClasses: z.array(trafficKey),
+            singleAxleMaxKN: z.number().optional()
+          }),
+          z.strictObject({ value: z.number(), when: src, otherwise: z.literal(true) })
+        ])
+      )
+      .min(1),
     unit: src,
     source: src,
     note
@@ -232,6 +251,13 @@ export const coefficientSchema = z.discriminatedUnion("key", [
     note
   }),
   scalar("abrasionAllowance"),
+  z.strictObject({
+    key: z.literal("baseWidening"),
+    cases: z.strictObject({ simple: z.number(), slipForm: z.number() }),
+    unit: src,
+    source: src,
+    note
+  }),
   bounds("slabWidth", true),
   z.strictObject({
     key: z.literal("slabLength"),
@@ -245,6 +271,14 @@ export const coefficientSchema = z.discriminatedUnion("key", [
   }),
   scalar("slabLengthWidthRatioMax"),
   scalar("outerLaneExtraWidth"),
+  z.strictObject({
+    key: z.literal("shoulderSameStructure"),
+    roadClasses: z.array(roadClass),
+    trafficClasses: z.array(trafficKey),
+    requiredKr: z.enum(["same-thickness", "thinner", "flexible"]),
+    source: src,
+    note
+  }),
   z.strictObject({
     key: z.literal("longitudinalCutDepthRatio"),
     cases: z.strictObject({ granular: z.number(), bound: z.number() }),

@@ -2,7 +2,7 @@
   "id": "base-requirements",
   "title": "Loại và chiều dày lớp móng trên, yêu cầu lớp móng dưới theo quy mô giao thông",
   "standard": "TCCS 39:2022/TCĐBVN",
-  "dataVersion": "0.1.0",
+  "dataVersion": "0.2.0",
   "source": "Bảng 3; Điều 5.2.1, 5.2.2, 5.2.4, 5.2.5, 5.2.6",
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
@@ -156,5 +156,16 @@
       ],
       "source": "Bảng 3; Điều 5.2.1 (CPĐD chỉ dùng cho quy mô nhẹ)"
     }
-  ]
+  ],
+  "baseTypeRank": {
+    "value": {
+      "granular": 1,
+      "cement-treated": 2,
+      "asphalt": 2,
+      "lean-concrete": 3
+    },
+    "engineeringJudgment": true,
+    "source": "Bảng tính D112 (nhận định: móng trên loại tốt hơn yêu cầu của Bảng 3 vẫn đạt, ví dụ BT nghèo cho quy mô Nặng)",
+    "note": "Bảng 3 chỉ liệt kê loại nên dùng theo quy mô; tiêu chuẩn không xếp hạng. Lõi gắn cờ U-13 khi kết luận đạt nhờ xếp hạng."
+  }
 }

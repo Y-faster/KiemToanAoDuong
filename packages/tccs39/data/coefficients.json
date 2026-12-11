@@ -2,8 +2,8 @@
   "id": "coefficients",
   "title": "Hệ số chọn theo điều kiện, hằng số quy định trong điều khoản và bộ hệ số hồi quy tiêu chuẩn tách riêng",
   "standard": "TCCS 39:2022/TCĐBVN",
-  "dataVersion": "0.1.0",
-  "source": "Điều 4.1.2, 5.1.1, 5.1.3, 6.1.2, 6.2.4, 6.2.5, 8.2.3, 8.2.6, 8.2.8, 8.3.1, 8.3.2, 8.3.3, 8.3.4, 8.3.7, 8.4.1, 8.4.5, A.5, A.6",
+  "dataVersion": "0.2.0",
+  "source": "Điều 4.1.2, 5.1.1, 5.1.3, 5.2.8, 5.4.1, 6.1.2, 6.2.4, 6.2.5, 8.2.3, 8.2.6, 8.2.8, 8.3.1, 8.3.2, 8.3.3, 8.3.4, 8.3.7, 8.4.1, 8.4.5, A.5, A.6",
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
   "reviewedByEngineer": false,
@@ -109,19 +109,36 @@
       "cases": [
         {
           "value": 5.0,
-          "when": "đường cao tốc, cấp I, II hoặc quy mô nặng, rất nặng, cực nặng"
-        },
-        {
-          "value": 4.5,
-          "when": "các cấp đường khác, quy mô trung bình, hoặc quy mô nhẹ có trục đơn > 100 kN"
+          "when": "đường cao tốc, cấp I, II hoặc quy mô nặng, rất nặng, cực nặng",
+          "roadClasses": [
+            "expressway",
+            "I",
+            "II"
+          ],
+          "trafficClasses": [
+            "heavy",
+            "very-heavy",
+            "extreme"
+          ]
         },
         {
           "value": 4.0,
-          "when": "quy mô nhẹ không có trục đơn > 100 kN"
+          "when": "quy mô nhẹ không có trục đơn > 100 kN",
+          "roadClasses": [],
+          "trafficClasses": [
+            "light"
+          ],
+          "singleAxleMaxKN": 100
+        },
+        {
+          "value": 4.5,
+          "when": "các cấp đường khác, quy mô trung bình, hoặc quy mô nhẹ có trục đơn > 100 kN",
+          "otherwise": true
         }
       ],
       "unit": "MPa",
-      "source": "Điều 8.2.3"
+      "source": "Điều 8.2.3",
+      "note": "Xét theo thứ tự, lấy trường hợp đầu tiên thỏa: (1) cấp đường HOẶC quy mô thuộc danh sách; (2) quy mô thuộc danh sách VÀ P_m ≤ singleAxleMaxKN (P_m là trục đơn nặng nhất dự báo, Điều 8.2.7); (3) còn lại. Thứ tự giống bảng tính D109."
     },
     {
       "key": "fbrMin",
@@ -152,6 +169,16 @@
       "note": "Tăng dày 6 mm dự phòng mài mòn. Đánh số trong bản in là 4.1.2 (dưới tiêu đề 4.2); Điều 5.1.4, 8.1.1 và Ví dụ B.1, B.2 dẫn là 4.2.2"
     },
     {
+      "key": "baseWidening",
+      "cases": {
+        "simple": 0.3,
+        "slipForm": 0.65
+      },
+      "unit": "m",
+      "source": "Điều 5.2.8",
+      "note": "Móng trên rộng hơn phần xe chạy BTXM mỗi bên: thi công đơn giản 300 mm, ván khuôn trượt 650 mm"
+    },
+    {
       "key": "slabWidth",
       "min": 3.0,
       "max": 4.5,
@@ -179,6 +206,22 @@
       "unit": "m",
       "source": "Điều 5.1.3",
       "note": "nơi tiếp giáp lề đất"
+    },
+    {
+      "key": "shoulderSameStructure",
+      "roadClasses": [
+        "expressway",
+        "I",
+        "II"
+      ],
+      "trafficClasses": [
+        "heavy",
+        "very-heavy",
+        "extreme"
+      ],
+      "requiredKr": "same-thickness",
+      "source": "Điều 5.4.1, 8.3.1",
+      "note": "Cao tốc, cấp I, II và quy mô nặng, rất nặng, cực nặng: kết cấu lề gia cố giống phần xe chạy (k_r = 0,87). Các trường hợp khác bảng tính ghi KHÔNG YÊU CẦU (D114)."
     },
     {
       "key": "longitudinalCutDepthRatio",

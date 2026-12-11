@@ -15,8 +15,14 @@ export const trafficClassSchema = z.enum(["light", "medium", "heavy", "very-heav
 const positive = z.number().positive();
 const poisson = z.number().min(0).max(0.5);
 
-/** Một lớp vật liệu hạt tính E_x theo BT (13). */
-export const granularLayerSchema = z.strictObject({ h: positive, E: positive });
+/** Vật liệu lớp móng dưới (Điều 5.2.6), chỉ dùng kiểm tra chiều dày. */
+export const subbaseMaterialSchema = z.enum(["granular", "cement-treated"]);
+
+/**
+ * Một lớp tính E_x theo BT (13). `material` (tùy chọn) để kiểm tra chiều dày móng dưới theo Điều 5.2.6;
+ * không ảnh hưởng tính toán cường độ.
+ */
+export const granularLayerSchema = z.strictObject({ h: positive, E: positive, material: subbaseMaterialSchema.optional() });
 
 /**
  * Móng trên, phân nhánh theo loại:

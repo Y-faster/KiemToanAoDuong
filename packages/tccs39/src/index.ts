@@ -1,3 +1,16 @@
+export {
+  checkConstructive,
+  constructiveTrafficSchema,
+  frMinOf,
+  inRange,
+  type CheckStatus,
+  type ConstructiveResult,
+  type ConstructiveTraffic,
+  type ConstructiveValues,
+  type Range
+} from "./constructive.js";
+export { rigidQuantities, type SlabQuantityBasis } from "./quantities.js";
+export { designJoints, designThickness, type DowelSpec, type JointResult, type JointValues, type TieBarSpec } from "./joints.js";
 export { checkRigidPavement, type Dk3Verdict, type Model, type PavementResult, type RigidValues } from "./check.js";
 export { limitState, type LimitState, type Verdict } from "./checks.js";
 export { equivalentSubgrade, type EquivalentSubgrade, type Layer } from "./foundation.js";
@@ -42,7 +55,21 @@ export {
   pavementInputSchema,
   roadClassSchema,
   shoulderSchema,
+  subbaseMaterialSchema,
   trafficClassSchema,
   type PavementInput
 } from "./input.js";
-export { computeNe } from "./stubs.js";
+export {
+  axleEquivalence,
+  axleGroupSchema,
+  axleSourceSchema,
+  computeNe,
+  cumulativeAxles,
+  trafficInputSchema,
+  vehicleTypeSchema,
+  type AxleGroupResult,
+  type TrafficInput,
+  type TrafficResult,
+  type TrafficValues,
+  type VehicleTypeResult
+} from "./traffic.js";
