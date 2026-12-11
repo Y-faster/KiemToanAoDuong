@@ -10,7 +10,7 @@ Kế hoạch (docs/plan.md, P0) yêu cầu monorepo pnpm, CI, CLAUDE.md, golden 
 2. **Chưa dựng `apps/web` (Next.js) ở P0.** Giao diện thuộc P3; dựng sớm chỉ thêm phụ thuộc và thời gian CI mà chưa có gì để hiển thị. P3 sẽ thêm `apps/web` vào workspace (đã khai báo `apps/*`).
 3. **Golden từ bảng tính lấy bằng LibreOffice headless**, không chép tay: script `tools/golden-extract/` ghi đầu vào vào ô nhập của bảng tính, gọi `calculateAll()`, đọc lại ô kết quả. File golden ghi sha256 của bảng tính và revision. Đã kiểm: LibreOffice tái lập đúng số Google Sheets (ví dụ ĐK1 = 0,97937260 ở cả hai).
 4. **Golden từ ví dụ tiêu chuẩn chép tay từ PDF**, dung sai 0,5% vì ví dụ làm tròn trung gian. Unit test `golden-files.test.ts` đối chiếu số in với kết quả bảng tính cùng đầu vào để bắt lỗi chép số; hiện mọi đại lượng lệch < 0,4%.
-5. **CI**: job `verify` (lint, typecheck, unit) bắt buộc xanh; job `golden` chạy và báo kết quả nhưng `continue-on-error` cho đến khi P1 xong. Khi G1, G2, G3, G5 xanh thì bỏ `continue-on-error` và bật branch protection cho `main`.
+5. **CI**: job `verify` (lint, typecheck, unit) bắt buộc xanh; job `golden` chạy và báo kết quả nhưng `continue-on-error` cho đến khi P1 xong. Khi G1, G2, G3, G5 xanh thì bỏ `continue-on-error` và bật branch protection cho `main`. (P1, 10/12/2026: đã bỏ `continue-on-error`; branch protection do chủ repo bật.)
 6. **Không lưu thông tin dự án trong golden**: bỏ tên dự án, đơn vị lập, người lập. Chỉ giữ số liệu kết cấu cần cho tính toán.
 
 ## Hệ quả

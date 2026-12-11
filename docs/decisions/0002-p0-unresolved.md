@@ -26,7 +26,7 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 | Mã | Quy tắc | Ô bảng tính | Ghi chú |
 | --- | --- | --- | --- |
 | U-01 | Ranh giới quy mô: Nhẹ khi N_e < 3·10⁴; các cấp trên khép cận trên (≤ 10⁶ là Trung bình…). Bảng 1 không nói giá trị đúng bằng ranh giới thuộc cấp nào. | D32 | Giữ như bảng tính, gắn cờ. |
-| U-02 | E_c nội suy tuyến tính theo f_r giữa các cột Bảng 11; chặn f_r trong [1,0; 5,5]. | D42 | Ngoài [1,0; 5,5] lõi nên ném OUT_OF_RANGE thay vì chặn. |
+| U-02 | E_c nội suy tuyến tính theo f_r giữa các cột Bảng 11; chặn f_r trong [1,0; 5,5]. | D42 | P1: lõi nội suy (gắn cờ, cảnh báo U-02); ngoài [1,0; 5,5] ném OUT_OF_RANGE thay vì chặn. |
 | U-03 | k_t = 0 khi σ_tmax ≤ 0, chặn k_t ≥ 0. | D87, TU N | Xảy ra thật khi h_c ≥ 0,29 m (G5). |
 | U-04 | Thanh truyền lực: h trung gian lấy dòng Bảng 6 lớn hơn gần nhất; h < 200 mm vẫn lấy dòng 200. | D130 | Đề xuất: h < 200 mm → cảnh báo ngoài bảng. |
 | U-05 | Thanh liên kết: h ≤ 250 → Ø14, còn lại Ø16 (Bảng 5 bỏ trống 251–259 mm và < 200 mm); khoảng cách lấy cấp B lớn hơn gần nhất. | D131 | Giữ, gắn cờ. |
@@ -34,7 +34,8 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 | U-07 | Kiểm tra η theo Bảng A.2 và P_m so với phổ trục chỉ ra CẢNH BÁO, không chặn. | D117, D118 | Giữ. |
 | U-08 | Chưa kiểm tra chiều dày móng dưới (Điều 5.2.6: CPĐD 180–240 mm, CPĐD gia cố XM 150–200 mm) và vật liệu móng dưới theo quy mô. | – | Thêm ở P2 (data đã có trong base-requirements.json). |
 | U-09 | Cách suy phổ trục từ thành phần xe (NE Mục IV) và tải trục giả định từng loại xe. | NE D38:I47 | Phương pháp của bảng tính; tải trục giả định phải ghi nguồn khi dùng cho hồ sơ. |
-| U-10 | ĐK2 cộng thẳng σ_tmax kể cả khi âm (σ_pmax + σ_tmax), trong khi k_t đã bị chặn ≥ 0 (U-03). G5 tại h_c = 0,35 m: ĐK2 38,75% thay vì 39,19% nếu chặn σ_tmax ≥ 0, tức lệch về phía không an toàn (nhỏ). | KT D90, TU cột ĐK2 | Golden giữ cách bảng tính. Cần kỹ sư quyết có chặn σ_tmax ≥ 0 trong ĐK2 không; nếu chặn thì cập nhật golden G5 kèm lý do. |
+| U-10 | ĐK2 cộng thẳng σ_tmax kể cả khi âm (σ_pmax + σ_tmax), trong khi k_t đã bị chặn ≥ 0 (U-03). G5 tại h_c = 0,35 m: ĐK2 38,75% thay vì 39,19% nếu chặn σ_tmax ≥ 0, tức lệch về phía không an toàn (nhỏ). | KT D90, TU cột ĐK2 | **Đã chốt 10/12/2026 (anh Yan): chặn σ_tmax ≥ 0 trong ĐK2.** Lõi dùng max(σ_tmax, 0), gắn engineeringJudgment, cảnh báo U-10; golden G5 dòng h_c = 0,35 m sửa dk2Ratio 0,38749 → 0,39195, ghi trong `engineerDecisions` của file. |
+| U-12 | Móng trên bằng BTN (`base.type = "asphalt"`, mô hình 8.4): Điều 8.4.5 chỉ cho k_n = 3000 MPa/m khi "có lớp BTN cách ly". Khi chính móng trên là BTN, tấm tiếp xúc trực tiếp với nhựa nên lấy 3000 hay tính theo BT (28) đều có lý. Chưa có case kiểm chứng (bảng tính chưa trích biến thể móng BTN). | – | P1: lõi theo cờ `asphaltInterlayer` và phát cảnh báo ASPHALT-BASE-KN. Cần kỹ sư quyết; thêm golden G3e nếu bảng tính có lựa chọn móng BTN. |
 | U-11 | Hệ số n/3000 (D13) để mặc định 1,00, là nguyên nhân chính làm hai cách N_e lệch 4 lần (S-03). | NE D13 | P2: bắt buộc nhập, không mặc định; UI hiển thị Σq·n tham khảo. |
 
 ## D. Còn phải làm

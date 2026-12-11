@@ -8,7 +8,7 @@ import { z } from "zod";
 export const roadClassSchema = z.enum(["expressway", "I", "II", "III", "IV", "V", "VI"]);
 /** Khóa khớp data/thermal-expansion.json (Bảng 10). */
 export const aggregateSchema = z.enum(["silica", "sandstone", "gravel", "granite", "limestone"]);
-export const baseTypeSchema = z.enum(["granular", "cement-treated", "lean-concrete", "asphalt", "old-asphalt-deflection"]);
+export const baseTypeSchema = z.enum(["granular", "cement-treated", "lean-concrete", "asphalt"]);
 export const shoulderSchema = z.enum(["same-thickness", "thinner", "flexible"]);
 export const trafficClassSchema = z.enum(["light", "medium", "heavy", "very-heavy", "extreme"]);
 

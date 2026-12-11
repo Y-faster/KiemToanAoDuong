@@ -9,7 +9,7 @@
 | `G3b-lean-concrete.json` | G3 | Bảng tính, biến thể BT nghèo + BTN cách ly (ĐK3) | 0,1% | P1 |
 | `G3c-granular-two-layers.json` | G3 | Bảng tính, biến thể 8.3 hai lớp hạt | 0,1% | P1 |
 | `G5-hc-sweep.json` | G5 | Sheet Toi Uu h_c, 18 dòng | 0,1% | P1 |
-| `G6-ne.json` | G6 | Sheet Quy Doi Truc Xe (Ne), hai cách | 0,1% | P2 |
+| `G6-ne.json` | G6 | Sheet Quy Doi Truc Xe (Ne), hai cách | 0,1% | P2 (đang `describe.skip` trong `sweep-ne.test.ts`) |
 | – | G3d | Trạng thái cũ ĐK1 96,9%, ĐK2 106,4% | – | Chờ file đầu vào (0002, S-02) |
 | – | G4 | Sheet Kich Ban Tai Trung Binh | – | **Chưa có nguồn** (docs/decisions/0002, S-01) |
 
