@@ -33,7 +33,7 @@ jobs:
   golden:
     name: Golden (G1–G6)
     runs-on: ubuntu-latest
-    # P1: G1, G2, G2b, G3 (b, c), G5 xanh nên job này bắt buộc xanh. G6 (P2) đang describe.skip.
+    # Bắt buộc xanh: G1, G2, G2b, G3 (b, c), G3m, G5, G6. G4 chưa có nguồn (docs/decisions/0002, S-01).
     steps:
       - uses: actions/checkout@v5
       - uses: pnpm/action-setup@v4

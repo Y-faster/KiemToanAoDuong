@@ -1,6 +1,6 @@
 # Kế hoạch xây dựng Web App kiểm toán áo đường (TCCS 39:2022 và TCCS 38:2022)
 
-Dec 10, 2026 · @Le Yan
+Dec 10, 2026 · anh Yan (kỹ sư)
 
 ## Mục tiêu và phạm vi
 
