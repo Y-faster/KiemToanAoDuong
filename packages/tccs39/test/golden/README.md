@@ -8,8 +8,9 @@
 | `G3-sheet-current.json` | G3 | Bảng tính, nguyên trạng | 0,1% | P1 (kết quả cường độ), P2 (cấu tạo, khe nối) |
 | `G3b-lean-concrete.json` | G3 | Bảng tính, biến thể BT nghèo + BTN cách ly (ĐK3) | 0,1% | P1 |
 | `G3c-granular-two-layers.json` | G3 | Bảng tính, biến thể 8.3 hai lớp hạt | 0,1% | P1 |
+| `G3m-constructive-matrix.json` | G3 | Bảng tính, 8 case phủ nhánh cấu tạo và khe nối (Mục VII, VIII) – `tools/golden-extract/extract_constructive_matrix.py` | 0,1% | P2 |
 | `G5-hc-sweep.json` | G5 | Sheet Toi Uu h_c, 18 dòng | 0,1% | P1 |
-| `G6-ne.json` | G6 | Sheet Quy Doi Truc Xe (Ne), hai cách | 0,1% | P2 (đang `describe.skip` trong `sweep-ne.test.ts`) |
+| `G6-ne.json` | G6 | Sheet Quy Doi Truc Xe (Ne), hai cách | 0,1% | P2 (`sweep-ne.test.ts`) |
 | – | G3d | Trạng thái cũ ĐK1 96,9%, ĐK2 106,4% | – | Chờ file đầu vào (0002, S-02) |
 | – | G4 | Sheet Kich Ban Tai Trung Binh | – | **Chưa có nguồn** (docs/decisions/0002, S-01) |
 
@@ -18,3 +19,4 @@ Quy tắc:
 - `errata` ghi chỗ ví dụ tiêu chuẩn tự mâu thuẫn và quyết định tạm.
 - G1, G2 có `spreadsheetCrossCheck` (cùng đầu vào chạy qua bảng tính) chỉ để đối chiếu; `golden-files.test.ts` kiểm số in khớp bảng tính trong dung sai.
 - Khóa của `expected` bám ký hiệu tiêu chuẩn và là hợp đồng với `PavementResult.values` của lõi.
+- `expectedConstructive` / `expectedJoints` giữ chuỗi hiển thị của bảng tính; lõi trả giá trị có cấu trúc, `test/helpers/sheet-text.ts` dựng lại chuỗi để so. Số liệu giao thông cho kiểm tra cấu tạo (t, η, trục nặng nhất) của G2b, G3, G3b, G3c lấy từ case vehicle-mix của G6 (cùng trạng thái sheet Ne); G3m ghi riêng `trafficContext` từng case.

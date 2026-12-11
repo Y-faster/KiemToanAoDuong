@@ -27,6 +27,18 @@ export const goldenFileSchema = z.looseObject({
   expected: z.record(z.string(), expectedEntrySchema).optional(),
   expectedConstructive: z.record(z.string(), expectedEntrySchema).optional(),
   expectedJoints: z.record(z.string(), expectedEntrySchema).optional(),
+  /** Ma trận nhiều case (G3m): mỗi case có đầu vào, số liệu giao thông và kết quả cấu tạo/khe nối. */
+  cases: z
+    .record(
+      z.string(),
+      z.looseObject({
+        input: z.unknown(),
+        trafficContext: z.looseObject({ designLife: z.number(), eta: z.number(), maxAxleLoad: z.number() }).optional(),
+        expectedConstructive: z.record(z.string(), expectedEntrySchema).optional(),
+        expectedJoints: z.record(z.string(), expectedEntrySchema).optional()
+      })
+    )
+    .optional(),
   spreadsheetCrossCheck: z.object({ note: z.string(), source: z.unknown(), values: z.record(z.string(), z.union([scalar, z.null()])), constructiveConclusion: z.string() }).optional(),
   errata: z
     .array(z.object({ id: z.string(), description: z.string(), decision: z.string(), needsEngineerConfirmation: z.boolean() }))

@@ -19,10 +19,21 @@ describe("test/golden – tính toàn vẹn của bộ golden", () => {
     expect(() => readGoldenFile(f)).not.toThrow();
   });
 
-  const pavementCases = files.filter((f) => /^G[123]/.test(f));
+  // G3m là ma trận nhiều case (khóa `cases`), kiểm riêng bên dưới.
+  const pavementCases = files.filter((f) => /^G[123]/.test(f) && readGoldenFile(f).input !== undefined);
   it.each(pavementCases)("%s: đầu vào khớp pavementInputSchema", (f) => {
     const parsed = pavementInputSchema.safeParse(readGoldenFile(f).input);
     expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
+  });
+
+  it("G3m: đầu vào từng case khớp pavementInputSchema", () => {
+    const g = readGoldenFile("G3m-constructive-matrix.json");
+    const cases = Object.values(g.cases ?? {});
+    expect(cases.length).toBeGreaterThanOrEqual(8);
+    for (const c of cases) {
+      const parsed = pavementInputSchema.safeParse(c.input);
+      expect(parsed.success, JSON.stringify(parsed.error?.issues)).toBe(true);
+    }
   });
 
   it("mọi giá trị cốt liệu của hợp đồng đầu vào đều tra được trong Bảng 10", () => {

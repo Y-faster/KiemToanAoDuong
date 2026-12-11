@@ -30,6 +30,13 @@ Tỷ lệ sử dụng = vế trái / vế phải (bảng tính, không có trong
 Cách "suy từ thành phần xe" (NE D50, D51) là cách của bảng tính, không có trong tiêu chuẩn: n/3000 = Σ q_j·n_j; Σ(k_pi·p_i) = Σ q_j·K_j / Σ q_j·n_j với K_j = Σ (P/100)^16 của từng trục. Về toán học tương đương (A.2) khi phổ trục được suy từ thành phần xe → ghi `engineeringJudgment` cho giả định tải trục từng loại xe.
 Nếu g_r = 0, bảng tính dùng N_s¹·365·t (giới hạn của (A.3)).
 
+Cài đặt P2 (11/12/2026): `src/traffic.ts` (`computeNe`). Tính cả hai mục II và IV để đối chiếu, N_s¹ và N_e theo `axleSource`.
+- `axle-spectrum`: n/3000 **bắt buộc** (U-11, schema báo lỗi nếu thiếu, không mặc định 1).
+- `vehicle-mix`: n/3000 = Σq_j·n_j, Σ(k·p) = Σq_j·K_j/Σq_j·n_j; trace gắn `engineering-judgment`, cảnh báo U-09.
+- Σp ≠ 1 hoặc Σq ≠ 1 (|Σ − 1| ≥ 10⁻⁴ như ô G27, G52): cảnh báo SUM-P / SUM-Q, vẫn tính. k_ch ngoài 0,5–0,6: cảnh báo KCH-RANGE.
+- Chưa đối chiếu f_L với Bảng A.1 vì đầu vào chưa có loại đường và số làn mỗi chiều (thêm khi làm form nhập P3).
+- `maxAxleLoad` = trục đơn nặng nhất của phổ trục đang dùng (KT D118 lấy MAX trên mọi trục đã nhập, kể cả loại xe có q = 0 – giữ như bảng tính).
+
 ## 3. Móng – nền tương đương (Điều 8.3.2, 8.3.4, 8.4.1) – module `foundation`
 
 | BT | Công thức | Ô bảng tính | Khóa golden |
@@ -122,4 +129,33 @@ Nhận định của bảng tính (không có trong tiêu chuẩn): k_t = 0 khi 
 | Tấm làn ngoài +0,6 m | Điều 5.1.3 | KT D134 | outerSlabWidth |
 | Khe dãn | Điều 6.2.5 | KT D135 | expansionJoint |
 
-Chưa có trong bảng tính, nên bổ sung ở P2: chiều dày móng dưới (Điều 5.2.6), mở rộng móng trên 300/650 mm (Điều 5.2.8).
+Cài đặt P2 (11/12/2026): `src/constructive.ts` (`checkConstructive`), `src/joints.ts` (`designJoints`). Lõi trả giá trị có cấu trúc (khoảng, danh sách loại móng, Ø/L/@ dạng số, trạng thái `pass | fail | warning | not-required | not-evaluated`); chuỗi hiển thị như bảng tính dựng ở UI (test dựng lại trong `test/helpers/sheet-text.ts` để so golden).
+
+| Quy tắc | Căn cứ | Ghi chú cài đặt |
+| --- | --- | --- |
+| f_r,min | Điều 8.2.3 | Điều kiện trong `coefficients.frMin.cases` (có cấu trúc), xét theo thứ tự như D109; trường hợp "nhẹ không có trục đơn > 100 kN" xét P_m ≤ 100 như bảng tính, cảnh báo U-14 nếu phổ trục có trục > 100 kN |
+| Loại móng trên | Bảng 3 | Móng loại tốt hơn yêu cầu vẫn đạt theo `baseRequirements.baseTypeRank` (nhận định, U-13) |
+| Lề | Điều 5.4.1 | `coefficients.shoulderSameStructure` (đã đối chiếu PDF trang 13) |
+| η | Bảng A.2 | Không xét đường trạm thu phí; thiếu bề rộng phần xe chạy với cấp III↓ → `not-evaluated` |
+| L tối đa | Điều 5.1.1 | T_g ≥ T_g miền Nam (92 °C/m) thì L ≤ 4,8 m – nhận định cách nhận biết miền Nam qua T_g như D121 |
+| Chiều dày móng dưới | Điều 5.2.6 | **Mới, ngoài bảng tính** (U-08): chỉ xét lớp có khai báo `material`; ngoài khoảng → cảnh báo |
+| Thanh truyền lực | Bảng 6 | Dòng h lớn hơn gần nhất (U-04); h < 200 mm → cảnh báo U-04-BELOW |
+| Thanh liên kết | Bảng 5 | U-05; h trong khe trống của bảng → U-05-GAP; B > 4,5 m → U-05-WIDTH |
+| Cắt khe co | Điều 6.2.4 | Có thanh truyền lực khi bắt buộc **hoặc** `joints.dowels = true` (bảng tính chỉ xét bắt buộc; khác nhau chỉ khi kỹ sư tự bố trí ở quy mô dưới Nặng) |
+| Cắt khe dọc | Điều 6.1.2 | Theo móng trên (U-06, chờ kỹ sư) |
+| Mở rộng móng trên | Điều 5.2.8 | `coefficients.baseWidening` (300/650 mm mỗi bên), trả kèm kết quả khe nối |
+
+h dùng chọn dòng Bảng 5, 6 là h_tk làm tròn đến mm (D128) – bước chọn dòng bảng, không phải làm tròn trong chuỗi tính.
+
+## 8. Khối lượng và chi phí – `quantities` (tccs39), `price-book`, `cost` (pave-common)
+
+| Công tác (`work`) | Khối lượng /1 m² | Ghi chú |
+| --- | --- | --- |
+| `slab-concrete` | h_c (mặc định, anh Yan chốt 11/12/2026); tùy chọn h_tk = h_c + 6 mm | m³ |
+| `asphalt-interlayer` | 1 | m², khi có lớp BTN cách ly |
+| `base:<loại>` | h_b | m³ |
+| `subbase:<i>` | h_i | m³ |
+| `transverse-joint-cut` | 1/L | m |
+| `longitudinal-joint-cut` | 1/B | m |
+
+Chuỗi `formula` của khối lượng ghi số thô (để truy vết); định dạng số khi in thuộc UI/tầng xuất. Chưa tính: thép thanh truyền lực, thanh liên kết, phần mở rộng móng (P4/P5). Chi phí = Σ khối lượng × đơn giá tổng hợp theo công tác (`computeCost`); chỉ nhận `priceType = composite-work`; đơn giá giả định, quá kỳ hoặc chưa hiệu lực → cảnh báo và cờ `provisional`. Sổ đơn giá: mỗi dòng có nguồn (mặc định Sở Xây dựng TP.HCM), kỳ, ngày hiệu lực, mã hiệu định mức; không nguồn thì bắt buộc `assumption: true`.

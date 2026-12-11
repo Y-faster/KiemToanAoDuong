@@ -11,5 +11,6 @@ python3 tools/golden-extract/compose_golden.py /tmp/golden/_spreadsheet_raw.json
 ```
 
 - `extract_tccs39.py` chỉ ghi vào ô nhập và đọc ô kết quả; không có công thức kỹ thuật nào trong script.
+- G3m (ma trận cấu tạo, khe nối): `python3 tools/golden-extract/extract_constructive_matrix.py "reference/<bảng tính>.xlsx" packages/tccs39/test/golden`, case trong `constructive_matrix_cases.json`.
 - `spreadsheet_cases.json`: đầu vào của các lần chạy phụ (Ví dụ B.1, B.2 nhập vào bảng tính; biến thể G3b, G3c).
 - File golden ghi sha256 của bảng tính dùng để trích.
