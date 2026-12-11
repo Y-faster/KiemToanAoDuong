@@ -16,7 +16,7 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 | Mã | Nội dung | Quyết định tạm |
 | --- | --- | --- |
 | E-B1-kt | B.1 chỉ tính k_t với bộ hệ số thứ nhất (0,357); Điều 8.3.7 bảo lấy max của hai bộ (≈ 0,358). | Làm theo Điều 8.3.7; lệch nằm trong dung sai. |
-| E-B2-alphaC | B.2 ghi cuội sỏi α_c = 11·10⁻⁶ nhưng tính σ_tmax bằng 10·10⁻⁶. Dùng 11·10⁻⁶ thì σ_tmax ≈ 1,413 MPa, ĐK1 ≈ 93,5% thay vì 91,4%. | Golden dùng `alphaCOverride = 1,0·10⁻⁵`. Cần kỹ sư xác nhận cách xử lý. |
+| E-B2-alphaC | B.2 ghi cuội sỏi α_c = 11·10⁻⁶ nhưng tính σ_tmax bằng 10·10⁻⁶. Dùng 11·10⁻⁶ thì σ_tmax ≈ 1,413 MPa, ĐK1 ≈ 93,5% thay vì 91,4%. | **Đã chốt 10/12/2026 (anh Yan):** G2 giữ `alphaCOverride = 1,0·10⁻⁵` như ví dụ đã tính; G2b tra Bảng 10 (11·10⁻⁶). |
 | E-B2-muB | Điều 8.4.1 ghi μ_b = 0,15; B.2 dùng 0,20. | μ_b là đầu vào bắt buộc. |
 | E-B2-kr-text | B.2 ghi "k_r = 0,87 (lề đất)" nhưng lề cùng kết cấu; giá trị 0,87 đúng. | Lỗi chữ, không ảnh hưởng. |
 | E-412 | Ví dụ B.1, B.2 dẫn "Điều 4.2.2" cho 6 mm dự phòng mài mòn; bản in đánh số mục này là 4.1.2 (dưới tiêu đề 4.2). | Trace ghi "Điều 4.1.2 (đánh số trong bản in; các điều khác dẫn là 4.2.2)". |
@@ -46,4 +46,5 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 - KB3 (đo võng) chưa có case kiểm chứng – không đổi so với kế hoạch.
 - Bổ sung data (chưa có trong `data/`): Bảng 4; khoảng E vật liệu móng theo Điều 9.3–9.4; Điều 5.1.5; yêu cầu IRI và H_tb của Điều 4.1.2. Điều 5.2.8 đã thêm ở P2 (`coefficients.baseWidening`).
 - P2 thêm vào `data/` (dataVersion 0.2.0, `reviewedByEngineer: false`): điều kiện có cấu trúc của `frMin`, `shoulderSameStructure` (Điều 5.4.1), `baseWidening` (Điều 5.2.8), `baseTypeRank` (nhận định U-13). Đã đối chiếu Điều 5.2.2–5.2.8, 5.4.1 với PDF trang 12–13.
+- Khối lượng BTXM /m²: **đã chốt 11/12/2026 (anh Yan)** mặc định theo h_c (chiều dày kiểm toán); h_tk = h_c + 6 mm chỉ khi người dùng chọn (`quantities.ts`, docs/formulas.md).
 - Ví dụ B.2: đã chốt 10/12/2026 giữ `alphaCOverride = 1e-5` cho G2 (theo số ví dụ đã tính) và thêm G2b tra Bảng 10 (E-B2-alphaC).

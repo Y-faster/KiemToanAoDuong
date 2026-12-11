@@ -5,7 +5,7 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (sau P2, 11/12/2026)
+## Hiện trạng (sau P2, 11/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
 - Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí). Việc tiếp theo: P3 giao diện MVP.
 - Đã chốt, làm theo, không tự đổi:
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
@@ -13,7 +13,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - Khối lượng BTXM /m² mặc định theo h_c (chiều dày kiểm toán); h_tk = h_c + 6 mm chỉ khi người dùng chọn.
   - G3 = trạng thái hiện hành của bảng tính (ĐK1 97,9%, ĐK2 90,7%); G3d (96,9% / 106,4%) thêm khi có file đầu vào cũ.
   - G2 giữ α_c = 10·10⁻⁶ như ví dụ B.2 đã tính; G2b tra Bảng 10 (11·10⁻⁶).
-- Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN), U-13 (xếp hạng loại móng trên), U-14 (f_r,min quy mô Nhẹ xét P_m hay cả phổ trục). Lõi đang gắn cờ và phát cảnh báo; không chọn thay kỹ sư.
+- Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN), U-13 (xếp hạng loại móng trên), U-14 (f_r,min quy mô Nhẹ xét P_m hay cả phổ trục). Lõi đã gắn cờ và phát cảnh báo cho cả ba; không chọn thay kỹ sư.
 - G4 (sheet Kich Ban Tai Trung Binh) chưa có nguồn: không dựng golden G4 giả, không đánh dấu P2/P4 đạt tiêu chí G4.
 
 ## Quy tắc miền (bắt buộc)
@@ -21,7 +21,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   Bộ hệ số hồi quy có nguồn riêng (a_t/b_t/c_t, 18621, 13739 và −1,04, 1,04, số mũ 16…) cũng nằm trong data/.
   Chỉ hằng số nằm trong thân một biểu thức (ví dụ 1,47·10⁻³ của BT 11, 0,70, 1,21) để trong code, ghi số hiệu biểu thức ngay cạnh.
 - Thiếu căn cứ → dừng và hỏi, không đoán. Không "làm cho test qua" bằng cách sửa golden.
-- Golden từ ví dụ tiêu chuẩn (G1, G2) có dung sai 0,5% vì ví dụ làm tròn trung gian; golden từ bảng tính (G2b, G3 và biến thể, G3m, G5, G6) dung sai 0,1%.
+- Golden từ ví dụ tiêu chuẩn (G1, G2) có dung sai 0,5% vì ví dụ làm tròn trung gian; golden từ bảng tính (G2b, G3 và biến thể, G3m, G4 khi có nguồn, G5, G6) dung sai 0,1%.
   Mục `errata` trong golden ghi chỗ ví dụ tự mâu thuẫn; làm theo `decision` đã ghi, cần đổi thì hỏi kỹ sư.
 - Đơn vị nội bộ: MPa, m, kN, °C/m. Quy đổi đơn vị chỉ ở UI (bảng tính nhập T_g theo °C/cm).
 - Phân biệt: theo TCCS / kỹ sư chọn trong khoảng cho phép / engineeringJudgment (ngoài TCCS).
@@ -32,9 +32,10 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 
 ## Bảo mật và bản quyền (repo sẽ chuyển public)
 - Không commit PDF tiêu chuẩn, bảng tính, hồ sơ dự án, báo giá: để trong reference/ (đã git-ignore). data/ chỉ giữ số hiệu điều khoản và hệ số, không chép nguyên văn tiêu chuẩn.
-- Không ghi tên dự án, chủ đầu tư, đơn vị tư vấn, địa danh công trình, người lập hay số hợp đồng thật vào bất kỳ file nào trong repo (code, data, golden, docs, test, message commit, tiêu đề và nội dung PR). Dùng tên trung tính: "dự án mẫu", "đường KCN mẫu", "CĐT".
-- Golden chỉ giữ số liệu kết cấu cần cho tính toán; nguồn bảng tính ghi bằng tên tài liệu chung, revision và sha256, không ghi đường dẫn máy cá nhân hay link Drive.
-- Không commit khóa, token hay địa chỉ email.
+- Không ghi tên dự án, chủ đầu tư, đơn vị tư vấn, địa danh của công trình cụ thể, người lập/kiểm hồ sơ dự án hay số hợp đồng thật vào bất kỳ file nào trong repo (code, data, golden, docs, test, message commit, tiêu đề và nội dung PR). Dùng tên trung tính: "dự án mẫu", "đường KCN mẫu", "CĐT".
+- Được ghi: cơ quan ban hành tiêu chuẩn, định mức, giá công bố và địa bàn áp dụng giá (ví dụ Sở Xây dựng TP.HCM, TT-BXD); kỹ sư duyệt, maintainer của repo (ví dụ "anh Yan (kỹ sư)" trong `decidedBy`).
+- Golden chỉ giữ số liệu đầu vào và kết quả cần cho tính toán; nguồn bảng tính ghi bằng tên tài liệu chung, revision và sha256, không ghi đường dẫn máy cá nhân hay link Drive.
+- Không commit khóa, token; không ghi email cá nhân hay email khách hàng trong nội dung file (email noreply trong metadata commit thì được).
 
 ## Quy ước code
 - TypeScript strict, không any, không ép kiểu as trong các package lõi (ESLint chặn). Hàm thuần, không import từ apps/.
@@ -45,9 +46,9 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 
 ## Quy trình
 - Một đầu việc = một thread = một nhánh = một PR. Tối đa 2–3 luồng song song, không hai luồng cùng sửa một module lõi.
-- CI có hai check, cả hai phải xanh trước khi review: "Lint, typecheck, unit" (lint, typecheck, unit, độ phủ tccs39 ≥ 95%) và "Golden (G1–G6)". Không có check tên "verify"; `pnpm verify` chỉ là lệnh chạy cục bộ.
+- CI có hai check, cả hai phải xanh trước khi review: "Lint, typecheck, unit" (job id `verify`: lint, typecheck, unit, rồi độ phủ tccs39 ≥ 95% chạy toàn bộ test nên golden đỏ cũng làm check này đỏ) và "Golden (G1–G6)". Trên GitHub không có check nào tên "verify"; `pnpm verify` là lệnh chạy cục bộ.
 - Review độc lập (agent khác, không phải agent viết code): đúng tiêu chuẩn, golden, chất lượng code. Tối đa 2 vòng sửa; vướng tiêu chuẩn hoặc golden thì hỏi kỹ sư, không tự quyết.
-- Kết thúc giai đoạn: cập nhật mục "Trạng thái" của docs/plan.md và docs/decisions/0002 (mục nào đã chốt ghi ngày và người chốt).
+- Kết thúc giai đoạn: cập nhật mục "Trạng thái" của docs/plan.md, docs/decisions/0002 và mục "Hiện trạng" ở trên (mục nào đã chốt ghi ngày và người chốt).
 - Kỹ sư (anh Yan) duyệt và merge bằng squash. Khi báo sẵn sàng merge, soạn sẵn:
   - Tiêu đề squash: `Px: <tóm tắt tiếng Việt> (#n)` cho việc của một giai đoạn (ví dụ `P2: Cấu tạo, khe nối, N_e, sổ đơn giá và chi phí (#3)`); việc ngoài giai đoạn dùng tiền tố conventional, ví dụ `docs: … (#n)`.
   - Nội dung squash: các gạch đầu dòng việc đã làm, golden đạt, quyết định của kỹ sư, việc còn mở.
