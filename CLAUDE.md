@@ -35,7 +35,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 ## Lệnh
 - pnpm test — toàn bộ test (unit + golden)
 - pnpm test:unit — unit, schema data/golden (phải luôn xanh)
-- pnpm test:golden — chỉ golden (P1: G1, G2, G2b, G3, G5 phải xanh; G6 bỏ qua đến P2)
+- pnpm test:golden — chỉ golden (G1, G2, G2b, G3 + biến thể, G3m, G5, G6 phải xanh; G4 chờ nguồn)
 - pnpm test:coverage — toàn bộ test kèm độ phủ tccs39 (ngưỡng 95% dòng lệnh)
 - pnpm lint && pnpm typecheck
 - pnpm verify — lint + typecheck + unit + golden
