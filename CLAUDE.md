@@ -13,7 +13,9 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - Khối lượng BTXM /m² mặc định theo h_c (chiều dày kiểm toán); h_tk = h_c + 6 mm chỉ khi người dùng chọn.
   - G3 = trạng thái hiện hành của bảng tính (ĐK1 97,9%, ĐK2 90,7%); G3d (96,9% / 106,4%) thêm khi có file đầu vào cũ.
   - G2 giữ α_c = 10·10⁻⁶ như ví dụ B.2 đã tính; G2b tra Bảng 10 (11·10⁻⁶).
-- Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN), U-13 (xếp hạng loại móng trên), U-14 (f_r,min quy mô Nhẹ xét P_m hay cả phổ trục). Lõi đã gắn cờ và phát cảnh báo cho cả ba; không chọn thay kỹ sư.
+  - U-13 (12/12/2026, anh Yan): móng trên xếp hạng cao hơn loại Bảng 3 nêu vẫn đạt (CPĐD 1 < CTB = BTN 2 < BT nghèo 3), gắn cờ, cảnh báo U-13 – như bảng tính D112.
+  - U-14 (12/12/2026, anh Yan): f_r,min xét trục đơn bằng max(P_m, trục nặng nhất phổ trục) theo Điều 8.2.3 (khác bảng tính D109), cảnh báo U-14 khi khác; golden G3m M01 cập nhật kèm lý do trong `engineerDecisions`.
+- Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN). Lõi đã gắn cờ và phát cảnh báo; không chọn thay kỹ sư.
 - G4 (sheet Kich Ban Tai Trung Binh) chưa có nguồn: không dựng golden G4 giả, không đánh dấu P2/P4 đạt tiêu chí G4.
 
 ## Quy tắc miền (bắt buộc)

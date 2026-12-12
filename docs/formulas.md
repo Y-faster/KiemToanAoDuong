@@ -133,8 +133,8 @@ Cài đặt P2 (11/12/2026): `src/constructive.ts` (`checkConstructive`), `src/j
 
 | Quy tắc | Căn cứ | Ghi chú cài đặt |
 | --- | --- | --- |
-| f_r,min | Điều 8.2.3 | Điều kiện trong `coefficients.frMin.cases` (có cấu trúc), xét theo thứ tự như D109; trường hợp "nhẹ không có trục đơn > 100 kN" xét P_m ≤ 100 như bảng tính, cảnh báo U-14 nếu phổ trục có trục > 100 kN |
-| Loại móng trên | Bảng 3 | Móng loại tốt hơn yêu cầu vẫn đạt theo `baseRequirements.baseTypeRank` (nhận định, U-13) |
+| f_r,min | Điều 8.2.3 | Điều kiện trong `coefficients.frMin.cases` (có cấu trúc), xét theo thứ tự như D109; trường hợp "nhẹ không có trục đơn > 100 kN" xét max(P_m, trục nặng nhất phổ trục) ≤ 100 (U-14, kỹ sư chốt 12/12/2026; bảng tính chỉ xét P_m), cảnh báo U-14 khi hai cách khác nhau |
+| Loại móng trên | Bảng 3 | Móng loại tốt hơn yêu cầu vẫn đạt theo `baseRequirements.baseTypeRank` (nhận định, U-13, kỹ sư chốt 12/12/2026 giữ như bảng tính) |
 | Lề | Điều 5.4.1 | `coefficients.shoulderSameStructure` (đã đối chiếu PDF trang 13) |
 | η | Bảng A.2 | Không xét đường trạm thu phí; thiếu bề rộng phần xe chạy với cấp III↓ → `not-evaluated` |
 | L tối đa | Điều 5.1.1 | T_g ≥ T_g miền Nam (92 °C/m) thì L ≤ 4,8 m – nhận định cách nhận biết miền Nam qua T_g như D121 |

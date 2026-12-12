@@ -137,7 +137,7 @@
       ],
       "unit": "MPa",
       "source": "Điều 8.2.3",
-      "note": "Xét theo thứ tự, lấy trường hợp đầu tiên thỏa: (1) cấp đường HOẶC quy mô thuộc danh sách; (2) quy mô thuộc danh sách VÀ không có trục đơn > singleAxleMaxKN; (3) còn lại. Bảng tính D109 xét trục đơn bằng P_m; lõi xét thêm trục nặng nhất của phổ trục (U-14)."
+      "note": "Xét theo thứ tự, lấy trường hợp đầu tiên thỏa: (1) cấp đường HOẶC quy mô thuộc danh sách; (2) quy mô thuộc danh sách VÀ không có trục đơn > singleAxleMaxKN; (3) còn lại. Trục đơn xét bằng max(P_m, trục nặng nhất của phổ trục) theo chữ \"có xe nặng với trục đơn > 100 kN thông qua\" của Điều 8.2.3 (U-14, kỹ sư chốt 12/12/2026); bảng tính D109 chỉ xét P_m."
     },
     {
       "key": "fbrMin",
