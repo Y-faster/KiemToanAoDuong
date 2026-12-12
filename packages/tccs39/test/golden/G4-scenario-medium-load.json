@@ -319,48 +319,57 @@
         "grade": "M400",
         "unitPrice": 2236944,
         "unit": "m3",
-        "basis": "báo giá nhà cung cấp 30/11/2026, quy đổi (tên nhà cung cấp không ghi vào repo)"
+        "basis": "báo giá nhà cung cấp 30/11/2026, quy đổi (tên nhà cung cấp không ghi vào repo)",
+        "assumption": true
       },
       {
         "fr": 5.0,
         "grade": "M450",
         "unitPrice": 2285556,
         "unit": "m3",
-        "basis": "giả định của bảng tính: M400 + 1 cấp mác, cần báo giá"
+        "basis": "giả định của bảng tính: M400 + 1 cấp mác, cần báo giá",
+        "assumption": true
       },
       {
         "fr": 5.5,
         "grade": "M500",
         "unitPrice": 2334167,
         "unit": "m3",
-        "basis": "giả định của bảng tính: M400 + 2 cấp mác, cần báo giá"
+        "basis": "giả định của bảng tính: M400 + 2 cấp mác, cần báo giá",
+        "assumption": true
       }
     ],
     "formwork": {
       "unitPrice": 170000,
       "unit": "m2",
-      "basis": "dự toán dự án mẫu; khối lượng = h_tk"
+      "basis": "dự toán dự án mẫu; khối lượng = h_tk",
+      "assumption": true
     },
     "baseCementTreated": {
       "unitPrice": 1124713,
       "unit": "m3",
-      "basis": "lập từ định mức, chưa gồm vận chuyển"
+      "basis": "lập từ định mức, chưa gồm vận chuyển",
+      "assumption": true
     },
     "tackCoat": {
       "unitPrice": 12000,
       "unit": "m2",
-      "basis": "tham khảo"
+      "basis": "tham khảo",
+      "assumption": true
     },
     "subbaseGranular": {
       "unitPrice": 982778,
       "unit": "m3",
-      "basis": "dự toán dự án mẫu"
+      "basis": "dự toán dự án mẫu",
+      "assumption": true
     },
     "fixedItems": {
       "unitPrice": 90939,
       "unit": "m2",
-      "basis": "lu nền K98 + vải địa + xoa mặt + khe, thép khe, bảo dưỡng (15000 + 16650 + 10000 + 49289), bảng tính coi là không đổi giữa các phương án"
-    }
+      "basis": "lu nền K98 + vải địa + xoa mặt + khe, thép khe, bảo dưỡng (15000 + 16650 + 10000 + 49289), bảng tính coi là không đổi giữa các phương án",
+      "assumption": true
+    },
+    "note": "Mọi đơn giá ở đây coi là giả định (assumption = true): sheet không ghi đủ kỳ công bố và ngày hiệu lực; golden chỉ kiểm phép tính."
   },
   "costFormula": "Y = giá BTXM(f_r) × h_tk + giá ván khuôn × h_tk + giá móng CPĐD gia cố XM × h_b + giá màng/tưới dính bám × 1 + giá CPĐD móng dưới × h_sb + hạng mục cố định × 1; h_tk = h_c + 0,006 m",
   "expected": {
@@ -370,7 +379,11 @@
     },
     "cheapestPlanWithinRatio087": {
       "value": "TB-2",
-      "ref": "P4: rẻ nhất khi giới hạn tỷ lệ sử dụng ≤ 0,87 (bảng tính ghi TB-2 'dự phòng ≥ 13%')"
+      "ref": "P4: rẻ nhất khi giới hạn tỷ lệ sử dụng ≤ 0,87 (bảng tính ghi TB-2 'dự phòng ≥ 13%'); chỉ TB-2 qua ngưỡng này"
+    },
+    "cheapestPlanWithinRatio090": {
+      "value": "TB-3",
+      "ref": "P4: rẻ nhất khi giới hạn tỷ lệ sử dụng ≤ 0,90 (TB-2, TB-3, TB-7 qua ngưỡng)"
     }
   },
   "tolerance": {

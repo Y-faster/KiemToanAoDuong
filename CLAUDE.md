@@ -16,7 +16,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - U-13 (12/12/2026, anh Yan): móng trên xếp hạng cao hơn loại Bảng 3 nêu vẫn đạt (CPĐD 1 < CTB = BTN 2 < BT nghèo 3), gắn cờ, cảnh báo U-13 – như bảng tính D112.
   - U-14 (12/12/2026, anh Yan): f_r,min xét trục đơn bằng max(P_m, trục nặng nhất phổ trục) theo Điều 8.2.3 (khác bảng tính D109), cảnh báo U-14 khi khác; golden G3m M01 cập nhật kèm lý do trong `engineerDecisions`.
 - Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN). Lõi đã gắn cờ và phát cảnh báo; không chọn thay kỹ sư.
-- G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, thêm ván khuôn / màng dính bám / hạng mục cố định, bỏ cắt khe – U-15). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-2 khi giới hạn tỷ lệ ≤ 0,87); chưa có optimizer thì chưa đánh dấu P4 đạt.
+- G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, thêm ván khuôn / màng dính bám / hạng mục cố định, bỏ cắt khe – U-15). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-3 khi giới hạn tỷ lệ ≤ 0,90, TB-2 khi ≤ 0,87); chưa có optimizer thì chưa đánh dấu P4 đạt.
 
 ## Quy tắc miền (bắt buộc)
 - Không tự đặt hệ số. Mọi giá trị tra bảng hoặc chọn theo điều kiện lấy từ packages/<tiêu chuẩn>/data/*.json, có source.

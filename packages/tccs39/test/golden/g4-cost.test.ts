@@ -38,7 +38,8 @@ const g4 = z
     }),
     expected: z.object({
       cheapestPlan: z.looseObject({ value: z.string() }),
-      cheapestPlanWithinRatio087: z.looseObject({ value: z.string() })
+      cheapestPlanWithinRatio087: z.looseObject({ value: z.string() }),
+      cheapestPlanWithinRatio090: z.looseObject({ value: z.string() })
     }),
     tolerance: z.object({ rel: z.number() })
   })
@@ -111,9 +112,8 @@ describe("G4-scenario-medium-load (P2)", () => {
     it.each(VALUE_KEYS)("%s", (key) => {
       const expected = z.number().parse(golden[key]);
       const got = z.number().parse(actual[key]);
-      // k_t = 0 và σ_tr = 0 khi σ_tmax nhỏ (U-03): so tuyệt đối với 0.
-      const ok = expected === 0 ? got === 0 : compareClose(got, expected, { rel: g4.tolerance.rel }).ok;
-      expect(ok, `${key}: lõi ${got}, golden ${expected}`).toBe(true);
+      // k_t = 0 và σ_tr = 0 khi σ_tmax nhỏ (U-03): compareClose dùng sai số tuyệt đối 1e-12 quanh 0.
+      expect(compareClose(got, expected, { rel: g4.tolerance.rel }).ok, `${key}: lõi ${got}, golden ${expected}`).toBe(true);
     });
 
     it("kết luận cường độ", () => {
@@ -124,8 +124,8 @@ describe("G4-scenario-medium-load (P2)", () => {
     it("khối lượng theo h_tk khớp sheet", () => {
       const lines = rigidQuantities(p.input, "design-thickness");
       expect(compareClose(quantity(lines, "slab-concrete"), p.golden.hc + 0.006, { rel: 1e-12 }).ok).toBe(true);
-      expect(quantity(lines, "base:cement-treated")).toBe(p.golden.hb);
-      if (p.golden.hsb > 0) expect(quantity(lines, "subbase:1")).toBe(p.golden.hsb);
+      expect(compareClose(quantity(lines, "base:cement-treated"), p.golden.hb, { rel: 1e-12 }).ok).toBe(true);
+      if (p.golden.hsb > 0) expect(compareClose(quantity(lines, "subbase:1"), p.golden.hsb, { rel: 1e-12 }).ok).toBe(true);
       else expect(lines.some((l) => l.work.startsWith("subbase:"))).toBe(false);
     });
 
@@ -152,5 +152,9 @@ describe("G4-scenario-medium-load (P2)", () => {
 
   it("phương án rẻ nhất khi giới hạn tỷ lệ sử dụng ≤ 0,87", () => {
     expect(cheapest(0.87)).toBe(g4.expected.cheapestPlanWithinRatio087.value);
+  });
+
+  it("phương án rẻ nhất khi giới hạn tỷ lệ sử dụng ≤ 0,90", () => {
+    expect(cheapest(0.9)).toBe(g4.expected.cheapestPlanWithinRatio090.value);
   });
 });
