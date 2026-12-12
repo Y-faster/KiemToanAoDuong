@@ -116,19 +116,23 @@ export function checkConstructive(
   const designLifeCheck = rec.record("CK t", pf(atLeast(ctx.designLife, rel.designLifeYears.min)), "-", `t ≥ ${rel.designLifeYears.min} năm`, "Bảng 9");
 
   // f_r tối thiểu – Điều 8.2.3 (thứ tự trường hợp theo data, giống bảng tính D109).
-  const frMin = rec.record("f_r,min", frMinOf(data, roadClass, trafficClass, inp.Pm), "MPa", "theo cấp đường, quy mô, P_m", "Điều 8.2.3");
-  const frMinBySpectrum = frMinOf(data, roadClass, trafficClass, Math.max(inp.Pm, ctx.maxAxleLoad));
-  if (!compareClose(frMinBySpectrum, frMin, EDGE).ok) {
+  // U-14 (kỹ sư chốt 12/12/2026): "có xe nặng với trục đơn > 100 kN" xét trục đơn nặng nhất của cả P_m và phổ trục,
+  // tức max(P_m, trục nặng nhất phổ trục). Khác bảng tính D109 (chỉ xét P_m) khi P_m nhập thấp hơn phổ trục.
+  const heaviestSingleAxle = Math.max(inp.Pm, ctx.maxAxleLoad);
+  const frMin = rec.record("f_r,min", frMinOf(data, roadClass, trafficClass, heaviestSingleAxle), "MPa", "theo cấp đường, quy mô, max(P_m, trục nặng nhất phổ trục)", "Điều 8.2.3");
+  const frMinBySheet = frMinOf(data, roadClass, trafficClass, inp.Pm);
+  if (!compareClose(frMinBySheet, frMin, EDGE).ok) {
     rec.warn({
       code: "U-14",
-      message: `f_r,min = ${frMin} MPa xét trục đơn bằng P_m như bảng tính D109; phổ trục có trục ${ctx.maxAxleLoad} kN nên theo văn bản Điều 8.2.3 có thể phải lấy ${frMinBySpectrum} MPa – chờ kỹ sư chọn.`,
+      message: `f_r,min = ${frMin} MPa vì phổ trục có trục ${ctx.maxAxleLoad} kN > P_m (Điều 8.2.3, kỹ sư chốt 12/12/2026); bảng tính D109 chỉ xét P_m nên cho ${frMinBySheet} MPa.`,
       clause: "Điều 8.2.3",
       engineeringJudgment: true
     });
   }
   const frCheck = rec.record("CK f_r", pf(atLeast(inp.slab.fr, frMin)), "-", "f_r ≥ f_r,min", "Điều 8.2.3");
 
-  // Loại móng trên – Bảng 3, Điều 5.2.1.
+  // Loại móng trên – Bảng 3, Điều 5.2.1. U-13 (kỹ sư chốt 12/12/2026): Bảng 3 là loại "nên dùng"; loại xếp hạng
+  // cao hơn vẫn đạt (gắn cờ nhận định). Điều 5.2.1 chỉ cấm CPĐD cho quy mô từ trung bình trở lên (CPĐD hạng thấp nhất).
   const baseRule = data.baseRequirements.records.find((r) => r.trafficClasses.includes(trafficClass));
   if (baseRule === undefined) throw new CalcError("MISSING_DATA", "Bảng 3 thiếu quy mô", { trafficClass, clause: "Bảng 3" });
   const baseRequired = [...baseRule.allowedBaseTypes];
@@ -137,7 +141,7 @@ export function checkConstructive(
   const better = !listed && rank[base.type] >= Math.max(...baseRequired.map((b) => rank[b]));
   const baseCheck = rec.record("CK móng trên", pf(listed || better), "-", `móng ${base.type}; Bảng 3 cho quy mô ${trafficClass}: ${baseRequired.join(", ")}`, "Bảng 3, Điều 5.2.1", better ? "engineering-judgment" : "standard");
   if (better) {
-    rec.warn({ code: "U-13", message: `Móng trên ${base.type} không có trong Bảng 3 cho quy mô ${trafficClass} nhưng được xếp loại tốt hơn loại yêu cầu nên coi là đạt (nhận định của bảng tính D112).`, clause: "Bảng 3", engineeringJudgment: true });
+    rec.warn({ code: "U-13", message: `Móng trên ${base.type} không có trong Bảng 3 cho quy mô ${trafficClass} nhưng được xếp loại tốt hơn loại yêu cầu nên coi là đạt (nhận định của bảng tính D112, kỹ sư chốt 12/12/2026).`, clause: "Bảng 3", engineeringJudgment: true });
   }
 
   // Móng dưới – Điều 5.2.5, 5.2.6.

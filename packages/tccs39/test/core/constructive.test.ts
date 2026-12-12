@@ -42,12 +42,17 @@ describe("constructive – Mục VII bảng tính", () => {
     expect(frMinOf(data, "III", "medium", 90)).toBe(4.5);
   });
 
-  it("U-14: quy mô Nhẹ, P_m ≤ 100 kN nhưng phổ trục có trục > 100 kN → cảnh báo, giữ giá trị bảng tính", () => {
+  it("U-14 (kỹ sư chốt 12/12/2026): quy mô Nhẹ, P_m ≤ 100 kN nhưng phổ trục có trục > 100 kN → f_r,min theo phổ trục, cảnh báo khác bảng tính", () => {
     const light: PavementInput = { ...g3, roadClass: "IV", Ne: 20000, Pm: 100 };
     const res = checkConstructive(light, ctx);
-    expect(res.values.frMin).toBe(4);
+    expect(res.values.frMin).toBe(4.5);
     expect(res.warnings.find((w) => w.code === "U-14")?.engineeringJudgment).toBe(true);
-    expect(checkConstructive(light, { ...ctx, maxAxleLoad: 95 }).warnings.map((w) => w.code)).not.toContain("U-14");
+    const noHeavy = checkConstructive(light, { ...ctx, maxAxleLoad: 95 });
+    expect(noHeavy.values.frMin).toBe(4);
+    expect(noHeavy.warnings.map((w) => w.code)).not.toContain("U-14");
+    const pmAbove = checkConstructive({ ...light, Pm: 150 }, ctx);
+    expect(pmAbove.values.frMin).toBe(4.5);
+    expect(pmAbove.warnings.map((w) => w.code)).not.toContain("U-14");
   });
 
   it("inRange coi giá trị đúng bằng biên là trong khoảng", () => {
