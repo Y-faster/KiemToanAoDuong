@@ -12,7 +12,7 @@
 | `G5-hc-sweep.json` | G5 | Sheet Toi Uu h_c, 18 dòng | 0,1% | P1 |
 | `G6-ne.json` | G6 | Sheet Quy Doi Truc Xe (Ne), hai cách | 0,1% | P2 (`sweep-ne.test.ts`) |
 | – | G3d | Trạng thái cũ ĐK1 96,9%, ĐK2 106,4% | – | Chờ file đầu vào (0002, S-02) |
-| – | G4 | Sheet Kich Ban Tai Trung Binh | – | **Chưa có nguồn** (docs/decisions/0002, S-01) |
+| `G4-scenario-medium-load.json` | G4 | Sheet Kich Ban Tai Trung Binh (Claude Sheet, revision 155), 8 phương án, đơn giá trong sheet | 0,1%; chi phí ≤ 1 đ | P2 (`g4-cost.test.ts`); P4 dùng `expected` (phương án rẻ nhất) |
 
 Quy tắc:
 - Không sửa số trong golden để test qua. Bảng tính đổi → chạy lại `tools/golden-extract`, review diff, ghi lý do.

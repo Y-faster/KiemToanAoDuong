@@ -9,7 +9,7 @@ import { constructiveText, jointsText } from "../helpers/sheet-text.js";
 
 /**
  * Golden test của lõi tccs39: P1 làm xanh G1, G2, G2b, G3 (G3b, G3c) và G5 (sweep-ne.test.ts);
- * P2 làm xanh G6 (sweep-ne.test.ts) và phần cấu tạo, khe nối ở đây. G4 chưa có nguồn (docs/decisions/0002, S-01).
+ * P2 làm xanh G6 (sweep-ne.test.ts) và phần cấu tạo, khe nối ở đây. G4 kiểm riêng ở g4-cost.test.ts.
  * Không sửa file golden để test qua – xem CLAUDE.md.
  */
 const pavementCases = listGoldenFiles().filter((f) => /^G[123]/.test(f) && readGoldenFile(f).input !== undefined);
