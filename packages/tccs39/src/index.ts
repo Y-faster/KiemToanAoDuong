@@ -8,7 +8,7 @@ export {
   type ConstructiveValues,
   type Range
 } from "./constructive.js";
-export { rigidQuantities, type SlabQuantityBasis } from "./quantities.js";
+export { rigidQuantities, rigidQuantityOptionsSchema, type RigidQuantityOptions, type SlabQuantityBasis } from "./quantities.js";
 export { designJoints, designThickness, type DowelSpec, type JointResult, type JointValues, type TieBarSpec } from "./joints.js";
 export { checkRigidPavement, type Dk3Verdict, type Model, type PavementResult, type RigidValues } from "./check.js";
 export { limitState, type LimitState, type Verdict } from "./checks.js";

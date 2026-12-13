@@ -1,4 +1,4 @@
-import { CalcError } from "@kiemtoan/pave-common";
+import { CalcError, type QuantityLine } from "@kiemtoan/pave-common";
 import { describe, expect, it } from "vitest";
 import {
   checkConstructive,
@@ -150,5 +150,48 @@ describe("quantities – khối lượng /m²", () => {
     expect(q.map((l) => l.work)).not.toContain("asphalt-interlayer");
     expect(q.find((l) => l.work === "subbase:1")?.description).toContain("CPĐD");
     expect(codeOf(() => rigidQuantities({ ...g3, B: 0 }))).toBe("INVALID_INPUT");
+  });
+
+  // U-15, phương án C (anh Yan, 13/12/2026).
+  it("ván khuôn = h × chiều dài mép khuôn: mặc định (⌈W/B⌉ + 1)/W, thiếu W thì 2/B, người dùng nhập ghi đè", () => {
+    const formwork = (lines: readonly { work: string; quantity: number }[]): number | undefined => lines.find((l) => l.work === "formwork")?.quantity;
+    // W = 12, B = 3,5 → 4 dải, 5 mép khuôn trên 12 m.
+    expect(formwork(rigidQuantities(g3))).toBeCloseTo((0.24 * 5) / 12, 12);
+    expect(formwork(rigidQuantities(g3, { basis: "design-thickness" }))).toBeCloseTo((0.246 * 5) / 12, 12);
+    // W chia hết cho B: không thêm dải do sai số dấu phẩy động.
+    expect(formwork(rigidQuantities({ ...g3, carriagewayWidth: 7 }))).toBeCloseTo((0.24 * 3) / 7, 12);
+    // 8,4/2,8 = 3,0000000000000004 trong dấu phẩy động: vẫn là 3 dải.
+    expect(formwork(rigidQuantities({ ...g3, carriagewayWidth: 8.4, B: 2.8 }))).toBeCloseTo((0.24 * 4) / 8.4, 12);
+    expect(formwork(rigidQuantities(without(g3, "carriagewayWidth")))).toBeCloseTo((0.24 * 2) / 3.5, 12);
+    expect(formwork(rigidQuantities(g3, { formEdgeLengthPerM2: 1 }))).toBe(0.24);
+    expect(formwork(rigidQuantities(g3, { formEdgeLengthPerM2: 0 }))).toBe(0);
+    expect(codeOf(() => rigidQuantities(g3, { formEdgeLengthPerM2: -1 }))).toBe("INVALID_INPUT");
+  });
+
+  it("xoa mặt, bảo dưỡng 1 m²; màng dính bám chỉ trên móng gia cố xi măng không có lớp BTN cách ly", () => {
+    const byWork = Object.fromEntries(rigidQuantities(g3).map((l) => [l.work, l.quantity]));
+    expect(byWork["surface-finish"]).toBe(1);
+    expect(byWork["curing"]).toBe(1);
+    expect(byWork["tack-coat"]).toBe(1);
+    if (g3.base.type !== "cement-treated") throw new Error("G3 phải có móng gia cố xi măng");
+    const withInterlayer: PavementInput = { ...g3, base: { ...g3.base, asphaltInterlayer: true } };
+    const works = rigidQuantities(withInterlayer).map((l) => l.work);
+    expect(works).toContain("asphalt-interlayer");
+    expect(works).not.toContain("tack-coat");
+    const granular: PavementInput = { ...g3, base: { type: "granular", hb: 0.2, Eb: 300 }, subbaseLayers: [] };
+    expect(rigidQuantities(granular).map((l) => l.work)).not.toContain("tack-coat");
+    // Phạm vi quyết định U-15 chỉ nêu móng gia cố xi măng; móng BTN và BT nghèo chưa sinh dòng này.
+    const asphalt: PavementInput = { ...g3, base: { type: "asphalt", hb: 0.1, Eb: 1800, muB: 0.35, asphaltInterlayer: false } };
+    expect(rigidQuantities(asphalt).map((l) => l.work)).not.toContain("tack-coat");
+    const lean: PavementInput = { ...g3, base: { type: "lean-concrete", hb: 0.18, Eb: 21000, muB: 0.2, fbr: 2.5, asphaltInterlayer: false } };
+    expect(rigidQuantities(lean).map((l) => l.work)).not.toContain("tack-coat");
+  });
+
+  it("dòng người dùng nhập nối sau dòng của lõi; mã phải bắt đầu bằng user: và không trùng", () => {
+    const geotextile: QuantityLine = { work: "user:geotextile", description: "Vải địa kỹ thuật", unit: "m2", quantity: 1, formula: "1 m²" };
+    const lines = rigidQuantities(g3, { userLines: [geotextile] });
+    expect(lines.at(-1)).toEqual(geotextile);
+    expect(codeOf(() => rigidQuantities(g3, { userLines: [{ ...geotextile, work: "geotextile" }] }))).toBe("INVALID_INPUT");
+    expect(codeOf(() => rigidQuantities(g3, { userLines: [geotextile, geotextile] }))).toBe("INVALID_INPUT");
   });
 });
