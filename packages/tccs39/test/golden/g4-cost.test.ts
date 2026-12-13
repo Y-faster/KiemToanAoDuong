@@ -29,7 +29,16 @@ const g4 = z
     subbaseLayerWhenPresent: z.object({ E: z.number(), material: z.enum(["granular", "cement-treated"]) }),
     rows: z.array(row).length(8),
     prices: z.object({
-      concreteByFr: z.array(z.looseObject({ fr: z.number(), grade: z.string(), unitPrice: z.number() })).length(3),
+      concreteQuote: z.looseObject({
+        referencePrice: z.number(),
+        gradeStep: z.number(),
+        vatRate: z.number(),
+        wasteFactor: z.number(),
+        labourPlant: z.number()
+      }),
+      concreteByFr: z
+        .array(z.looseObject({ fr: z.number(), grade: z.string(), unitPrice: z.number(), gradeStepsAboveReference: z.number().int() }))
+        .length(3),
       formwork: priceEntry,
       baseCementTreated: priceEntry,
       tackCoat: priceEntry,
@@ -132,6 +141,15 @@ describe("G4-scenario-medium-load (P2)", () => {
     it("chi phí /m² lệch sheet ≤ 1 đ", () => {
       expect(Math.abs(p.cost - p.golden.costPerM2), `lõi ${p.cost}, sheet ${p.golden.costPerM2}`).toBeLessThanOrEqual(1);
     });
+  });
+
+  it("đơn giá BTXM suy đúng từ báo giá theo quy tắc cấp mác", () => {
+    const q = prices.concreteQuote;
+    for (const c of prices.concreteByFr) {
+      const quoted = q.referencePrice + c.gradeStepsAboveReference * q.gradeStep;
+      const derived = Math.round((quoted / (1 + q.vatRate)) * q.wasteFactor + q.labourPlant);
+      expect(derived, `${c.grade}`).toBe(c.unitPrice);
+    }
   });
 
   it("mặc định của app vẫn tính BTXM trên h_c", () => {

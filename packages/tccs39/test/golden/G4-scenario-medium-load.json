@@ -313,30 +313,52 @@
     }
   ],
   "prices": {
+    "concreteQuote": {
+      "document": "Báo giá bê tông thương phẩm của nhà cung cấp (tên không ghi vào repo), lập 30/11/2026, hiệu lực từ 01/12/2026, khu vực TP. Hồ Chí Minh",
+      "issued": "2026-11-30",
+      "effectiveFrom": "2026-12-01",
+      "listedGrades": "M150–M300 (đá xám, R28, độ sụt 10 ± 2 cm)",
+      "referenceGrade": "M300",
+      "referencePrice": 1810000,
+      "gradeStep": 50000,
+      "gradeStepBasis": "báo giá: tăng giảm cấp mác cộng trừ 50.000 đ/m³",
+      "includesVat": true,
+      "vatRate": 0.08,
+      "includesDelivery": true,
+      "excluded": "bơm bê tông, phụ thu xe dưới 5 m³, phụ gia chống thấm, đông kết nhanh",
+      "wasteFactor": 1.05,
+      "labourPlant": 380000,
+      "labourPlantBasis": "nhân công + máy đổ bê tông, lấy từ bảng đơn giá nguồn của sheet, chưa ghi định mức",
+      "rule": "đơn giá = làm tròn đồng((giá M300 + số cấp × 50.000) ÷ 1,08 × 1,05 + 380.000); M400 = 2 cấp, M450 = 3 cấp, M500 = 4 cấp",
+      "note": "M400–M500 vượt dải mác có giá trong báo giá: số suy theo quy tắc cấp mác của chính báo giá, nhà cung cấp phải xác nhận cấp được và f_r đạt 4,5 / 5,0 / 5,5 MPa."
+    },
     "concreteByFr": [
       {
         "fr": 4.5,
         "grade": "M400",
         "unitPrice": 2236944,
         "unit": "m3",
-        "basis": "báo giá nhà cung cấp 30/11/2026, quy đổi (tên nhà cung cấp không ghi vào repo)",
-        "assumption": true
+        "basis": "quy đổi từ báo giá bê tông thương phẩm 30/11/2026 theo prices.concreteQuote.rule; vượt dải mác có giá, cần nhà cung cấp xác nhận",
+        "assumption": true,
+        "gradeStepsAboveReference": 2
       },
       {
         "fr": 5.0,
         "grade": "M450",
         "unitPrice": 2285556,
         "unit": "m3",
-        "basis": "giả định của bảng tính: M400 + 1 cấp mác, cần báo giá",
-        "assumption": true
+        "basis": "quy đổi từ báo giá bê tông thương phẩm 30/11/2026 theo prices.concreteQuote.rule; vượt dải mác có giá, cần nhà cung cấp xác nhận",
+        "assumption": true,
+        "gradeStepsAboveReference": 3
       },
       {
         "fr": 5.5,
         "grade": "M500",
         "unitPrice": 2334167,
         "unit": "m3",
-        "basis": "giả định của bảng tính: M400 + 2 cấp mác, cần báo giá",
-        "assumption": true
+        "basis": "quy đổi từ báo giá bê tông thương phẩm 30/11/2026 theo prices.concreteQuote.rule; vượt dải mác có giá, cần nhà cung cấp xác nhận",
+        "assumption": true,
+        "gradeStepsAboveReference": 4
       }
     ],
     "formwork": {
@@ -369,7 +391,7 @@
       "basis": "lu nền K98 + vải địa + xoa mặt + khe, thép khe, bảo dưỡng (15000 + 16650 + 10000 + 49289), bảng tính coi là không đổi giữa các phương án",
       "assumption": true
     },
-    "note": "Mọi đơn giá ở đây coi là giả định (assumption = true): sheet không ghi đủ kỳ công bố và ngày hiệu lực; golden chỉ kiểm phép tính."
+    "note": "Đơn giá BTXM suy từ báo giá có ngày hiệu lực (prices.concreteQuote) nhưng vẫn gắn assumption vì M400–M500 nằm ngoài dải mác có giá; các đơn giá khác chưa có kỳ công bố và ngày hiệu lực. Golden chỉ kiểm phép tính."
   },
   "costFormula": "Y = giá BTXM(f_r) × h_tk + giá ván khuôn × h_tk + giá móng CPĐD gia cố XM × h_b + giá màng/tưới dính bám × 1 + giá CPĐD móng dưới × h_sb + hạng mục cố định × 1; h_tk = h_c + 0,006 m",
   "expected": {
