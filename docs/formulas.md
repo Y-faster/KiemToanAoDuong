@@ -152,15 +152,17 @@ h dùng chọn dòng Bảng 5, 6 là h_tk làm tròn đến mm (D128) – bướ
 | Công tác (`work`) | Khối lượng /1 m² | Ghi chú |
 | --- | --- | --- |
 | `slab-concrete` | h_c (mặc định, anh Yan chốt 11/12/2026); tùy chọn h_tk = h_c + 6 mm | m³ |
-| `formwork` | h × chiều dài mép khuôn (m/m²); mặc định (⌈W/B⌉ + 1)/W, thiếu W thì 2/B; người dùng nhập `formEdgeLengthPerM2` (0: ván khuôn trượt, 1: như sheet G4) | m²; nhận định kỹ thuật – đổ theo dải rộng B, mỗi mép dọc dựng khuôn một lần, chưa tính khuôn ngang tại mạch ngừng (U-15) |
+| `formwork` | h × chiều dài mép khuôn (m/m²); mặc định (⌈W/B⌉ + 1)/W + 1/L_đổ, thiếu W thì 2/B + 1/L_đổ; người dùng nhập `formEdgeLengthPerM2` là tổng (0: ván khuôn trượt, 1: như sheet G4) | m²; nhận định kỹ thuật – đổ theo dải rộng B, mỗi mép dọc dựng khuôn một lần, mép ngang tại khe ngừng thi công 1 khe / dải / ngày (Điều 6.2.2). L_đổ: tùy chọn `pourLengthPerDay`, mặc định 100 m (giả định U-15, chờ kỹ sư chốt) |
 | `surface-finish` | 1 | m², xoa mặt, tạo nhám |
 | `curing` | 1 | m², bảo dưỡng |
-| `asphalt-interlayer` | 1 | m², khi có lớp BTN cách ly |
-| `tack-coat` | 1 | m², màng / tưới dính bám khi móng gia cố xi măng không có lớp BTN cách ly (U-15) |
+| `asphalt-interlayer` | 1 | m², khi có lớp BTN cách ly (bắt buộc trên móng BT nghèo / BT đầm lăn – Điều 5.2.4, kiểm ở `checkConstructive`) |
+| `tack-coat` | 1 | m², láng nhựa ≥ 10 mm hoặc màng chống thấm ≥ 0,20 L/m² khi móng gia cố xi măng không có lớp BTN cách ly (Điều 5.2.4, U-15) |
+| `separation-layer` | 1 | m², giấy dầu / vải địa kỹ thuật trên móng CPĐD (Điều 5.2.4). Móng BTN: Điều 5.2.4 không nêu, không sinh dòng |
 | `base:<loại>` | h_b | m³ |
 | `subbase:<i>` | h_i | m³ |
 | `transverse-joint-cut` | 1/L | m |
-| `longitudinal-joint-cut` | 1/B | m |
+| `longitudinal-joint-cut` | (⌈W/B⌉ − 1)/W; W ≤ B: 0; thiếu W: 1/B | m; chỉ khe trong phần xe chạy, chưa tính khe giữa phần xe chạy và lề gia cố (Điều 6.1.3) |
+| `dowel-bars` | n · m_thanh / (B · L) khi khe co có thanh truyền lực (bắt buộc Điều 6.2.3 hoặc chọn `joints.dowels`); ngược lại n · m_thanh / (B · L_đổ) – chỉ khe ngừng thi công (Điều 6.2.2) | kg; n = ⌈(B − 2·e_max)/s_max⌉ + 1 (s_max Bảng 6, e_max 250 mm Điều 6.2.6); m_thanh = π·d²/4·ℓ·ρ, d cận dưới và ℓ tối thiểu của dòng Bảng 6 theo h_tk, ρ = 7850 kg/m³ (TCVN 1651-1:2018). Nhận định U-15; chưa tính khe dãn và các vị trí đặc biệt của Điều 6.2.3 |
 | `user:<mã>` | người dùng nhập (`userLines`) | hạng mục nền như lu lèn nền, vải địa kỹ thuật; nối sau dòng của lõi |
 
-Chuỗi `formula` của khối lượng ghi số thô (để truy vết); định dạng số khi in thuộc UI/tầng xuất. Phạm vi theo quyết định U-15 (anh Yan 13/12/2026, phương án C). Chưa tính: thép thanh truyền lực, thanh liên kết (Bảng 6, đợt sau), phần mở rộng móng (P4/P5). Chi phí = Σ khối lượng × đơn giá tổng hợp theo công tác (`computeCost`); chỉ nhận `priceType = composite-work`; đơn giá giả định, quá kỳ hoặc chưa hiệu lực → cảnh báo và cờ `provisional`. Sổ đơn giá: mỗi dòng có nguồn (mặc định Sở Xây dựng TP.HCM), kỳ, ngày hiệu lực, mã hiệu định mức; không nguồn thì bắt buộc `assumption: true`.
+Chuỗi `formula` của khối lượng ghi số thô (để truy vết); định dạng số khi in thuộc UI/tầng xuất. Phạm vi theo quyết định U-15 (anh Yan 13/12/2026, phương án C). Chưa tính: thanh liên kết (Bảng 5), thanh truyền lực ở khe dãn và vị trí đặc biệt, khe với lề gia cố, phần mở rộng móng (P4/P5) – nhập qua `userLines`. Chi phí = Σ khối lượng × đơn giá tổng hợp theo công tác (`computeCost`); chỉ nhận `priceType = composite-work`; đơn giá giả định, quá kỳ hoặc chưa hiệu lực → cảnh báo và cờ `provisional`. Sổ đơn giá: mỗi dòng có nguồn (mặc định Sở Xây dựng TP.HCM), kỳ, ngày hiệu lực, mã hiệu định mức; không nguồn thì bắt buộc `assumption: true`.
