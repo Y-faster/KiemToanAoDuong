@@ -84,7 +84,9 @@ const book = parsePriceBook({
     { id: "ctb", name: "Móng CPĐD gia cố xi măng", unit: "m3", unitPrice: prices.baseCementTreated.unitPrice, priceType: "composite-work", assumption: true },
     { id: "tack", name: "Màng / tưới dính bám", unit: "m2", unitPrice: prices.tackCoat.unitPrice, priceType: "composite-work", assumption: true },
     { id: "cpdd", name: "Móng dưới CPĐD", unit: "m3", unitPrice: prices.subbaseGranular.unitPrice, priceType: "composite-work", assumption: true },
-    { id: "fixed", name: "Hạng mục cố định", unit: "m2", unitPrice: prices.fixedItems.unitPrice, priceType: "composite-work", assumption: true }
+    { id: "fixed", name: "Hạng mục cố định", unit: "m2", unitPrice: prices.fixedItems.unitPrice, priceType: "composite-work", assumption: true },
+    // Sheet gộp xoa mặt và bảo dưỡng trong hạng mục cố định 90.939 đ/m² (nhập như dòng người dùng) – không tính lại ở dòng riêng.
+    { id: "in-fixed", name: "Đã gộp trong hạng mục cố định của sheet", unit: "m2", unitPrice: 0, priceType: "composite-work", assumption: true }
   ]
 });
 
@@ -94,17 +96,31 @@ function quantity(lines: readonly QuantityLine[], work: string): number {
   return line.quantity;
 }
 
-/** Chi phí /m² theo cách tính của sheet: khối lượng của lõi (h_tk) + ba công tác chỉ có trong sheet. */
-function sheetStyleCost(input: PavementInput): number {
-  const appLines = rigidQuantities(input, "design-thickness").filter((l) => !NOT_PRICED_IN_SHEET.includes(l.work));
-  const hDesign = quantity(appLines, "slab-concrete");
-  const sheetOnly: QuantityLine[] = [
-    { work: "formwork", description: "Ván khuôn (sheet: khối lượng = h_tk)", unit: "m2", quantity: hDesign, formula: `h_tk = ${hDesign}` },
-    { work: "tack-coat", description: "Màng / tưới dính bám", unit: "m2", quantity: 1, formula: "1 m²" },
-    { work: "fixed-items", description: "Hạng mục cố định của sheet", unit: "m2", quantity: 1, formula: "1 m²" }
-  ];
-  const map = { "slab-concrete": concreteId(input.slab.fr), "base:cement-treated": "ctb", "subbase:1": "cpdd", formwork: "formwork", "tack-coat": "tack", "fixed-items": "fixed" };
-  return computeCost([...appLines, ...sheetOnly], book, map, ON_DATE).total;
+/** Hạng mục cố định của sheet (lu nền, vải địa, xoa mặt, khe, thép khe, bảo dưỡng) nhập như dòng người dùng (U-15, phương án C). */
+const SHEET_FIXED_ITEMS: QuantityLine = { work: "user:sheet-fixed-items", description: "Hạng mục cố định của sheet", unit: "m2", quantity: 1, formula: "1 m²" };
+
+/**
+ * Chi phí /m² theo cách tính của sheet: khối lượng của lõi trên h_tk, chiều dài mép ván khuôn 1 m/m² (sheet lấy khối lượng
+ * ván khuôn = h_tk), hạng mục cố định nhập như dòng người dùng; bỏ cắt khe (sheet gộp trong hạng mục cố định).
+ */
+function sheetStyleLines(input: PavementInput, formEdgeLengthPerM2: number | undefined = 1): QuantityLine[] {
+  return rigidQuantities(input, { basis: "design-thickness", formEdgeLengthPerM2, userLines: [SHEET_FIXED_ITEMS] }).filter(
+    (l) => !NOT_PRICED_IN_SHEET.includes(l.work)
+  );
+}
+
+function sheetStyleCost(input: PavementInput, formEdgeLengthPerM2: number | undefined = 1): number {
+  const map = {
+    "slab-concrete": concreteId(input.slab.fr),
+    formwork: "formwork",
+    "surface-finish": "in-fixed",
+    curing: "in-fixed",
+    "tack-coat": "tack",
+    "base:cement-treated": "ctb",
+    "subbase:1": "cpdd",
+    "user:sheet-fixed-items": "fixed"
+  };
+  return computeCost(sheetStyleLines(input, formEdgeLengthPerM2), book, map, ON_DATE).total;
 }
 
 const plans = g4.rows.map((r) => {
@@ -131,8 +147,10 @@ describe("G4-scenario-medium-load (P2)", () => {
     });
 
     it("khối lượng theo h_tk khớp sheet", () => {
-      const lines = rigidQuantities(p.input, "design-thickness");
+      const lines = sheetStyleLines(p.input);
       expect(compareClose(quantity(lines, "slab-concrete"), p.golden.hc + 0.006, { rel: 1e-12 }).ok).toBe(true);
+      expect(compareClose(quantity(lines, "formwork"), p.golden.hc + 0.006, { rel: 1e-12 }).ok).toBe(true);
+      expect(quantity(lines, "tack-coat")).toBe(1);
       expect(compareClose(quantity(lines, "base:cement-treated"), p.golden.hb, { rel: 1e-12 }).ok).toBe(true);
       if (p.golden.hsb > 0) expect(compareClose(quantity(lines, "subbase:1"), p.golden.hsb, { rel: 1e-12 }).ok).toBe(true);
       else expect(lines.some((l) => l.work.startsWith("subbase:"))).toBe(false);
@@ -159,10 +177,11 @@ describe("G4-scenario-medium-load (P2)", () => {
   });
 
   /** Tiêu chí P4 ("tìm lại được phương án rẻ nhất của golden G4"): đánh giá từ lõi, không đọc cột chi phí của sheet. */
-  const cheapest = (maxRatio: number): string | undefined =>
+  type Plan = (typeof plans)[number];
+  const cheapest = (maxRatio: number, costOf: (p: Plan) => number = (p) => p.cost): string | undefined =>
     plans
       .filter((p) => p.values.strengthOk === "pass" && Math.max(p.values.dk1Ratio, p.values.dk2Ratio) <= maxRatio)
-      .reduce<(typeof plans)[number] | undefined>((best, p) => (best === undefined || p.cost < best.cost ? p : best), undefined)?.golden.id;
+      .reduce<Plan | undefined>((best, p) => (best === undefined || costOf(p) < costOf(best) ? p : best), undefined)?.golden.id;
 
   it("phương án rẻ nhất", () => {
     expect(cheapest(1)).toBe(g4.expected.cheapestPlan.value);
@@ -174,5 +193,18 @@ describe("G4-scenario-medium-load (P2)", () => {
 
   it("phương án rẻ nhất khi giới hạn tỷ lệ sử dụng ≤ 0,90", () => {
     expect(cheapest(0.9)).toBe(g4.expected.cheapestPlanWithinRatio090.value);
+  });
+
+  // U-15 (phương án C): ván khuôn theo chiều dài mép khuôn hình học (mặc định của lõi) hoặc bằng 0 (ván khuôn trượt)
+  // không làm đổi phương án rẻ nhất ở cả ba giới hạn tỷ lệ – kiểm độ nhạy, không phải số của sheet.
+  it.each([
+    ["mặc định của lõi", undefined],
+    ["ván khuôn trượt (0)", 0]
+  ] as const)("phương án rẻ nhất không đổi khi ván khuôn theo %s", (_label, edge) => {
+    const costs = new Map(plans.map((p) => [p.golden.id, sheetStyleCost(p.input, edge)]));
+    const costOf = (p: Plan): number => costs.get(p.golden.id) ?? Number.POSITIVE_INFINITY;
+    expect(cheapest(1, costOf)).toBe(g4.expected.cheapestPlan.value);
+    expect(cheapest(0.9, costOf)).toBe(g4.expected.cheapestPlanWithinRatio090.value);
+    expect(cheapest(0.87, costOf)).toBe(g4.expected.cheapestPlanWithinRatio087.value);
   });
 });

@@ -152,10 +152,15 @@ h dùng chọn dòng Bảng 5, 6 là h_tk làm tròn đến mm (D128) – bướ
 | Công tác (`work`) | Khối lượng /1 m² | Ghi chú |
 | --- | --- | --- |
 | `slab-concrete` | h_c (mặc định, anh Yan chốt 11/12/2026); tùy chọn h_tk = h_c + 6 mm | m³ |
+| `formwork` | h × chiều dài mép khuôn (m/m²); mặc định (⌈W/B⌉ + 1)/W, thiếu W thì 2/B; người dùng nhập `formEdgeLengthPerM2` (0: ván khuôn trượt, 1: như sheet G4) | m²; nhận định kỹ thuật – đổ theo dải rộng B, mỗi mép dọc dựng khuôn một lần, chưa tính khuôn ngang tại mạch ngừng (U-15) |
+| `surface-finish` | 1 | m², xoa mặt, tạo nhám |
+| `curing` | 1 | m², bảo dưỡng |
 | `asphalt-interlayer` | 1 | m², khi có lớp BTN cách ly |
+| `tack-coat` | 1 | m², màng / tưới dính bám khi móng gia cố xi măng không có lớp BTN cách ly (U-15) |
 | `base:<loại>` | h_b | m³ |
 | `subbase:<i>` | h_i | m³ |
 | `transverse-joint-cut` | 1/L | m |
 | `longitudinal-joint-cut` | 1/B | m |
+| `user:<mã>` | người dùng nhập (`userLines`) | hạng mục nền như lu lèn nền, vải địa kỹ thuật; nối sau dòng của lõi |
 
-Chuỗi `formula` của khối lượng ghi số thô (để truy vết); định dạng số khi in thuộc UI/tầng xuất. Chưa tính: thép thanh truyền lực, thanh liên kết, phần mở rộng móng (P4/P5). Chi phí = Σ khối lượng × đơn giá tổng hợp theo công tác (`computeCost`); chỉ nhận `priceType = composite-work`; đơn giá giả định, quá kỳ hoặc chưa hiệu lực → cảnh báo và cờ `provisional`. Sổ đơn giá: mỗi dòng có nguồn (mặc định Sở Xây dựng TP.HCM), kỳ, ngày hiệu lực, mã hiệu định mức; không nguồn thì bắt buộc `assumption: true`.
+Chuỗi `formula` của khối lượng ghi số thô (để truy vết); định dạng số khi in thuộc UI/tầng xuất. Phạm vi theo quyết định U-15 (anh Yan 13/12/2026, phương án C). Chưa tính: thép thanh truyền lực, thanh liên kết (Bảng 6, đợt sau), phần mở rộng móng (P4/P5). Chi phí = Σ khối lượng × đơn giá tổng hợp theo công tác (`computeCost`); chỉ nhận `priceType = composite-work`; đơn giá giả định, quá kỳ hoặc chưa hiệu lực → cảnh báo và cờ `provisional`. Sổ đơn giá: mỗi dòng có nguồn (mặc định Sở Xây dựng TP.HCM), kỳ, ngày hiệu lực, mã hiệu định mức; không nguồn thì bắt buộc `assumption: true`.
