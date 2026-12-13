@@ -1,8 +1,8 @@
 import { z } from "zod";
 import { CalcError, quantityLineSchema, type QuantityLine } from "@kiemtoan/pave-common";
-import { loadTccs39Data, type Tccs39Data } from "./data.js";
+import { coefficient, loadTccs39Data, type Tccs39Data } from "./data.js";
 import { pavementInputSchema, type PavementInput } from "./input.js";
-import { designThickness } from "./joints.js";
+import { designJoints, designThickness } from "./joints.js";
 
 /*
  * Khối lượng cho 1 m² mặt đường BTXM theo kết cấu (đầu vào của computeCost trong pave-common và của bảng xuất G8).
@@ -10,8 +10,11 @@ import { designThickness } from "./joints.js";
  * Phạm vi theo quyết định U-15 (anh Yan, 13/12/2026, phương án C – tách theo bản chất): lõi sinh BTXM, ván khuôn,
  * màng / tưới dính bám (móng gia cố xi măng không có lớp BTN cách ly), lớp BTN cách ly, xoa mặt, bảo dưỡng, các lớp móng
  * và cắt khe. Hạng mục nền (lu lèn nền, vải địa kỹ thuật…) do người dùng nhập qua `userLines`.
- * Chưa tính: thép thanh truyền lực, thanh liên kết (cần sơ đồ bố trí khe, Bảng 6), phần mở rộng móng Điều 5.2.8
- * (phụ thuộc bề rộng phần xe chạy) – để P4/P5.
+ * Bổ sung U-15 (13/12/2026): ván khuôn ngang và thanh truyền lực tại khe ngừng thi công (Điều 6.2.2), thanh truyền lực ở
+ * khe co (Điều 6.2.3, Bảng 6), lớp ngăn cách trên móng CPĐD (Điều 5.2.4), khe dọc theo số khe trong phần xe chạy.
+ * Chưa tính: thanh liên kết (Bảng 5), thanh truyền lực ở khe dãn và các vị trí đặc biệt của Điều 6.2.3 (trạm thu phí,
+ * 3 khe hai bên khe dãn…), khe giữa phần xe chạy và lề gia cố (Điều 6.1.3), phần mở rộng móng Điều 5.2.8 – nhập qua
+ * `userLines` hoặc để P4/P5.
  */
 
 /**
@@ -28,19 +31,49 @@ export const rigidQuantityOptionsSchema = z.strictObject({
   /**
    * Chiều dài mép ván khuôn trên 1 m² mặt đường (m/m²). Bỏ trống: suy từ bề rộng phần xe chạy W và chiều rộng tấm B
    * (đổ theo dải rộng B, mỗi khe dọc dựng khuôn một lần: (⌈W/B⌉ + 1)/W; chưa có W thì coi một dải rộng B: 2/B).
+   * Bỏ trống thì cộng thêm mép ngang ở khe ngừng thi công 1/L_đổ (xem `pourLengthPerDay`); giá trị nhập là tổng, không cộng.
    * 0 khi dùng máy rải ván khuôn trượt; 1 tái hiện cách tính của sheet G4 (khối lượng ván khuôn = h).
    */
   formEdgeLengthPerM2: z.number().nonnegative().optional(),
+  /**
+   * Chiều dài một dải rải trong một ngày (m), dùng đếm khe ngừng thi công ngang (Điều 6.2.2): 1 khe / dải / ngày.
+   * Bỏ trống: lấy `pourLengthPerDay` trong coefficients.json (100 m – giả định U-15, chờ kỹ sư chốt).
+   */
+  pourLengthPerDay: z.number().positive().optional(),
   /** Hạng mục do người dùng nhập (ví dụ lu lèn nền, vải địa kỹ thuật) – lõi không suy được từ kết cấu. */
   userLines: z.array(userLineSchema).optional()
 });
 export type RigidQuantityOptions = z.infer<typeof rigidQuantityOptionsSchema>;
 
-function formEdgeLength(carriagewayWidth: number | undefined, B: number): { value: number; formula: string } {
-  if (carriagewayWidth === undefined) return { value: 2 / B, formula: `chưa có bề rộng phần xe chạy: một dải rộng B, 2/B = 2/${B}` };
-  // Trừ 1e-9 để W chia hết cho B (vd 7/3,5) không bị làm tròn lên thêm một dải do sai số dấu phẩy động.
-  const strips = Math.ceil(carriagewayWidth / B - 1e-9);
-  return { value: (strips + 1) / carriagewayWidth, formula: `(⌈W/B⌉ + 1)/W = (${strips} + 1)/${carriagewayWidth}` };
+/** Số dải rộng B phủ phần xe chạy W. Trừ 1e-9 để W chia hết cho B (vd 7/3,5) không bị làm tròn lên thêm một dải. */
+function stripCount(carriagewayWidth: number, B: number): number {
+  return Math.ceil(carriagewayWidth / B - 1e-9);
+}
+
+function formEdgeLength(carriagewayWidth: number | undefined, B: number, pourLength: number): { value: number; formula: string } {
+  const transverse = `mép ngang khe ngừng 1/L_đổ = 1/${pourLength}`;
+  if (carriagewayWidth === undefined) {
+    return { value: 2 / B + 1 / pourLength, formula: `chưa có bề rộng phần xe chạy: một dải rộng B, 2/B = 2/${B}; ${transverse}` };
+  }
+  const strips = stripCount(carriagewayWidth, B);
+  return { value: (strips + 1) / carriagewayWidth + 1 / pourLength, formula: `mép dọc (⌈W/B⌉ + 1)/W = (${strips} + 1)/${carriagewayWidth}; ${transverse}` };
+}
+
+/** Khe dọc trong phần xe chạy trên 1 m²: (⌈W/B⌉ − 1)/W; chưa có W thì coi mặt đường rộng vô hạn, 1/B. */
+function longitudinalJointLength(carriagewayWidth: number | undefined, B: number): { value: number; formula: string } {
+  if (carriagewayWidth === undefined) return { value: 1 / B, formula: `chưa có bề rộng phần xe chạy: 1/B = 1/${B}` };
+  const strips = stripCount(carriagewayWidth, B);
+  return { value: (strips - 1) / carriagewayWidth, formula: `(⌈W/B⌉ − 1)/W = (${strips} − 1)/${carriagewayWidth}` };
+}
+
+/**
+ * Số thanh truyền lực trên một khe ngang dài B: ít thanh nhất thỏa khoảng cách ≤ s_max (Bảng 6) và mép ≤ e_max
+ * (Điều 6.2.6): ⌈(B − 2·e_max)/s_max⌉ + 1 (nhận định U-15).
+ */
+function dowelsPerJoint(B: number, maxSpacingMm: number, edgeMaxMm: number): { value: number; formula: string } {
+  const Bmm = B * 1000;
+  const gaps = Math.max(0, Math.ceil((Bmm - 2 * edgeMaxMm) / maxSpacingMm - 1e-9));
+  return { value: gaps + 1, formula: `⌈(B − 2·e_max)/s_max⌉ + 1 = ⌈(${Bmm} − 2·${edgeMaxMm})/${maxSpacingMm}⌉ + 1 = ${gaps + 1}` };
 }
 
 const BASE_NAME: Record<PavementInput["base"]["type"], string> = {
@@ -65,11 +98,14 @@ export function rigidQuantities(
   const parsedOptions = rigidQuantityOptionsSchema.safeParse(typeof options === "string" ? { basis: options } : options);
   if (!parsedOptions.success) throw new CalcError("INVALID_INPUT", "Tùy chọn khối lượng không đúng schema", { issues: parsedOptions.error.issues });
   const { basis = "calc-thickness", formEdgeLengthPerM2, userLines = [] } = parsedOptions.data;
+  const pourLength = parsedOptions.data.pourLengthPerDay ?? coefficient(data, "pourLengthPerDay").value;
   const { slab, base, subbaseLayers, L, B, carriagewayWidth } = parsed.data;
   const h = basis === "design-thickness" ? designThickness(slab.hc, data) : slab.hc;
   const hName = basis === "design-thickness" ? "h_tk" : "h_c";
   const edge =
-    formEdgeLengthPerM2 === undefined ? formEdgeLength(carriagewayWidth, B) : { value: formEdgeLengthPerM2, formula: `người dùng nhập ${formEdgeLengthPerM2} m/m²` };
+    formEdgeLengthPerM2 === undefined
+      ? formEdgeLength(carriagewayWidth, B, pourLength)
+      : { value: formEdgeLengthPerM2, formula: `người dùng nhập ${formEdgeLengthPerM2} m/m²` };
   const lines: QuantityLine[] = [
     {
       work: "slab-concrete",
@@ -91,7 +127,15 @@ export function rigidQuantities(
   if (base.type !== "granular" && base.asphaltInterlayer) {
     lines.push({ work: "asphalt-interlayer", description: "Lớp BTN cách ly trên móng (Điều 5.2.4, 8.4.5)", unit: "m2", quantity: 1, formula: "1 m²" });
   } else if (base.type === "cement-treated") {
-    lines.push({ work: "tack-coat", description: "Màng / tưới dính bám trên móng gia cố xi măng", unit: "m2", quantity: 1, formula: "1 m²" });
+    lines.push({
+      work: "tack-coat",
+      description: "Láng nhựa ≥ 10 mm / màng chống thấm ≥ 0,20 L/m² trên móng gia cố xi măng (Điều 5.2.4)",
+      unit: "m2",
+      quantity: 1,
+      formula: "1 m²"
+    });
+  } else if (base.type === "granular") {
+    lines.push({ work: "separation-layer", description: "Lớp ngăn cách giấy dầu / vải địa kỹ thuật trên móng CPĐD (Điều 5.2.4)", unit: "m2", quantity: 1, formula: "1 m²" });
   }
   lines.push({ work: `base:${base.type}`, description: BASE_NAME[base.type], unit: "m3", quantity: base.hb, formula: `1 m² × h_b = 1 × ${base.hb}` });
   subbaseLayers.forEach((layer, i) => {
@@ -103,9 +147,11 @@ export function rigidQuantities(
       formula: `1 m² × h = 1 × ${layer.h}`
     });
   });
+  const longitudinal = longitudinalJointLength(carriagewayWidth, B);
   lines.push(
     { work: "transverse-joint-cut", description: "Cắt khe co ngang", unit: "m", quantity: 1 / L, formula: `1/L = 1/${L}` },
-    { work: "longitudinal-joint-cut", description: "Cắt khe dọc", unit: "m", quantity: 1 / B, formula: `1/B = 1/${B}` }
+    { work: "longitudinal-joint-cut", description: "Cắt khe dọc", unit: "m", quantity: longitudinal.value, formula: longitudinal.formula },
+    dowelLine(parsed.data, pourLength, data)
   );
   const codes = new Set<string>();
   for (const line of userLines) {
@@ -113,4 +159,31 @@ export function rigidQuantities(
     codes.add(line.work);
   }
   return [...lines, ...userLines];
+}
+
+/**
+ * Thanh truyền lực trên 1 m² (kg). Khe co có thanh (bắt buộc Điều 6.2.3 hoặc kỹ sư chọn `joints.dowels`): mỗi tấm B × L một khe.
+ * Khe co không có thanh: chỉ khe ngừng thi công, đặt tại khe co và phải có thanh (Điều 6.2.2), 1 khe / dải rộng B / ngày.
+ * Kích thước theo dòng Bảng 6 của `designJoints` (theo h_tk): đường kính cận dưới, chiều dài tối thiểu (nhận định U-15).
+ */
+function dowelLine(input: PavementInput, pourLength: number, data: Tccs39Data): QuantityLine {
+  const { values } = designJoints(input, data);
+  const { dowel, contractionCutDepth } = values;
+  const { B, L } = input;
+  const perJoint = dowelsPerJoint(B, dowel.maxSpacingMm, dowel.edgeDistanceMm.max);
+  const d = dowel.diameterMm.min / 1000;
+  const length = dowel.minLengthMm / 1000;
+  const rho = coefficient(data, "steelDensity").value;
+  const barMass = (Math.PI / 4) * d * d * length * rho;
+  const spacing = contractionCutDepth.withDowel ? L : pourLength;
+  const where = contractionCutDepth.withDowel
+    ? `khe co có thanh truyền lực, 1 khe / tấm: n/(B·L) = n/(${B}·${L})`
+    : `chỉ khe ngừng thi công (Điều 6.2.2), 1 khe / dải / ngày: n/(B·L_đổ) = n/(${B}·${pourLength})`;
+  return {
+    work: "dowel-bars",
+    description: `Thép thanh truyền lực Ø${dowel.diameterMm.min}, dài ${dowel.minLengthMm} mm (Bảng 6, dòng h = ${dowel.tableRowHMm} mm)`,
+    unit: "kg",
+    quantity: (perJoint.value * barMass) / (B * spacing),
+    formula: `n = ${perJoint.formula}; m_thanh = π·d²/4·ℓ·ρ = π·${d}²/4·${length}·${rho}; ${where}`
+  };
 }

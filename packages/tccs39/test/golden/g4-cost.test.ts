@@ -56,7 +56,8 @@ const g4 = z
 
 /** Khóa đại lượng của dòng golden khớp tên trong RigidValues của lõi. */
 const VALUE_KEYS = ["Ec", "Et", "Dc", "Db", "r", "kn", "rBeta", "zeta", "sigmaPs", "sigmaPr", "sigmaPmax", "CL", "BL", "sigmaTmax", "kt", "sigmaTr", "dk1Ratio", "dk2Ratio"];
-const NOT_PRICED_IN_SHEET = ["transverse-joint-cut", "longitudinal-joint-cut"];
+/** Sheet gộp cắt khe và thép khe (thanh truyền lực) trong hạng mục cố định 90.939 đ/m². */
+const NOT_PRICED_IN_SHEET = ["transverse-joint-cut", "longitudinal-joint-cut", "dowel-bars"];
 const ON_DATE = "2026-12-12";
 
 const baseInput = pavementInputSchema.parse(g4.input);
@@ -101,7 +102,8 @@ const SHEET_FIXED_ITEMS: QuantityLine = { work: "user:sheet-fixed-items", descri
 
 /**
  * Chi phí /m² theo cách tính của sheet: khối lượng của lõi trên h_tk, chiều dài mép ván khuôn 1 m/m² (sheet lấy khối lượng
- * ván khuôn = h_tk), hạng mục cố định nhập như dòng người dùng; bỏ cắt khe (sheet gộp trong hạng mục cố định).
+ * ván khuôn = h_tk), hạng mục cố định nhập như dòng người dùng; bỏ cắt khe và thép thanh truyền lực (sheet gộp trong hạng
+ * mục cố định).
  */
 function sheetStyleLines(input: PavementInput, formEdgeLengthPerM2: number | undefined = 1): QuantityLine[] {
   return rigidQuantities(input, { basis: "design-thickness", formEdgeLengthPerM2, userLines: [SHEET_FIXED_ITEMS] }).filter(

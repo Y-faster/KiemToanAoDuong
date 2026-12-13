@@ -130,14 +130,15 @@ describe("joints – Mục VIII bảng tính", () => {
 });
 
 describe("quantities – khối lượng /m²", () => {
-  it("BTXM theo h_c (mặc định, kỹ sư chốt) hoặc h_tk; khe co 1/L, khe dọc 1/B", () => {
+  it("BTXM theo h_c (mặc định, kỹ sư chốt) hoặc h_tk; khe co 1/L, khe dọc theo số khe trong W", () => {
     const q = rigidQuantities(g3);
     const byWork = Object.fromEntries(q.map((l) => [l.work, l.quantity]));
     expect(byWork["slab-concrete"]).toBe(0.24);
     expect(byWork["base:cement-treated"]).toBe(0.18);
     expect(byWork["subbase:1"]).toBe(0.15);
     expect(byWork["transverse-joint-cut"]).toBeCloseTo(1 / 4.5, 12);
-    expect(byWork["longitudinal-joint-cut"]).toBeCloseTo(1 / 3.5, 12);
+    // W = 12, B = 3,5 → 4 dải, 3 khe dọc trong phần xe chạy.
+    expect(byWork["longitudinal-joint-cut"]).toBeCloseTo(3 / 12, 12);
     expect(byWork["asphalt-interlayer"]).toBeUndefined();
     expect(rigidQuantities(g3, "design-thickness").find((l) => l.work === "slab-concrete")?.quantity).toBeCloseTo(0.246, 12);
   });
@@ -156,13 +157,17 @@ describe("quantities – khối lượng /m²", () => {
   it("ván khuôn = h × chiều dài mép khuôn: mặc định (⌈W/B⌉ + 1)/W, thiếu W thì 2/B, người dùng nhập ghi đè", () => {
     const formwork = (lines: readonly { work: string; quantity: number }[]): number | undefined => lines.find((l) => l.work === "formwork")?.quantity;
     // W = 12, B = 3,5 → 4 dải, 5 mép khuôn trên 12 m.
-    expect(formwork(rigidQuantities(g3))).toBeCloseTo((0.24 * 5) / 12, 12);
-    expect(formwork(rigidQuantities(g3, { basis: "design-thickness" }))).toBeCloseTo((0.246 * 5) / 12, 12);
+    // Mép dọc (⌈W/B⌉ + 1)/W cộng mép ngang khe ngừng 1/L_đổ (mặc định L_đổ = 100 m, giả định U-15).
+    expect(formwork(rigidQuantities(g3))).toBeCloseTo(0.24 * (5 / 12 + 1 / 100), 12);
+    expect(formwork(rigidQuantities(g3, { basis: "design-thickness" }))).toBeCloseTo(0.246 * (5 / 12 + 1 / 100), 12);
     // W chia hết cho B: không thêm dải do sai số dấu phẩy động.
-    expect(formwork(rigidQuantities({ ...g3, carriagewayWidth: 7 }))).toBeCloseTo((0.24 * 3) / 7, 12);
+    expect(formwork(rigidQuantities({ ...g3, carriagewayWidth: 7 }))).toBeCloseTo(0.24 * (3 / 7 + 1 / 100), 12);
     // 8,4/2,8 = 3,0000000000000004 trong dấu phẩy động: vẫn là 3 dải.
-    expect(formwork(rigidQuantities({ ...g3, carriagewayWidth: 8.4, B: 2.8 }))).toBeCloseTo((0.24 * 4) / 8.4, 12);
-    expect(formwork(rigidQuantities(without(g3, "carriagewayWidth")))).toBeCloseTo((0.24 * 2) / 3.5, 12);
+    expect(formwork(rigidQuantities({ ...g3, carriagewayWidth: 8.4, B: 2.8 }))).toBeCloseTo(0.24 * (4 / 8.4 + 1 / 100), 12);
+    expect(formwork(rigidQuantities(without(g3, "carriagewayWidth")))).toBeCloseTo(0.24 * (2 / 3.5 + 1 / 100), 12);
+    expect(formwork(rigidQuantities(g3, { pourLengthPerDay: 50 }))).toBeCloseTo(0.24 * (5 / 12 + 1 / 50), 12);
+    expect(codeOf(() => rigidQuantities(g3, { pourLengthPerDay: 0 }))).toBe("INVALID_INPUT");
+    // Người dùng nhập là tổng chiều dài mép khuôn (cả mép ngang): không cộng thêm.
     expect(formwork(rigidQuantities(g3, { formEdgeLengthPerM2: 1 }))).toBe(0.24);
     expect(formwork(rigidQuantities(g3, { formEdgeLengthPerM2: 0 }))).toBe(0);
     expect(codeOf(() => rigidQuantities(g3, { formEdgeLengthPerM2: -1 }))).toBe("INVALID_INPUT");
@@ -180,11 +185,55 @@ describe("quantities – khối lượng /m²", () => {
     expect(works).not.toContain("tack-coat");
     const granular: PavementInput = { ...g3, base: { type: "granular", hb: 0.2, Eb: 300 }, subbaseLayers: [] };
     expect(rigidQuantities(granular).map((l) => l.work)).not.toContain("tack-coat");
-    // Phạm vi quyết định U-15 chỉ nêu móng gia cố xi măng; móng BTN và BT nghèo chưa sinh dòng này.
+    // Điều 5.2.4 không nêu lớp ngăn cách trên móng BTN; móng BT nghèo phải có lớp BTN cách ly (kiểm ở checkConstructive).
     const asphalt: PavementInput = { ...g3, base: { type: "asphalt", hb: 0.1, Eb: 1800, muB: 0.35, asphaltInterlayer: false } };
     expect(rigidQuantities(asphalt).map((l) => l.work)).not.toContain("tack-coat");
     const lean: PavementInput = { ...g3, base: { type: "lean-concrete", hb: 0.18, Eb: 21000, muB: 0.2, fbr: 2.5, asphaltInterlayer: false } };
     expect(rigidQuantities(lean).map((l) => l.work)).not.toContain("tack-coat");
+  });
+
+  // U-15, bốn mục còn lại (13/12/2026).
+  it("khe dọc: số khe trong phần xe chạy (⌈W/B⌉ − 1)/W; W ≤ B không có khe dọc; thiếu W giữ 1/B", () => {
+    const cut = (inp: PavementInput): number | undefined => rigidQuantities(inp).find((l) => l.work === "longitudinal-joint-cut")?.quantity;
+    expect(cut({ ...g3, carriagewayWidth: 7 })).toBeCloseTo(1 / 7, 12);
+    expect(cut({ ...g3, carriagewayWidth: 8.4, B: 2.8 })).toBeCloseTo(2 / 8.4, 12);
+    expect(cut({ ...g3, carriagewayWidth: 3.5 })).toBe(0);
+    expect(cut({ ...g3, carriagewayWidth: 3 })).toBe(0);
+    expect(cut(without(g3, "carriagewayWidth"))).toBeCloseTo(1 / 3.5, 12);
+  });
+
+  it("lớp ngăn cách giấy dầu / vải địa trên móng CPĐD (Điều 5.2.4); móng khác không có", () => {
+    const granular: PavementInput = { ...g3, base: { type: "granular", hb: 0.2, Eb: 300 }, subbaseLayers: [] };
+    const line = rigidQuantities(granular).find((l) => l.work === "separation-layer");
+    expect(line?.quantity).toBe(1);
+    expect(line?.unit).toBe("m2");
+    expect(rigidQuantities(g3).map((l) => l.work)).not.toContain("separation-layer");
+    const asphalt: PavementInput = { ...g3, base: { type: "asphalt", hb: 0.1, Eb: 1800, muB: 0.35, asphaltInterlayer: false } };
+    expect(rigidQuantities(asphalt).map((l) => l.work)).not.toContain("separation-layer");
+  });
+
+  it("thanh truyền lực (kg/m²): khe co khi bắt buộc / chọn bố trí; khe ngừng thi công khi khe co không có thanh", () => {
+    const dowel = (inp: PavementInput, opts: Parameters<typeof rigidQuantities>[1] = {}) => rigidQuantities(inp, opts).find((l) => l.work === "dowel-bars");
+    // G3 quy mô nặng: bắt buộc (Điều 6.2.3). h_tk 246 mm → dòng 260 mm Bảng 6: Ø32 (cận dưới), dài 450 mm, @ ≤ 300, mép 150–250.
+    // B = 3,5 m: (3500 − 2·250)/300 = 10 khoảng → 11 thanh mỗi khe.
+    const bar = (Math.PI / 4) * 0.032 ** 2 * 0.45 * 7850;
+    const heavy = dowel(g3);
+    expect(heavy?.unit).toBe("kg");
+    expect(heavy?.quantity).toBeCloseTo((11 * bar) / (3.5 * 4.5), 12);
+    // Khe co đã có thanh: khe ngừng đặt tại khe co, không cộng thêm (Điều 6.2.2).
+    expect(dowel(g3, { pourLengthPerDay: 50 })?.quantity).toBeCloseTo((11 * bar) / (3.5 * 4.5), 12);
+
+    const medium: PavementInput = { ...g3, Ne: 2e5 };
+    expect(designJoints(medium).values.dowelRequired).toBe("not-required");
+    // Không bắt buộc: chỉ khe ngừng thi công (1 khe / dải / ngày, mặc định L_đổ = 100 m).
+    expect(dowel(medium)?.quantity).toBeCloseTo((11 * bar) / (3.5 * 100), 12);
+    expect(dowel(medium, { pourLengthPerDay: 50 })?.quantity).toBeCloseTo((11 * bar) / (3.5 * 50), 12);
+    // Kỹ sư chọn bố trí thanh ở khe co.
+    expect(dowel({ ...medium, joints: { tieBars: true, dowels: true } })?.quantity).toBeCloseTo((11 * bar) / (3.5 * 4.5), 12);
+    // B = 4,5 m: (4500 − 500)/300 = 13,3 → 14 khoảng, 15 thanh.
+    expect(dowel({ ...g3, B: 4.5, L: 5 })?.quantity).toBeCloseTo((15 * bar) / (4.5 * 5), 12);
+    // Dòng Bảng 6 lấy theo h_tk dù khối lượng BTXM tính theo h_c.
+    expect(dowel(g3, { basis: "design-thickness" })?.quantity).toBeCloseTo((11 * bar) / (3.5 * 4.5), 12);
   });
 
   it("dòng người dùng nhập nối sau dòng của lõi; mã phải bắt đầu bằng user: và không trùng", () => {

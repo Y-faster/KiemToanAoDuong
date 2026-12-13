@@ -292,6 +292,8 @@ export const coefficientSchema = z.discriminatedUnion("key", [
   bounds("contractionCutWidthMm", false),
   bounds("expansionJointWidthMm", false),
   bounds("expansionJointSpacingSlabLengths", false),
+  scalar("steelDensity"),
+  scalar("pourLengthPerDay"),
   z.strictObject({ key: z.literal("deflectionFWD"), value: z.strictObject({ numerator: z.number() }), source: src, note }),
   z.strictObject({
     key: z.literal("deflectionBenkelman"),
