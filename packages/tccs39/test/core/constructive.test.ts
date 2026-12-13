@@ -160,6 +160,8 @@ describe("quantities – khối lượng /m²", () => {
     expect(formwork(rigidQuantities(g3, { basis: "design-thickness" }))).toBeCloseTo((0.246 * 5) / 12, 12);
     // W chia hết cho B: không thêm dải do sai số dấu phẩy động.
     expect(formwork(rigidQuantities({ ...g3, carriagewayWidth: 7 }))).toBeCloseTo((0.24 * 3) / 7, 12);
+    // 8,4/2,8 = 3,0000000000000004 trong dấu phẩy động: vẫn là 3 dải.
+    expect(formwork(rigidQuantities({ ...g3, carriagewayWidth: 8.4, B: 2.8 }))).toBeCloseTo((0.24 * 4) / 8.4, 12);
     expect(formwork(rigidQuantities(without(g3, "carriagewayWidth")))).toBeCloseTo((0.24 * 2) / 3.5, 12);
     expect(formwork(rigidQuantities(g3, { formEdgeLengthPerM2: 1 }))).toBe(0.24);
     expect(formwork(rigidQuantities(g3, { formEdgeLengthPerM2: 0 }))).toBe(0);

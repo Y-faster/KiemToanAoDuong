@@ -51,7 +51,9 @@ const BASE_NAME: Record<PavementInput["base"]["type"], string> = {
 };
 
 /**
- * Tham số thứ hai nhận chuỗi `SlabQuantityBasis` (cách gọi cũ) hoặc `RigidQuantityOptions`.
+ * Tham số thứ hai nhận chuỗi `SlabQuantityBasis` (cách gọi cũ) hoặc `RigidQuantityOptions`. Từ U-15 (13/12/2026) lõi sinh
+ * thêm `formwork`, `surface-finish`, `curing` (và `tack-coat` trên móng gia cố xi măng không có lớp BTN cách ly) với mọi cách
+ * gọi: bảng ánh xạ đơn giá của `computeCost` phải có các mã này, nếu không sẽ báo MISSING_DATA.
  */
 export function rigidQuantities(
   input: PavementInput,
