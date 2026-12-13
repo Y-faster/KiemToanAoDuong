@@ -10,9 +10,9 @@ import { listGoldenFiles, readGoldenFile } from "./helpers/golden.js";
 describe("test/golden – tính toàn vẹn của bộ golden", () => {
   const files = listGoldenFiles();
 
-  it("có đủ nhóm G1, G2, G3, G5, G6 (G4 chờ nguồn)", () => {
+  it("có đủ nhóm G1, G2, G3, G4, G5, G6", () => {
     const groups = new Set<string>(files.map((f) => readGoldenFile(f).group));
-    for (const g of ["G1", "G2", "G3", "G5", "G6"]) expect(groups.has(g)).toBe(true);
+    for (const g of ["G1", "G2", "G3", "G4", "G5", "G6"]) expect(groups.has(g)).toBe(true);
   });
 
   it.each(files)("%s: đúng schema golden", (f) => {

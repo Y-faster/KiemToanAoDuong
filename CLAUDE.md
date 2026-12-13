@@ -16,14 +16,14 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - U-13 (12/12/2026, anh Yan): móng trên xếp hạng cao hơn loại Bảng 3 nêu vẫn đạt (CPĐD 1 < CTB = BTN 2 < BT nghèo 3), gắn cờ, cảnh báo U-13 – như bảng tính D112.
   - U-14 (12/12/2026, anh Yan): f_r,min xét trục đơn bằng max(P_m, trục nặng nhất phổ trục) theo Điều 8.2.3 (khác bảng tính D109), cảnh báo U-14 khi khác; golden G3m M01 cập nhật kèm lý do trong `engineerDecisions`.
 - Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN). Lõi đã gắn cờ và phát cảnh báo; không chọn thay kỹ sư.
-- G4 (sheet Kich Ban Tai Trung Binh) chưa có nguồn: không dựng golden G4 giả, không đánh dấu P2/P4 đạt tiêu chí G4.
+- G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, thêm ván khuôn / màng dính bám / hạng mục cố định, bỏ cắt khe – U-15). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-3 khi giới hạn tỷ lệ ≤ 0,90, TB-2 khi ≤ 0,87); chưa có optimizer thì chưa đánh dấu P4 đạt.
 
 ## Quy tắc miền (bắt buộc)
 - Không tự đặt hệ số. Mọi giá trị tra bảng hoặc chọn theo điều kiện lấy từ packages/<tiêu chuẩn>/data/*.json, có source.
   Bộ hệ số hồi quy có nguồn riêng (a_t/b_t/c_t, 18621, 13739 và −1,04, 1,04, số mũ 16…) cũng nằm trong data/.
   Chỉ hằng số nằm trong thân một biểu thức (ví dụ 1,47·10⁻³ của BT 11, 0,70, 1,21) để trong code, ghi số hiệu biểu thức ngay cạnh.
 - Thiếu căn cứ → dừng và hỏi, không đoán. Không "làm cho test qua" bằng cách sửa golden.
-- Golden từ ví dụ tiêu chuẩn (G1, G2) có dung sai 0,5% vì ví dụ làm tròn trung gian; golden từ bảng tính (G2b, G3 và biến thể, G3m, G4 khi có nguồn, G5, G6) dung sai 0,1%.
+- Golden từ ví dụ tiêu chuẩn (G1, G2) có dung sai 0,5% vì ví dụ làm tròn trung gian; golden từ bảng tính (G2b, G3 và biến thể, G3m, G4, G5, G6) dung sai 0,1%.
   Mục `errata` trong golden ghi chỗ ví dụ tự mâu thuẫn; làm theo `decision` đã ghi, cần đổi thì hỏi kỹ sư.
 - Đơn vị nội bộ: MPa, m, kN, °C/m. Quy đổi đơn vị chỉ ở UI (bảng tính nhập T_g theo °C/cm).
 - Phân biệt: theo TCCS / kỹ sư chọn trong khoảng cho phép / engineeringJudgment (ngoài TCCS).
@@ -59,7 +59,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 ## Lệnh
 - pnpm test — toàn bộ test (unit + golden)
 - pnpm test:unit — unit, schema data/golden (phải luôn xanh)
-- pnpm test:golden — chỉ golden (G1, G2, G2b, G3 + biến thể, G3m, G5, G6 phải xanh; G4 chờ nguồn)
+- pnpm test:golden — chỉ golden (G1, G2, G2b, G3 + biến thể, G3m, G4, G5, G6 phải xanh)
 - pnpm test:coverage — toàn bộ test kèm độ phủ tccs39 (ngưỡng 95% dòng lệnh)
 - pnpm lint && pnpm typecheck
 - pnpm verify — lint + typecheck + unit + golden (chạy cục bộ trước khi đẩy)
