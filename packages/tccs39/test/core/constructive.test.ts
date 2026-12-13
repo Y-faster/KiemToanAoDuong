@@ -232,6 +232,13 @@ describe("quantities – khối lượng /m²", () => {
     expect(dowel({ ...medium, joints: { tieBars: true, dowels: true } })?.quantity).toBeCloseTo((11 * bar) / (3.5 * 4.5), 12);
     // B = 4,5 m: (4500 − 500)/300 = 13,3 → 14 khoảng, 15 thanh.
     expect(dowel({ ...g3, B: 4.5, L: 5 })?.quantity).toBeCloseTo((15 * bar) / (4.5 * 5), 12);
+    // B = 2,8 m (dấu phẩy động): (2800 − 500)/300 = 7,67 → 8 khoảng, 9 thanh.
+    expect(dowel({ ...g3, B: 2.8, L: 4 })?.quantity).toBeCloseTo((9 * bar) / (2.8 * 4), 12);
+    // h_tk 186 mm dưới dòng nhỏ nhất Bảng 6 (200 mm): tạm lấy dòng 200 – Ø25 × 400 (U-04-BELOW ở designJoints).
+    const thin = (Math.PI / 4) * 0.025 ** 2 * 0.4 * 7850;
+    expect(dowel({ ...g3, slab: { ...g3.slab, hc: 0.18 } })?.quantity).toBeCloseTo((11 * thin) / (3.5 * 4.5), 12);
+    // Công thức ghi rõ L_đổ mặc định là giả định.
+    expect(dowel(medium)?.formula).toContain("giả định U-15");
     // Dòng Bảng 6 lấy theo h_tk dù khối lượng BTXM tính theo h_c.
     expect(dowel(g3, { basis: "design-thickness" })?.quantity).toBeCloseTo((11 * bar) / (3.5 * 4.5), 12);
   });

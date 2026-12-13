@@ -47,11 +47,11 @@ export type RigidQuantityOptions = z.infer<typeof rigidQuantityOptionsSchema>;
 
 /** Số dải rộng B phủ phần xe chạy W. Trừ 1e-9 để W chia hết cho B (vd 7/3,5) không bị làm tròn lên thêm một dải. */
 function stripCount(carriagewayWidth: number, B: number): number {
-  return Math.ceil(carriagewayWidth / B - 1e-9);
+  return Math.max(1, Math.ceil(carriagewayWidth / B - 1e-9));
 }
 
-function formEdgeLength(carriagewayWidth: number | undefined, B: number, pourLength: number): { value: number; formula: string } {
-  const transverse = `mép ngang khe ngừng 1/L_đổ = 1/${pourLength}`;
+function formEdgeLength(carriagewayWidth: number | undefined, B: number, pourLength: number, pourName: string): { value: number; formula: string } {
+  const transverse = `mép ngang khe ngừng 1/L_đổ, ${pourName}`;
   if (carriagewayWidth === undefined) {
     return { value: 2 / B + 1 / pourLength, formula: `chưa có bề rộng phần xe chạy: một dải rộng B, 2/B = 2/${B}; ${transverse}` };
   }
@@ -68,7 +68,7 @@ function longitudinalJointLength(carriagewayWidth: number | undefined, B: number
 
 /**
  * Số thanh truyền lực trên một khe ngang dài B: ít thanh nhất thỏa khoảng cách ≤ s_max (Bảng 6) và mép ≤ e_max
- * (Điều 6.2.6): ⌈(B − 2·e_max)/s_max⌉ + 1 (nhận định U-15).
+ * (Điều 6.2.6): ⌈(B − 2·e_max)/s_max⌉ + 1 (nhận định U-15). B < 2·e_max (không thực tế) vẫn tính 1 thanh.
  */
 function dowelsPerJoint(B: number, maxSpacingMm: number, edgeMaxMm: number): { value: number; formula: string } {
   const Bmm = B * 1000;
@@ -85,8 +85,9 @@ const BASE_NAME: Record<PavementInput["base"]["type"], string> = {
 
 /**
  * Tham số thứ hai nhận chuỗi `SlabQuantityBasis` (cách gọi cũ) hoặc `RigidQuantityOptions`. Từ U-15 (13/12/2026) lõi sinh
- * thêm `formwork`, `surface-finish`, `curing` (và `tack-coat` trên móng gia cố xi măng không có lớp BTN cách ly) với mọi cách
- * gọi: bảng ánh xạ đơn giá của `computeCost` phải có các mã này, nếu không sẽ báo MISSING_DATA.
+ * thêm `formwork`, `surface-finish`, `curing`, `dowel-bars` (và `tack-coat` trên móng gia cố xi măng không có lớp BTN cách ly,
+ * `separation-layer` trên móng CPĐD) với mọi cách gọi: bảng ánh xạ đơn giá của `computeCost` phải có các mã này, nếu không sẽ
+ * báo MISSING_DATA. Cảnh báo U-04 của Bảng 6 (chọn dòng thanh truyền lực) xem ở `designJoints`.
  */
 export function rigidQuantities(
   input: PavementInput,
@@ -98,13 +99,15 @@ export function rigidQuantities(
   const parsedOptions = rigidQuantityOptionsSchema.safeParse(typeof options === "string" ? { basis: options } : options);
   if (!parsedOptions.success) throw new CalcError("INVALID_INPUT", "Tùy chọn khối lượng không đúng schema", { issues: parsedOptions.error.issues });
   const { basis = "calc-thickness", formEdgeLengthPerM2, userLines = [] } = parsedOptions.data;
-  const pourLength = parsedOptions.data.pourLengthPerDay ?? coefficient(data, "pourLengthPerDay").value;
+  const userPour = parsedOptions.data.pourLengthPerDay;
+  const pourLength = userPour ?? coefficient(data, "pourLengthPerDay").value;
+  const pourName = userPour === undefined ? `L_đổ = ${pourLength} m (giả định U-15, chờ kỹ sư chốt)` : `L_đổ = ${pourLength} m (người dùng nhập)`;
   const { slab, base, subbaseLayers, L, B, carriagewayWidth } = parsed.data;
   const h = basis === "design-thickness" ? designThickness(slab.hc, data) : slab.hc;
   const hName = basis === "design-thickness" ? "h_tk" : "h_c";
   const edge =
     formEdgeLengthPerM2 === undefined
-      ? formEdgeLength(carriagewayWidth, B, pourLength)
+      ? formEdgeLength(carriagewayWidth, B, pourLength, pourName)
       : { value: formEdgeLengthPerM2, formula: `người dùng nhập ${formEdgeLengthPerM2} m/m²` };
   const lines: QuantityLine[] = [
     {
@@ -151,7 +154,7 @@ export function rigidQuantities(
   lines.push(
     { work: "transverse-joint-cut", description: "Cắt khe co ngang", unit: "m", quantity: 1 / L, formula: `1/L = 1/${L}` },
     { work: "longitudinal-joint-cut", description: "Cắt khe dọc", unit: "m", quantity: longitudinal.value, formula: longitudinal.formula },
-    dowelLine(parsed.data, pourLength, data)
+    dowelLine(parsed.data, pourLength, pourName, data)
   );
   const codes = new Set<string>();
   for (const line of userLines) {
@@ -166,7 +169,7 @@ export function rigidQuantities(
  * Khe co không có thanh: chỉ khe ngừng thi công, đặt tại khe co và phải có thanh (Điều 6.2.2), 1 khe / dải rộng B / ngày.
  * Kích thước theo dòng Bảng 6 của `designJoints` (theo h_tk): đường kính cận dưới, chiều dài tối thiểu (nhận định U-15).
  */
-function dowelLine(input: PavementInput, pourLength: number, data: Tccs39Data): QuantityLine {
+function dowelLine(input: PavementInput, pourLength: number, pourName: string, data: Tccs39Data): QuantityLine {
   const { values } = designJoints(input, data);
   const { dowel, contractionCutDepth } = values;
   const { B, L } = input;
@@ -178,7 +181,7 @@ function dowelLine(input: PavementInput, pourLength: number, data: Tccs39Data): 
   const spacing = contractionCutDepth.withDowel ? L : pourLength;
   const where = contractionCutDepth.withDowel
     ? `khe co có thanh truyền lực, 1 khe / tấm: n/(B·L) = n/(${B}·${L})`
-    : `chỉ khe ngừng thi công (Điều 6.2.2), 1 khe / dải / ngày: n/(B·L_đổ) = n/(${B}·${pourLength})`;
+    : `chỉ khe ngừng thi công (Điều 6.2.2), 1 khe / dải / ngày: n/(B·L_đổ) = n/(${B}·${pourLength}), ${pourName}`;
   return {
     work: "dowel-bars",
     description: `Thép thanh truyền lực Ø${dowel.diameterMm.min}, dài ${dowel.minLengthMm} mm (Bảng 6, dòng h = ${dowel.tableRowHMm} mm)`,
