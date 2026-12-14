@@ -9,6 +9,7 @@
 | `G3b-lean-concrete.json` | G3 | Bảng tính, biến thể BT nghèo + BTN cách ly (ĐK3) | 0,1% | P1 |
 | `G3c-granular-two-layers.json` | G3 | Bảng tính, biến thể 8.3 hai lớp hạt | 0,1% | P1 |
 | `G3m-constructive-matrix.json` | G3 | Bảng tính, 8 case phủ nhánh cấu tạo và khe nối (Mục VII, VIII) – `tools/golden-extract/extract_constructive_matrix.py` | 0,1% | P2 |
+| `G3e-asphalt-base.json` | G3 | Tính độc lập (không phải bảng tính): đầu vào G3, móng trên BTN h_b = 0,10 m, E_b = 1800 MPa, μ_b = 0,25; k_n theo BT (28) (U-12) – `tools/golden-extract/independent_g3e.py` | 0,1% | U-12 (14/12/2026) |
 | `G5-hc-sweep.json` | G5 | Sheet Toi Uu h_c, 18 dòng | 0,1% | P1 |
 | `G6-ne.json` | G6 | Sheet Quy Doi Truc Xe (Ne), hai cách | 0,1% | P2 (`sweep-ne.test.ts`) |
 | – | G3d | Trạng thái cũ ĐK1 96,9%, ĐK2 106,4% | – | Chờ file đầu vào (0002, S-02) |

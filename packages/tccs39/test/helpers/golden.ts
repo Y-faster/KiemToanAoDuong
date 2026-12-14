@@ -21,7 +21,7 @@ export const goldenFileSchema = z.looseObject({
   id: z.string().min(1),
   group: z.enum(["G1", "G2", "G3", "G4", "G5", "G6"]),
   title: z.string().min(1),
-  source: z.looseObject({ type: z.enum(["standard-example", "spreadsheet"]), extractedAt: z.iso.date() }),
+  source: z.looseObject({ type: z.enum(["standard-example", "spreadsheet", "independent-calculation"]), extractedAt: z.iso.date() }),
   tolerance: z.object({ rel: z.number().positive().max(0.01), reason: z.string().min(1) }),
   input: z.unknown().optional(),
   expected: z.record(z.string(), expectedEntrySchema).optional(),
