@@ -77,9 +77,10 @@ dk1 = g * (sigma_pr + sigma_tr)  # BT (6)
 dk2 = g * (sigma_pmax + max(sigma_tmax, 0))  # BT (7), U-10
 dk1r, dk2r = dk1 / fr, dk2 / fr
 
-# Kiểm tra tay k_n (số tròn để đọc): ½·(0,24/31000 + 0,10/1800)⁻¹.
-kn_hand = 0.5 / (0.24 / 31000 + 0.10 / 1800)
-assert abs(kn - kn_hand) < 1e-9
+# Kiểm tra tay k_n, tính bằng tay (máy tính bỏ túi), viết sẵn số:
+# 0,24/31000 = 7,7419·10⁻⁶; 0,10/1800 = 5,5556·10⁻⁵; tổng 6,3298·10⁻⁵; ½ / tổng = 7899,2 MPa/m.
+KN_HAND = 7899.2
+assert abs(kn - KN_HAND) < 0.1, kn
 
 
 def e(value, unit, ref):
@@ -145,10 +146,10 @@ golden = {
     },
     "handCheck": {
         "kn": {
-            "formula": "k_n = ½·(h_c/E_c + h_b/E_b)⁻¹ = ½·(0,24/31000 + 0,10/1800)⁻¹",
-            "value": kn_hand,
+            "formula": "k_n = ½·(h_c/E_c + h_b/E_b)⁻¹ = ½·(0,24/31000 + 0,10/1800)⁻¹ = ½ / (7,7419·10⁻⁶ + 5,5556·10⁻⁵) = ½ / 6,3298·10⁻⁵",
+            "value": KN_HAND,
             "unit": "MPa/m",
-            "note": "Khác 3000 MPa/m của lớp BTN cách ly (Điều 8.4.5) khoảng " + f"{(kn_hand / 3000 - 1) * 100:.1f}".replace(".", ",") + " %.",
+            "note": "Khác 3000 MPa/m của lớp BTN cách ly (Điều 8.4.5) khoảng " + f"{(KN_HAND / 3000 - 1) * 100:.1f}".replace(".", ",") + " %.",
         }
     },
     "engineerDecisions": [

@@ -41,7 +41,7 @@ describe("checkRigidPavement – nhánh và biên", () => {
     const input: PavementInput = { ...g3, base: { type: "asphalt", hb: 0.1, Eb: 1800, muB: 0.25, asphaltInterlayer: false } };
     const res = checkRigidPavement(input);
     expect(res.values.kn).toBeCloseTo(0.5 / (0.24 / 31000 + 0.1 / 1800), 9);
-    expect(res.values.kn).not.toBe(3000);
+    expect(res.trace.find((t) => t.symbol === "k_n")?.clause).toBe("BT (28)");
     const info = res.warnings.find((w) => w.code === "ASPHALT-BASE-KN");
     expect(info?.message).toContain("10–15 °C");
     expect(info?.clause).toContain("9.2");

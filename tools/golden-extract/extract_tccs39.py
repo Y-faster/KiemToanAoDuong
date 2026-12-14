@@ -141,6 +141,9 @@ def base_input(base_type, g):
     if base_type != "granular":
         b["muB"] = g("D53")
         b["asphaltInterlayer"] = g("D55") == "Có"
+        if base_type == "asphalt" and b["asphaltInterlayer"]:
+            # U-12 (kỹ sư chốt 14/12/2026): móng BTN không khai báo thêm lớp BTN cách ly; schema lõi từ chối.
+            raise ValueError("Móng trên BTN với D55 = 'Có': lõi không nhận (U-12); sửa ô nhập trước khi trích golden")
     if base_type == "lean-concrete":
         b["fbr"] = g("D54")
     return b
