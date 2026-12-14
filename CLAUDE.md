@@ -16,6 +16,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - U-13 (12/12/2026, anh Yan): móng trên xếp hạng cao hơn loại Bảng 3 nêu vẫn đạt (CPĐD 1 < CTB = BTN 2 < BT nghèo 3), gắn cờ, cảnh báo U-13 – như bảng tính D112.
   - U-14 (12/12/2026, anh Yan): f_r,min xét trục đơn bằng max(P_m, trục nặng nhất phổ trục) theo Điều 8.2.3 (khác bảng tính D109), cảnh báo U-14 khi khác; golden G3m M01 cập nhật kèm lý do trong `engineerDecisions`.
 - Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN). Lõi đã gắn cờ và phát cảnh báo; không chọn thay kỹ sư.
+- U-15 bốn mục còn lại (13/12/2026): `rigidQuantities` sinh thêm `dowel-bars` (kg/m², Bảng 6, Điều 6.2.2, 6.2.3), `separation-layer` (móng CPĐD, Điều 5.2.4), ván khuôn ngang tại khe ngừng (1/L_đổ) và khe dọc (⌈W/B⌉ − 1)/W. L_đổ = 100 m (`pourLengthPerDay`) là giả định chờ anh Yan chốt.
 - G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, chiều dài mép khuôn 1 m/m², hạng mục cố định nhập như dòng `user:`, bỏ cắt khe – U-15, phương án C). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-3 khi giới hạn tỷ lệ ≤ 0,90, TB-2 khi ≤ 0,87); chưa có optimizer thì chưa đánh dấu P4 đạt.
 
 ## Quy tắc miền (bắt buộc)

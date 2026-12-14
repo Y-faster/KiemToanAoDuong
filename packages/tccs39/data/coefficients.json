@@ -2,8 +2,8 @@
   "id": "coefficients",
   "title": "Hệ số chọn theo điều kiện, hằng số quy định trong điều khoản và bộ hệ số hồi quy tiêu chuẩn tách riêng",
   "standard": "TCCS 39:2022/TCĐBVN",
-  "dataVersion": "0.2.0",
-  "source": "Điều 4.1.2, 5.1.1, 5.1.3, 5.2.8, 5.4.1, 6.1.2, 6.2.4, 6.2.5, 8.2.3, 8.2.6, 8.2.8, 8.3.1, 8.3.2, 8.3.3, 8.3.4, 8.3.7, 8.4.1, 8.4.5, A.5, A.6",
+  "dataVersion": "0.3.0",
+  "source": "Điều 4.1.2, 5.1.1, 5.1.3, 5.2.8, 5.4.1, 6.1.2, 6.2.4, 6.2.5, 8.2.3, 8.2.6, 8.2.8, 8.3.1, 8.3.2, 8.3.3, 8.3.4, 8.3.7, 8.4.1, 8.4.5, A.5, A.6; khối lượng riêng thép theo TCVN 1651-1:2018; chiều dài đổ một ngày là giả định (U-15)",
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
   "reviewedByEngineer": false,
@@ -290,6 +290,20 @@
       },
       "source": "BT (19)",
       "note": "W_0 = W̄ + 1,04·S_w"
+    },
+    {
+      "key": "steelDensity",
+      "value": 7850,
+      "unit": "kg/m3",
+      "source": "TCVN 1651-1:2018 (khối lượng danh nghĩa thanh thép tính với khối lượng riêng 7,85 g/cm³)",
+      "note": "Dùng tính khối lượng thanh truyền lực Bảng 6 (U-15). Không phải hệ số của TCCS 39"
+    },
+    {
+      "key": "pourLengthPerDay",
+      "value": 100,
+      "unit": "m",
+      "source": "Giả định kỹ thuật, chưa có căn cứ tiêu chuẩn (U-15, 13/12/2026) – chờ kỹ sư chốt",
+      "note": "Chiều dài một dải rải trong một ngày, dùng đếm khe ngừng thi công (Điều 6.2.2): ván khuôn ngang và thanh truyền lực tại khe ngừng. Người dùng ghi đè bằng tùy chọn pourLengthPerDay"
     }
   ]
 }
