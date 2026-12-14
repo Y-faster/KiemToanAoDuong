@@ -101,9 +101,9 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
   if (base.type === "asphalt") {
     rec.warn({
       code: "ASPHALT-BASE-KN",
-      message: "Móng trên bằng BTN: Điều 8.4.5 chỉ quy định k_n cho lớp BTN cách ly; lấy k_n theo cờ asphaltInterlayer chưa có căn cứ rõ và chưa có case kiểm chứng (U-12, chờ kỹ sư).",
-      clause: "Điều 8.4.5",
-      engineeringJudgment: true
+      message: "Thông tin: móng trên bằng BTN tính k_n theo BT (28) với E_b nhập; E_b của móng BTN lấy ở 10–15 °C (Điều 9.2). Không dùng k_n = 3000 MPa/m của lớp BTN cách ly (U-12, kỹ sư chốt 14/12/2026).",
+      clause: "Điều 8.4.5, 9.2",
+      engineeringJudgment: false
     });
   }
   rec.record("mô hình", model, "-", model === "8.3" ? "móng hạt: tấm 1 lớp" : "móng có chất liên kết: 2 lớp tách rời", "Điều 8.2.1");
@@ -166,6 +166,7 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
     r = rec.record("r_g", twoLayerRadius(Dc, Db, Et), "m", "r_g = 1,21·[(D_c+D_b)/E_t]^(1/3)", "BT (25)");
     sigmaPs = rec.record("σ_ps", loadStress84(Dc, Db, r, hc, Ps), "MPa", "σ_ps = 1,45·10⁻³/(1+D_b/D_c)·r_g^0,65·h_c⁻²·P_s^0,94", "BT (25)");
     sigmaPm = rec.record("σ_pm", loadStress84(Dc, Db, r, hc, inp.Pm), "MPa", "BT (25) với P_s = P_m", "Điều 8.4.3");
+    // U-12 (kỹ sư chốt 14/12/2026): móng BTN luôn tính BT (28); schema không cho móng BTN khai báo thêm lớp BTN cách ly.
     kn = base.asphaltInterlayer
       ? rec.record("k_n", coefficient(data, "knWithAsphaltInterlayer").value, "MPa/m", "có lớp BTN cách ly", "Điều 8.4.5")
       : rec.record("k_n", interlayerStiffness(hc, Ec, base.hb, base.Eb), "MPa/m", "k_n = ½·(h_c/E_c + h_b/E_b)⁻¹", "BT (28)");

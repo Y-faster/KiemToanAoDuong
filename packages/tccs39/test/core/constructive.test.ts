@@ -122,6 +122,26 @@ describe("joints – Mục VIII bảng tính", () => {
     expect(wide.warnings.map((w) => w.code)).toContain("U-05-WIDTH");
   });
 
+  // U-04, U-05, U-06 (kỹ sư chốt 14/12/2026): không đổi số, cảnh báo ghi đã chốt, vẫn gắn cờ engineeringJudgment.
+  it("U-04, U-05, U-06: cảnh báo ghi kỹ sư chốt 14/12/2026, giữ cờ nhận định", () => {
+    const res = designJoints(g3);
+    for (const code of ["U-04", "U-05", "U-06"]) {
+      const w = res.warnings.find((x) => x.code === code);
+      expect(w?.engineeringJudgment, code).toBe(true);
+      expect(w?.message, code).toContain("kỹ sư chốt 14/12/2026");
+    }
+    const below = designJoints({ ...g3, slab: { ...g3.slab, hc: 0.18 } }).warnings.find((w) => w.code === "U-04-BELOW");
+    expect(below?.message).toContain("ngoài bảng");
+  });
+
+  it("U-06: có lớp BTN cách ly vẫn xét khe dọc theo loại móng trên", () => {
+    if (g3.base.type !== "cement-treated") throw new Error("G3 phải có móng gia cố xi măng");
+    const plain = designJoints(g3).values.longitudinalCutDepth;
+    const withInterlayer = designJoints({ ...g3, base: { ...g3.base, asphaltInterlayer: true } }).values.longitudinalCutDepth;
+    expect(withInterlayer).toEqual(plain);
+    expect(plain.ratio).toBe(0.4);
+  });
+
   it("khe dãn 12–15 lần L; mở rộng móng trên Điều 5.2.8", () => {
     const v = designJoints(g3).values;
     expect(v.expansionJoint.minSpacingM).toEqual({ min: 54, max: 67.5 });
@@ -234,7 +254,7 @@ describe("quantities – khối lượng /m²", () => {
     expect(dowel({ ...g3, B: 4.5, L: 5 })?.quantity).toBeCloseTo((15 * bar) / (4.5 * 5), 12);
     // B = 2,8 m (dấu phẩy động): (2800 − 500)/300 = 7,67 → 8 khoảng, 9 thanh.
     expect(dowel({ ...g3, B: 2.8, L: 4 })?.quantity).toBeCloseTo((9 * bar) / (2.8 * 4), 12);
-    // h_tk 186 mm dưới dòng nhỏ nhất Bảng 6 (200 mm): tạm lấy dòng 200 – Ø25 × 400 (U-04-BELOW ở designJoints).
+    // h_tk 186 mm dưới dòng nhỏ nhất Bảng 6 (200 mm): lấy dòng 200 (U-04, kỹ sư chốt 14/12/2026) – Ø25 × 400 (U-04-BELOW ở designJoints).
     const thin = (Math.PI / 4) * 0.025 ** 2 * 0.4 * 7850;
     expect(dowel({ ...g3, slab: { ...g3.slab, hc: 0.18 } })?.quantity).toBeCloseTo((11 * thin) / (3.5 * 4.5), 12);
     // Công thức ghi rõ L_đổ mặc định là giả định.

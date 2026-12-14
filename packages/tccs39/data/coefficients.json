@@ -102,7 +102,8 @@
       "key": "knWithAsphaltInterlayer",
       "value": 3000,
       "unit": "MPa/m",
-      "source": "Điều 8.4.5"
+      "source": "Điều 8.4.5",
+      "note": "Chỉ cho lớp BTN cách ly trên móng gia cố xi măng / BT nghèo. Móng trên bằng BTN tính k_n theo BT (28) với E_b ở 10–15 °C (Điều 9.2) (U-12, kỹ sư chốt 14/12/2026)"
     },
     {
       "key": "frMin",
@@ -230,7 +231,7 @@
       },
       "unit": "h",
       "source": "Điều 6.1.2",
-      "note": "Văn bản xét theo 'lớp móng dưới'; bảng tính xét lớp ngay dưới tấm (U-06)"
+      "note": "Văn bản xét theo 'lớp móng dưới'; xét lớp ngay dưới tấm (móng trên) như bảng tính, có lớp BTN cách ly vẫn xét theo móng trên (U-06, kỹ sư chốt 14/12/2026)"
     },
     {
       "key": "contractionCutDepthRatio",

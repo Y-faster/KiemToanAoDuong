@@ -7,7 +7,7 @@
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
   "reviewedByEngineer": false,
-  "note": "Bảng 6 'có thể tham khảo' (Điều 6.2.6). Với chiều dày trung gian, bảng tính lấy dòng có h lớn hơn gần nhất (ví dụ 246 mm → dòng 260 mm); h < 200 mm bảng tính vẫn lấy dòng 200 – đều là nhận định (U-04). Thép tròn trơn; thanh ngoài cùng cách mép tấm 150–250 mm (Điều 6.2.6).",
+  "note": "Bảng 6 'có thể tham khảo' (Điều 6.2.6). Với chiều dày trung gian, bảng tính lấy dòng có h lớn hơn gần nhất (ví dụ 246 mm → dòng 260 mm); h < 200 mm bảng tính vẫn lấy dòng 200 – đều là nhận định (U-04), kỹ sư chốt 14/12/2026; h < 200 mm phát cảnh báo ngoài bảng. Thép tròn trơn; thanh ngoài cùng cách mép tấm 150–250 mm (Điều 6.2.6).",
   "edgeDistanceMm": {
     "min": 150,
     "max": 250,
