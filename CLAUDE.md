@@ -5,7 +5,7 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (sau P2, 11/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
+## Hiện trạng (sau P2, cập nhật 14/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
 - Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí). Việc tiếp theo: P3 giao diện MVP.
 - Đã chốt, làm theo, không tự đổi:
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
@@ -14,9 +14,10 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - G3 = trạng thái hiện hành của bảng tính (ĐK1 97,9%, ĐK2 90,7%); G3d (96,9% / 106,4%) thêm khi có file đầu vào cũ.
   - G2 giữ α_c = 10·10⁻⁶ như ví dụ B.2 đã tính; G2b tra Bảng 10 (11·10⁻⁶).
   - U-13 (12/12/2026, anh Yan): móng trên xếp hạng cao hơn loại Bảng 3 nêu vẫn đạt (CPĐD 1 < CTB = BTN 2 < BT nghèo 3), gắn cờ, cảnh báo U-13 – như bảng tính D112.
+  - L_đổ (14/12/2026, anh Yan): `pourLengthPerDay` = 100 m/dải/ngày là mặc định (giả định U-15, ngoài TCCS), người dùng chỉnh theo năng lực, điều kiện thi công.
   - U-14 (12/12/2026, anh Yan): f_r,min xét trục đơn bằng max(P_m, trục nặng nhất phổ trục) theo Điều 8.2.3 (khác bảng tính D109), cảnh báo U-14 khi khác; golden G3m M01 cập nhật kèm lý do trong `engineerDecisions`.
-- Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN). Lõi đã gắn cờ và phát cảnh báo; không chọn thay kỹ sư.
-- U-15 bốn mục còn lại (13/12/2026): `rigidQuantities` sinh thêm `dowel-bars` (kg/m², Bảng 6, Điều 6.2.2, 6.2.3), `separation-layer` (móng CPĐD, Điều 5.2.4), ván khuôn ngang tại khe ngừng (1/L_đổ) và khe dọc (⌈W/B⌉ − 1)/W. L_đổ = 100 m (`pourLengthPerDay`) là giả định chờ anh Yan chốt.
+- Còn mở, chờ kỹ sư: U-12 (k_n khi móng trên là BTN), U-06 (chiều sâu cắt khe dọc xét lớp nào, Điều 6.1.2), U-04 (chọn dòng Bảng 6 khi h trung gian hoặc < 200 mm), soát 11 file `data/*.json` (`reviewedByEngineer: false`). Lõi đã gắn cờ và phát cảnh báo; không chọn thay kỹ sư.
+- U-15 bốn mục còn lại (13/12/2026): `rigidQuantities` sinh thêm `dowel-bars` (kg/m², Bảng 6, Điều 6.2.2, 6.2.3), `separation-layer` (móng CPĐD, Điều 5.2.4), ván khuôn ngang tại khe ngừng (1/L_đổ) và khe dọc (⌈W/B⌉ − 1)/W. L_đổ = 100 m (`pourLengthPerDay`) là mặc định kỹ sư chấp nhận 14/12/2026.
 - G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, chiều dài mép khuôn 1 m/m², hạng mục cố định nhập như dòng `user:`, bỏ cắt khe – U-15, phương án C). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-3 khi giới hạn tỷ lệ ≤ 0,90, TB-2 khi ≤ 0,87); chưa có optimizer thì chưa đánh dấu P4 đạt.
 
 ## Quy tắc miền (bắt buộc)

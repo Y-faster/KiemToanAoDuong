@@ -302,7 +302,7 @@
       "key": "pourLengthPerDay",
       "value": 100,
       "unit": "m",
-      "source": "Giả định kỹ thuật, chưa có căn cứ tiêu chuẩn (U-15, 13/12/2026) – chờ kỹ sư chốt",
+      "source": "Giả định kỹ thuật, không có trong tiêu chuẩn (U-15); kỹ sư chấp nhận làm mặc định 14/12/2026, điều chỉnh theo năng lực và điều kiện thi công",
       "note": "Chiều dài một dải rải trong một ngày, dùng đếm khe ngừng thi công (Điều 6.2.2): ván khuôn ngang và thanh truyền lực tại khe ngừng. Người dùng ghi đè bằng tùy chọn pourLengthPerDay"
     }
   ]
