@@ -37,7 +37,7 @@ export const rigidQuantityOptionsSchema = z.strictObject({
   formEdgeLengthPerM2: z.number().nonnegative().optional(),
   /**
    * Chiều dài một dải rải trong một ngày (m), dùng đếm khe ngừng thi công ngang (Điều 6.2.2): 1 khe / dải / ngày.
-   * Bỏ trống: lấy `pourLengthPerDay` trong coefficients.json (100 m – giả định U-15, chờ kỹ sư chốt).
+   * Bỏ trống: lấy `pourLengthPerDay` trong coefficients.json (100 m – giả định U-15, kỹ sư chấp nhận làm mặc định 14/12/2026).
    */
   pourLengthPerDay: z.number().positive().optional(),
   /** Hạng mục do người dùng nhập (ví dụ lu lèn nền, vải địa kỹ thuật) – lõi không suy được từ kết cấu. */
@@ -101,7 +101,7 @@ export function rigidQuantities(
   const { basis = "calc-thickness", formEdgeLengthPerM2, userLines = [] } = parsedOptions.data;
   const userPour = parsedOptions.data.pourLengthPerDay;
   const pourLength = userPour ?? coefficient(data, "pourLengthPerDay").value;
-  const pourName = userPour === undefined ? `L_đổ = ${pourLength} m (giả định U-15, chờ kỹ sư chốt)` : `L_đổ = ${pourLength} m (người dùng nhập)`;
+  const pourName = userPour === undefined ? `L_đổ = ${pourLength} m (giả định U-15, kỹ sư chấp nhận 14/12/2026; chỉnh theo năng lực thi công)` : `L_đổ = ${pourLength} m (người dùng nhập)`;
   const { slab, base, subbaseLayers, L, B, carriagewayWidth } = parsed.data;
   const h = basis === "design-thickness" ? designThickness(slab.hc, data) : slab.hc;
   const hName = basis === "design-thickness" ? "h_tk" : "h_c";
