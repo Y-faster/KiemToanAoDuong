@@ -71,9 +71,9 @@ Cài đặt P2 (11/12/2026): `src/traffic.ts` (`computeNe`). Tính cả hai mụ
 Hệ số: k_r (lề cùng dày 0,87 / mỏng hơn 0,92 / lề mềm 1,0), k_c (cao tốc 1,15; cấp I–II 1,10; cấp III 1,05; cấp IV↓ 1,00) – `data/coefficients.json`, Điều 8.3.1.
 Bộ hệ số hồi quy có nguồn riêng (a_t/b_t/c_t của k_t, 18621 của E_t, 13739 và −1,04, số mũ 16 của N_e…) cũng ở `data/coefficients.json`; chỉ hằng số trong thân biểu thức như 1,47·10⁻³, 0,70 của BT (11) để trong code.
 
-Hợp đồng đầu vào (P0 vòng 2): `base` là union theo `type` (granular: hb, Eb; cement-treated/asphalt: thêm muB bắt buộc và asphaltInterlayer; lean-concrete: thêm fbr); móng dưới là mảng `subbaseLayers: [{h, E}]`; `EcTest` bắt buộc khai báo (null nếu không thí nghiệm).
+Hợp đồng đầu vào (P0 vòng 2): `base` là union theo `type` (granular: hb, Eb; cement-treated/asphalt: thêm muB bắt buộc và asphaltInterlayer (asphalt: chỉ `false`, U-12); lean-concrete: thêm fbr); móng dưới là mảng `subbaseLayers: [{h, E}]`; `EcTest` bắt buộc khai báo (null nếu không thí nghiệm).
 
-Cài đặt P1 (10/12/2026): `src/materials.ts`, `foundation.ts`, `model83.ts`, `model84.ts`, `thermal.ts`, `checks.ts` là hàm thuần một công thức; `check.ts` (`checkRigidPavement`) ghép chuỗi và ghi trace; `sweep.ts` (`sweepThickness`) quét h_c cho G5. Chọn mô hình: móng `granular` → 8.3, mọi móng có chất liên kết (`cement-treated`, `asphalt`, `lean-concrete`) → 8.4; ĐK3 chỉ với `lean-concrete`. Kết luận đạt khi tỷ lệ sử dụng ≤ 1 + 1·10⁻⁹ (dung sai số học, tránh kết luận phụ thuộc làm tròn dấu phẩy động khi tỷ lệ sát 1). ĐK2 dùng max(σ_tmax, 0) (U-10, kỹ sư chốt 10/12/2026; khác bảng tính). Móng `asphalt`: k_n theo cờ `asphaltInterlayer`, cảnh báo ASPHALT-BASE-KN (U-12). Với 8.3, `Db`, `kn`, `rBeta`, `zeta` trả 0 như bảng tính. Đã bỏ loại móng `old-asphalt-deflection` (KB3 sẽ thêm nhánh riêng ở P6).
+Cài đặt P1 (10/12/2026): `src/materials.ts`, `foundation.ts`, `model83.ts`, `model84.ts`, `thermal.ts`, `checks.ts` là hàm thuần một công thức; `check.ts` (`checkRigidPavement`) ghép chuỗi và ghi trace; `sweep.ts` (`sweepThickness`) quét h_c cho G5. Chọn mô hình: móng `granular` → 8.3, mọi móng có chất liên kết (`cement-treated`, `asphalt`, `lean-concrete`) → 8.4; ĐK3 chỉ với `lean-concrete`. Kết luận đạt khi tỷ lệ sử dụng ≤ 1 + 1·10⁻⁹ (dung sai số học, tránh kết luận phụ thuộc làm tròn dấu phẩy động khi tỷ lệ sát 1). ĐK2 dùng max(σ_tmax, 0) (U-10, kỹ sư chốt 10/12/2026; khác bảng tính). Móng `asphalt`: k_n luôn theo BT (28) với E_b nhập (U-12, kỹ sư chốt 14/12/2026), `asphaltInterlayer` chỉ nhận `false`; thông tin ASPHALT-BASE-KN nhắc E_b lấy ở 10–15 °C (Điều 9.2). Kiểm chứng bằng golden G3e (tính độc lập). Với 8.3, `Db`, `kn`, `rBeta`, `zeta` trả 0 như bảng tính. Đã bỏ loại móng `old-asphalt-deflection` (KB3 sẽ thêm nhánh riêng ở P6).
 
 Lưu ý: bảng tính KT D99 = γ_r·k_f,b·k_c·σ_bps (đã nhân γ_r) nên khóa `dk3Stress` là vế trái của (8), không phải σ_bpr.
 
@@ -89,7 +89,7 @@ Lưu ý: bảng tính KT D99 = γ_r·k_f,b·k_c·σ_bps (đã nhân γ_r) nên k
 | (28) | C_L = 1 − [1/(1+ζ)]·(…như 23…), t = L/(3r_g) | 8.4.5 | KT D84 | CL |
 | (28) | ζ = −[(k_n·r_g⁴ − D_c)·r_β³] / [(k_n·r_β⁴ − D_c)·r_g³] | 8.4.5 | KT D72 | zeta |
 | (28) | r_β = [D_c·D_b / ((D_c + D_b)·k_n)]^(1/4) | 8.4.5 | KT D71 | rBeta |
-| (28) | k_n = ½·(h_c/E_c + h_b/E_b)⁻¹; có lớp BTN cách ly: k_n = 3000 MPa/m | 8.4.5 | KT D70 | kn |
+| (28) | k_n = ½·(h_c/E_c + h_b/E_b)⁻¹; có lớp BTN cách ly trên móng gia cố xi măng / BT nghèo: k_n = 3000 MPa/m; móng trên BTN luôn tính theo công thức (U-12) | 8.4.5, 9.2 | KT D70 | kn |
 
 Nhận định của bảng tính (không có trong tiêu chuẩn): k_t = 0 khi σ_tmax ≤ 0 và chặn k_t ≥ 0. Xảy ra thật với h_c lớn (G5: h_c = 0,35 m cho σ_tmax < 0). Phải gắn `engineeringJudgment: true`.
 
@@ -139,10 +139,10 @@ Cài đặt P2 (11/12/2026): `src/constructive.ts` (`checkConstructive`), `src/j
 | η | Bảng A.2 | Không xét đường trạm thu phí; thiếu bề rộng phần xe chạy với cấp III↓ → `not-evaluated` |
 | L tối đa | Điều 5.1.1 | T_g ≥ T_g miền Nam (92 °C/m) thì L ≤ 4,8 m – nhận định cách nhận biết miền Nam qua T_g như D121 |
 | Chiều dày móng dưới | Điều 5.2.6 | **Mới, ngoài bảng tính** (U-08): chỉ xét lớp có khai báo `material`; ngoài khoảng → cảnh báo |
-| Thanh truyền lực | Bảng 6 | Dòng h lớn hơn gần nhất (U-04); h < 200 mm → cảnh báo U-04-BELOW |
-| Thanh liên kết | Bảng 5 | U-05; h trong khe trống của bảng → U-05-GAP; B > 4,5 m → U-05-WIDTH |
+| Thanh truyền lực | Bảng 6 | Dòng h lớn hơn gần nhất; h < 200 mm → dòng 200, cảnh báo ngoài bảng U-04-BELOW (U-04, kỹ sư chốt 14/12/2026) |
+| Thanh liên kết | Bảng 5 | h ≤ 250 mm → Ø14, còn lại Ø16; cấp B lớn hơn gần nhất (U-05, kỹ sư chốt 14/12/2026); h trong khe trống của bảng → U-05-GAP; B > 4,5 m → U-05-WIDTH |
 | Cắt khe co | Điều 6.2.4 | Có thanh truyền lực khi bắt buộc **hoặc** `joints.dowels = true` (bảng tính chỉ xét bắt buộc; khác nhau chỉ khi kỹ sư tự bố trí ở quy mô dưới Nặng) |
-| Cắt khe dọc | Điều 6.1.2 | Theo móng trên (U-06, chờ kỹ sư) |
+| Cắt khe dọc | Điều 6.1.2 | Theo lớp ngay dưới tấm (móng trên), có lớp BTN cách ly vẫn xét móng trên (U-06, kỹ sư chốt 14/12/2026) |
 | Mở rộng móng trên | Điều 5.2.8 | `coefficients.baseWidening` (300/650 mm mỗi bên), trả kèm kết quả khe nối |
 
 h dùng chọn dòng Bảng 5, 6 là h_tk làm tròn đến mm (D128) – bước chọn dòng bảng, không phải làm tròn trong chuỗi tính.

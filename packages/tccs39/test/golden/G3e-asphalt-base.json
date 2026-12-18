@@ -1,0 +1,250 @@
+{
+  "id": "G3e-asphalt-base",
+  "group": "G3",
+  "title": "Biến thể G3 – móng trên BTN, k_n theo BT (28) (U-12, kỹ sư chốt 14/12/2026)",
+  "source": {
+    "type": "independent-calculation",
+    "description": "Tính độc lập, không phải bảng tính: tools/golden-extract/independent_g3e.py viết lại chuỗi công thức mô hình 8.4 từ docs/formulas.md bằng Python, không gọi lõi TypeScript. Bảng tính chưa có lựa chọn móng BTN.",
+    "extractedAt": "2026-12-14",
+    "basedOn": "G3-sheet-current (đầu vào giữ nguyên, chỉ thay móng trên)"
+  },
+  "model": "8.4",
+  "input": {
+    "roadClass": "III",
+    "gammaR": 1.13,
+    "Pm": 180.0,
+    "Tg": 92.0,
+    "L": 4.5,
+    "B": 3.5,
+    "carriagewayWidth": 12.0,
+    "slab": {
+      "hc": 0.24,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    },
+    "base": {
+      "type": "asphalt",
+      "hb": 0.1,
+      "Eb": 1800.0,
+      "muB": 0.25,
+      "asphaltInterlayer": false
+    },
+    "subbaseLayers": [
+      {
+        "h": 0.15,
+        "E": 260.0
+      }
+    ],
+    "E0": 40.0,
+    "shoulder": "same-thickness",
+    "Ne": 6349626.909776813
+  },
+  "expected": {
+    "trafficClass": {
+      "value": "heavy",
+      "unit": "-",
+      "ref": "Bảng 1"
+    },
+    "model": {
+      "value": "8.4",
+      "unit": "-",
+      "ref": "Điều 8.2.1"
+    },
+    "alphaC": {
+      "value": 1e-05,
+      "unit": "1/°C",
+      "ref": "Bảng 10"
+    },
+    "Ec": {
+      "value": 31000.0,
+      "unit": "MPa",
+      "ref": "Bảng 11"
+    },
+    "hx": {
+      "value": 0.15,
+      "unit": "m",
+      "ref": "BT (15)"
+    },
+    "Ex": {
+      "value": 260.0,
+      "unit": "MPa",
+      "ref": "BT (13)"
+    },
+    "alpha": {
+      "value": 0.36674880392967085,
+      "unit": "-",
+      "ref": "BT (14)"
+    },
+    "Et": {
+      "value": 79.46849578489429,
+      "unit": "MPa",
+      "ref": "BT (12)"
+    },
+    "Dc": {
+      "value": 36.534015345268536,
+      "unit": "MN.m",
+      "ref": "BT (11)"
+    },
+    "Db": {
+      "value": 0.16000000000000003,
+      "unit": "MN.m",
+      "ref": "BT (25)"
+    },
+    "r": {
+      "value": 0.9352307666424983,
+      "unit": "m",
+      "ref": "BT (25)"
+    },
+    "kn": {
+      "value": 7899.20724801812,
+      "unit": "MPa/m",
+      "ref": "BT (28) – U-12: móng BTN luôn tính theo công thức"
+    },
+    "rBeta": {
+      "value": 0.06701309259796591,
+      "unit": "m",
+      "ref": "BT (28)"
+    },
+    "zeta": {
+      "value": 0.06075026338311895,
+      "unit": "-",
+      "ref": "BT (28)"
+    },
+    "kr": {
+      "value": 0.87,
+      "unit": "-",
+      "ref": "Điều 8.3.1"
+    },
+    "kc": {
+      "value": 1.05,
+      "unit": "-",
+      "ref": "Điều 8.3.1"
+    },
+    "kf": {
+      "value": 2.442061786687549,
+      "unit": "-",
+      "ref": "BT (16)"
+    },
+    "sigmaPs": {
+      "value": 1.8203080849396152,
+      "unit": "MPa",
+      "ref": "BT (25)"
+    },
+    "sigmaPr": {
+      "value": 4.060785947798583,
+      "unit": "MPa",
+      "ref": "BT (10)"
+    },
+    "sigmaPm": {
+      "value": 3.163013553125744,
+      "unit": "MPa",
+      "ref": "BT (25), Điều 8.4.3"
+    },
+    "sigmaPmax": {
+      "value": 2.8894128807803674,
+      "unit": "MPa",
+      "ref": "BT (20)"
+    },
+    "t": {
+      "value": 1.6038822219087565,
+      "unit": "-",
+      "ref": "BT (28)"
+    },
+    "CL": {
+      "value": 0.6150336425527574,
+      "unit": "-",
+      "ref": "BT (28)"
+    },
+    "BL": {
+      "value": 0.3210351015047301,
+      "unit": "-",
+      "ref": "BT (23)"
+    },
+    "sigmaTmax": {
+      "value": 1.0987105313897885,
+      "unit": "MPa",
+      "ref": "BT (22)"
+    },
+    "kt": {
+      "value": 0.2515605382046084,
+      "unit": "-",
+      "ref": "BT (24)"
+    },
+    "sigmaTr": {
+      "value": 0.2763922126074865,
+      "unit": "MPa",
+      "ref": "BT (21)"
+    },
+    "dk1Stress": {
+      "value": 4.901011321258858,
+      "unit": "MPa",
+      "ref": "BT (6)"
+    },
+    "dk1": {
+      "value": "pass",
+      "unit": "-",
+      "ref": "BT (6)"
+    },
+    "dk1Ratio": {
+      "value": 0.9802022642517716,
+      "unit": "-",
+      "ref": "BT (6)"
+    },
+    "dk2Stress": {
+      "value": 4.506579455752275,
+      "unit": "MPa",
+      "ref": "BT (7)"
+    },
+    "dk2": {
+      "value": "pass",
+      "unit": "-",
+      "ref": "BT (7)"
+    },
+    "dk2Ratio": {
+      "value": 0.9013158911504551,
+      "unit": "-",
+      "ref": "BT (7)"
+    },
+    "dk3": {
+      "value": "not-required",
+      "unit": "-",
+      "ref": "BT (8): chỉ móng BT nghèo"
+    },
+    "strengthOk": {
+      "value": "pass",
+      "unit": "-",
+      "ref": "BT (6), (7)"
+    },
+    "hDesign": {
+      "value": 0.246,
+      "unit": "m",
+      "ref": "Điều 4.1.2"
+    }
+  },
+  "tolerance": {
+    "rel": 0.001,
+    "reason": "Hai cài đặt độc lập của cùng chuỗi công thức, không làm tròn trung gian; giữ dung sai 0,1% như golden bảng tính."
+  },
+  "handCheck": {
+    "kn": {
+      "formula": "k_n = ½·(h_c/E_c + h_b/E_b)⁻¹ = ½·(0,24/31000 + 0,10/1800)⁻¹ = ½ / (7,7419·10⁻⁶ + 5,5556·10⁻⁵) = ½ / 6,3298·10⁻⁵",
+      "value": 7899.2,
+      "unit": "MPa/m",
+      "note": "Khác 3000 MPa/m của lớp BTN cách ly (Điều 8.4.5) khoảng 163,3 %."
+    }
+  },
+  "engineerDecisions": [
+    {
+      "id": "U-12",
+      "decidedBy": "anh Yan (kỹ sư)",
+      "decidedAt": "2026-12-14",
+      "decision": "Móng trên bằng BTN luôn tính k_n theo BT (28) với E_b nhập (E_b lấy ở 10–15 °C, Điều 9.2), không dùng 3000 MPa/m. Móng BTN không khai báo thêm lớp BTN cách ly (asphaltInterlayer: true → INVALID_INPUT)."
+    }
+  ],
+  "notes": [
+    "Không có số nào đọc từ bảng tính; golden này kiểm chứng nhánh móng BTN của lõi bằng một cài đặt độc lập.",
+    "μ_b = 0,25 và E_b = 1800 MPa là số giả định cho case kiểm chứng, không phải khuyến nghị thiết kế."
+  ]
+}

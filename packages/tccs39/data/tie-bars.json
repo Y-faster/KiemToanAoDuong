@@ -7,7 +7,7 @@
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
   "reviewedByEngineer": false,
-  "note": "'spacing[].distanceM' là khoảng cách đến khe dọc liền kề không bố trí thanh liên kết (m). Bảng 5 không phủ h < 200 mm và 250 < h < 260 mm; bảng tính lấy h ≤ 250 → Ø14, còn lại Ø16, và lấy cấp khoảng cách lớn hơn gần nhất (U-05). Thép có gờ, đặt giữa chiều dày, chống gỉ 100 mm đoạn giữa (Điều 6.1.4).",
+  "note": "'spacing[].distanceM' là khoảng cách đến khe dọc liền kề không bố trí thanh liên kết (m). Bảng 5 không phủ h < 200 mm và 250 < h < 260 mm; bảng tính lấy h ≤ 250 → Ø14, còn lại Ø16, và lấy cấp khoảng cách lớn hơn gần nhất (U-05, kỹ sư chốt 14/12/2026). Thép có gờ, đặt giữa chiều dày, chống gỉ 100 mm đoạn giữa (Điều 6.1.4).",
   "records": [
     {
       "hMinMm": 200,

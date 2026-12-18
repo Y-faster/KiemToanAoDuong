@@ -42,9 +42,11 @@ export const baseSchema = z.discriminatedUnion("type", [
   z.strictObject({
     type: z.literal("asphalt"),
     hb: positive,
+    /** E_b của BTN lấy ở 10–15 °C (Điều 9.2); k_n luôn theo BT (28) (U-12, kỹ sư chốt 14/12/2026). */
     Eb: positive,
     muB: poisson,
-    asphaltInterlayer: z.boolean()
+    /** Móng trên đã là BTN: không khai báo thêm lớp BTN cách ly (U-12). */
+    asphaltInterlayer: z.literal(false, { error: "Móng trên bằng BTN không có lớp BTN cách ly riêng; k_n tính theo BT (28) (U-12)" })
   }),
   z.strictObject({
     type: z.literal("lean-concrete"),

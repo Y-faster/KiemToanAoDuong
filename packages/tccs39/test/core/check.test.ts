@@ -1,6 +1,6 @@
 import { CalcError } from "@kiemtoan/pave-common";
 import { describe, expect, it } from "vitest";
-import { checkRigidPavement, pavementInputSchema, sweepThickness, type PavementInput } from "../../src/index.js";
+import { checkRigidPavement, designJoints, pavementInputSchema, rigidQuantities, sweepThickness, type PavementInput } from "../../src/index.js";
 import { readGoldenFile } from "../helpers/golden.js";
 
 const g3 = pavementInputSchema.parse(readGoldenFile("G3-sheet-current.json").input);
@@ -33,7 +33,28 @@ describe("checkRigidPavement – nhánh và biên", () => {
     const v = checkRigidPavement(input).values;
     expect(v.model).toBe("8.4");
     expect(v.dk3).toBe("not-required");
-    expect(checkRigidPavement(input).warnings.find((w) => w.code === "ASPHALT-BASE-KN")?.engineeringJudgment).toBe(true);
+    expect(checkRigidPavement(input).warnings.find((w) => w.code === "ASPHALT-BASE-KN")?.engineeringJudgment).toBe(false);
+  });
+
+  // U-12 (kỹ sư chốt 14/12/2026): móng BTN luôn tính k_n theo BT (28), không dùng 3000 MPa/m.
+  it("móng BTN: k_n = ½·(h_c/E_c + h_b/E_b)⁻¹, thông tin E_b ở 10–15 °C (Điều 9.2)", () => {
+    const input: PavementInput = { ...g3, base: { type: "asphalt", hb: 0.1, Eb: 1800, muB: 0.25, asphaltInterlayer: false } };
+    const res = checkRigidPavement(input);
+    expect(res.values.kn).toBeCloseTo(0.5 / (0.24 / 31000 + 0.1 / 1800), 9);
+    expect(res.trace.find((t) => t.symbol === "k_n")?.clause).toBe("BT (28)");
+    const info = res.warnings.find((w) => w.code === "ASPHALT-BASE-KN");
+    expect(info?.message).toContain("10–15 °C");
+    expect(info?.clause).toContain("9.2");
+  });
+
+  it("móng BTN khai báo thêm lớp BTN cách ly → INVALID_INPUT (U-12)", () => {
+    const bad: PavementInput = { ...g3, base: { type: "asphalt", hb: 0.1, Eb: 1800, muB: 0.25, asphaltInterlayer: false } };
+    // Kiểu tĩnh đã chặn `true`; dữ liệu từ UI/JSON chưa qua kiểu tĩnh thì lõi vẫn phải chặn.
+    Object.assign(bad.base, { asphaltInterlayer: true });
+    expect(pavementInputSchema.safeParse(bad).success).toBe(false);
+    expect(codeOf(() => checkRigidPavement(bad))).toBe("INVALID_INPUT");
+    expect(codeOf(() => designJoints(bad))).toBe("INVALID_INPUT");
+    expect(codeOf(() => rigidQuantities(bad))).toBe("INVALID_INPUT");
   });
 
   it("8.4 không có lớp dưới móng (h_x = 0) → E_t = E_0, có cảnh báo nhận định", () => {

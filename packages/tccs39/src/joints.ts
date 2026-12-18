@@ -37,7 +37,7 @@ export type JointValues = {
   /** Khe co giả: chiều sâu cắt min–max (mm), phân số h theo có/không thanh truyền lực – Điều 6.2.4. */
   contractionCutDepth: { minMm: number; maxMm: number; ratio: { min: number; max: number }; withDowel: boolean };
   contractionCutWidthMm: { min: number; max: number };
-  /** Khe dọc giả có thanh liên kết – Điều 6.1.2 (xét lớp ngay dưới tấm – U-06). */
+  /** Khe dọc giả có thanh liên kết – Điều 6.1.2 (xét lớp ngay dưới tấm – U-06, kỹ sư chốt 14/12/2026). */
   longitudinalCutDepth: { depthMm: number; ratio: number };
   /** Tấm làn ngoài khi tiếp giáp lề đất (m) – Điều 5.1.3. */
   outerSlabWidth: number;
@@ -91,12 +91,13 @@ export function designJoints(input: PavementInput, data: Tccs39Data = loadTccs39
   rec.record("cắt khe co", `${contractionCutDepth.minMm}–${contractionCutDepth.maxMm}`, "mm", withDowel ? "(1/4–1/3)·h, có thanh truyền lực" : "(1/5–1/4)·h, không thanh truyền lực", "Điều 6.2.4");
   const cw = coefficient(data, "contractionCutWidthMm");
 
-  // Khe dọc giả – Điều 6.1.2. U-06: bảng tính xét lớp ngay dưới tấm (móng trên), văn bản nói "lớp móng dưới".
+  // Khe dọc giả – Điều 6.1.2. U-06 (kỹ sư chốt 14/12/2026): xét lớp ngay dưới tấm (móng trên), như bảng tính;
+  // có lớp BTN cách ly vẫn xét theo loại móng trên.
   const lr = coefficient(data, "longitudinalCutDepthRatio").cases;
   const lRatio = inp.base.type === "granular" ? lr.granular : lr.bound;
   const longitudinalCutDepth = { depthMm: hMm * lRatio, ratio: lRatio };
-  rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h theo móng trên ${inp.base.type}`, "Điều 6.1.2", "engineering-judgment");
-  rec.warn({ code: "U-06", message: "Chiều sâu cắt khe dọc xét theo lớp ngay dưới tấm (móng trên) như bảng tính; Điều 6.1.2 ghi 'lớp móng dưới' – chờ kỹ sư chọn cách hiểu.", clause: "Điều 6.1.2", engineeringJudgment: true });
+  rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h theo móng trên ${inp.base.type}${inp.base.type !== "granular" && inp.base.asphaltInterlayer ? " (có lớp BTN cách ly, vẫn xét móng trên)" : ""}`, "Điều 6.1.2", "engineering-judgment");
+  rec.warn({ code: "U-06", message: "Chiều sâu cắt khe dọc xét theo lớp ngay dưới tấm (móng trên); có lớp BTN cách ly vẫn xét theo móng trên. Điều 6.1.2 ghi 'lớp móng dưới' – cách hiểu do kỹ sư chốt 14/12/2026.", clause: "Điều 6.1.2", engineeringJudgment: true });
 
   const outerSlabWidth = rec.record("B ngoài", inp.B + coefficient(data, "outerLaneExtraWidth").value, "m", "B + 0,6 khi tiếp giáp lề đất", "Điều 5.1.3");
 
@@ -126,7 +127,7 @@ export function designJoints(input: PavementInput, data: Tccs39Data = loadTccs39
   };
 }
 
-/** Bảng 6: dòng có h lớn hơn gần nhất (U-04); h < dòng nhỏ nhất vẫn lấy dòng nhỏ nhất kèm cảnh báo. */
+/** Bảng 6: dòng có h lớn hơn gần nhất; h < dòng nhỏ nhất lấy dòng nhỏ nhất kèm cảnh báo ngoài bảng (U-04, kỹ sư chốt 14/12/2026). */
 function dowelSpec(data: Tccs39Data, hMm: number, rec: Recorder): DowelSpec {
   const rows = [...data.dowels.records].sort((a, b) => a.hMm - b.hMm);
   const first = rows[0];
@@ -134,9 +135,9 @@ function dowelSpec(data: Tccs39Data, hMm: number, rec: Recorder): DowelSpec {
   if (first === undefined || last === undefined) throw new CalcError("MISSING_DATA", "Bảng 6 trống");
   const row = rows.find((r) => hMm <= r.hMm) ?? last;
   if (hMm < first.hMm) {
-    rec.warn({ code: "U-04-BELOW", message: `h = ${hMm} mm nhỏ hơn dòng nhỏ nhất của Bảng 6 (${first.hMm} mm): ngoài bảng, tạm lấy dòng ${first.hMm} mm như bảng tính.`, clause: "Bảng 6", engineeringJudgment: true });
+    rec.warn({ code: "U-04-BELOW", message: `h = ${hMm} mm nhỏ hơn dòng nhỏ nhất của Bảng 6 (${first.hMm} mm): ngoài bảng, lấy dòng ${first.hMm} mm (U-04, kỹ sư chốt 14/12/2026).`, clause: "Bảng 6", engineeringJudgment: true });
   }
-  rec.warn({ code: "U-04", message: "Thanh truyền lực lấy dòng Bảng 6 có chiều dày lớn hơn gần nhất (nhận định của bảng tính; Bảng 6 'có thể tham khảo').", clause: "Bảng 6, Điều 6.2.6", engineeringJudgment: true });
+  rec.warn({ code: "U-04", message: "Thanh truyền lực lấy dòng Bảng 6 có chiều dày lớn hơn gần nhất (Bảng 6 'có thể tham khảo'; quy tắc do kỹ sư chốt 14/12/2026).", clause: "Bảng 6, Điều 6.2.6", engineeringJudgment: true });
   return {
     tableRowHMm: row.hMm,
     diameterMm: { ...row.diameterMm },
@@ -147,7 +148,7 @@ function dowelSpec(data: Tccs39Data, hMm: number, rec: Recorder): DowelSpec {
 }
 
 /**
- * Bảng 5: h ≤ cận trên của dòng Ø14 → Ø14, còn lại Ø16 (Bảng 5 bỏ trống 251–259 mm và < 200 mm – U-05);
+ * Bảng 5: h ≤ cận trên của dòng Ø14 → Ø14, còn lại Ø16 (Bảng 5 bỏ trống 251–259 mm và < 200 mm – U-05, kỹ sư chốt 14/12/2026);
  * khoảng cách lấy cấp có khoảng cách đến khe dọc ≥ B gần nhất; B lớn hơn cấp lớn nhất lấy cấp lớn nhất kèm cảnh báo.
  */
 function tieBarSpec(data: Tccs39Data, hMm: number, B: number, rec: Recorder): TieBarSpec {
@@ -160,11 +161,11 @@ function tieBarSpec(data: Tccs39Data, hMm: number, B: number, rec: Recorder): Ti
   const step = steps.find((s) => B <= s.distanceM) ?? lastStep;
   const inGap = hMm < row.hMinMm || (row.hMaxMm !== null && hMm > row.hMaxMm);
   if (inGap) {
-    rec.warn({ code: "U-05-GAP", message: `h = ${hMm} mm không thuộc dòng nào của Bảng 5; lấy Ø${row.diameterMm} như bảng tính.`, clause: "Bảng 5", engineeringJudgment: true });
+    rec.warn({ code: "U-05-GAP", message: `h = ${hMm} mm không thuộc dòng nào của Bảng 5; lấy Ø${row.diameterMm} (h ≤ 250 mm → Ø14; U-05, kỹ sư chốt 14/12/2026).`, clause: "Bảng 5", engineeringJudgment: true });
   }
   if (B > lastStep.distanceM) {
     rec.warn({ code: "U-05-WIDTH", message: `B = ${B} m lớn hơn cấp lớn nhất của Bảng 5 (${lastStep.distanceM} m); lấy khoảng cách của cấp lớn nhất.`, clause: "Bảng 5", engineeringJudgment: true });
   }
-  rec.warn({ code: "U-05", message: "Thanh liên kết: đường kính theo h (≤ 250 mm → Ø14), khoảng cách lấy cấp B lớn hơn gần nhất (nhận định của bảng tính).", clause: "Bảng 5, Điều 6.1.4", engineeringJudgment: true });
+  rec.warn({ code: "U-05", message: "Thanh liên kết: đường kính theo h (≤ 250 mm → Ø14), khoảng cách lấy cấp B lớn hơn gần nhất (quy tắc do kỹ sư chốt 14/12/2026).", clause: "Bảng 5, Điều 6.1.4", engineeringJudgment: true });
   return { diameterMm: row.diameterMm, lengthMm: row.lengthMm, spacingMm: step.spacingMm, spacingRowDistanceM: step.distanceM };
 }
