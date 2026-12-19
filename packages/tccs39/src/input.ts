@@ -75,6 +75,8 @@ export const pavementInputSchema = z.strictObject({
   /** Chiều rộng tấm B (m). */
   B: positive,
   carriagewayWidth: positive.optional(),
+  /** Chiều rộng vệt rải (m) – xét khe dọc giả theo Điều 6.1.2 (> 4,5 m). Bỏ trống: chưa đánh giá. */
+  pavingWidth: positive.optional(),
   shoulder: shoulderSchema,
   slab: z.strictObject({
     hc: positive,

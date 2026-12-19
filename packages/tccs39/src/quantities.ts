@@ -83,6 +83,25 @@ const BASE_NAME: Record<PavementInput["base"]["type"], string> = {
   asphalt: "Móng trên BTN / đá dăm trộn nhựa"
 };
 
+type SurfaceLayer = Tccs39Data["baseRequirements"]["baseSurfaceLayers"][number];
+
+const vn = (x: number): string => String(x).replace(".", ",");
+
+/** "Láng nhựa ≥ 10 mm / màng chống thấm ≥ 0,20 L/m² (tưới 2 lần) trên móng trên … (Điều 5.2.4)" – dựng từ data. */
+function surfaceDescription(layer: SurfaceLayer, baseType: PavementInput["base"]["type"]): string {
+  const opts = layer.options.map((o) => {
+    const parts = [o.material];
+    if (o.minThicknessM !== undefined) parts.push(`≥ ${vn(o.minThicknessM * 1000)} mm`);
+    // Lượng tưới ghi 2 chữ số thập phân như Điều 5.2.4 ("0,20 L/m²").
+    if (o.minRateLPerM2 !== undefined) parts.push(`≥ ${o.minRateLPerM2.toFixed(2).replace(".", ",")} L/m²`);
+    if (o.applications !== undefined) parts.push(`(tưới ${o.applications} lần)`);
+    return parts.join(" ");
+  });
+  const prefix = layer.work === "separation-layer" ? "lớp ngăn cách " : "";
+  const text = `${prefix}${opts.join(" / ")} trên ${BASE_NAME[baseType].toLowerCase()} (${layer.source})`;
+  return text.charAt(0).toUpperCase() + text.slice(1);
+}
+
 /**
  * Tham số thứ hai nhận chuỗi `SlabQuantityBasis` (cách gọi cũ) hoặc `RigidQuantityOptions`. Từ U-15 (13/12/2026) lõi sinh
  * thêm `formwork`, `surface-finish`, `curing`, `dowel-bars` (và `tack-coat` trên móng gia cố xi măng không có lớp BTN cách ly,
@@ -127,18 +146,12 @@ export function rigidQuantities(
     { work: "surface-finish", description: "Xoa mặt, tạo nhám mặt đường BTXM", unit: "m2", quantity: 1, formula: "1 m²" },
     { work: "curing", description: "Bảo dưỡng BTXM mặt đường", unit: "m2", quantity: 1, formula: "1 m²" }
   ];
+  // Lớp phủ mặt móng trên – Điều 5.2.4 (data `baseSurfaceLayers`). Có lớp BTN cách ly thì lớp này thay lớp phủ khác (U-15).
+  const surface = data.baseRequirements.baseSurfaceLayers.find((r) => r.baseType === base.type);
   if (base.type !== "granular" && base.asphaltInterlayer) {
     lines.push({ work: "asphalt-interlayer", description: "Lớp BTN cách ly trên móng (Điều 5.2.4, 8.4.5)", unit: "m2", quantity: 1, formula: "1 m²" });
-  } else if (base.type === "cement-treated") {
-    lines.push({
-      work: "tack-coat",
-      description: "Láng nhựa ≥ 10 mm / màng chống thấm ≥ 0,20 L/m² trên móng gia cố xi măng (Điều 5.2.4)",
-      unit: "m2",
-      quantity: 1,
-      formula: "1 m²"
-    });
-  } else if (base.type === "granular") {
-    lines.push({ work: "separation-layer", description: "Lớp ngăn cách giấy dầu / vải địa kỹ thuật trên móng CPĐD (Điều 5.2.4)", unit: "m2", quantity: 1, formula: "1 m²" });
+  } else if (surface !== undefined && surface.work !== "asphalt-interlayer") {
+    lines.push({ work: surface.work, description: surfaceDescription(surface, base.type), unit: "m2", quantity: 1, formula: "1 m²" });
   }
   lines.push({ work: `base:${base.type}`, description: BASE_NAME[base.type], unit: "m3", quantity: base.hb, formula: `1 m² × h_b = 1 × ${base.hb}` });
   subbaseLayers.forEach((layer, i) => {
@@ -178,6 +191,11 @@ function dowelLine(input: PavementInput, pourLength: number, pourName: string, d
   const length = dowel.minLengthMm / 1000;
   const rho = coefficient(data, "steelDensity").value;
   const barMass = (Math.PI / 4) * d * d * length * rho;
+  // Khe ngừng thi công có thanh truyền lực khi data ghi bắt buộc (Điều 6.2.2, Hình 7).
+  const atConstruction = values.constructionJoint.dowelRequired === "required";
+  if (!contractionCutDepth.withDowel && !atConstruction) {
+    return { work: "dowel-bars", description: "Thép thanh truyền lực", unit: "kg", quantity: 0, formula: "khe co không có thanh, khe ngừng thi công không bắt buộc thanh" };
+  }
   const spacing = contractionCutDepth.withDowel ? L : pourLength;
   const where = contractionCutDepth.withDowel
     ? `khe co có thanh truyền lực, 1 khe / tấm: n/(B·L) = n/(${B}·${L})`

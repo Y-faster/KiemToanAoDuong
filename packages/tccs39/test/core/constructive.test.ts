@@ -147,6 +147,46 @@ describe("joints – Mục VIII bảng tính", () => {
     expect(v.expansionJoint.minSpacingM).toEqual({ min: 54, max: 67.5 });
     expect(v.baseWidening).toEqual({ simple: 0.3, slipForm: 0.65 });
   });
+
+  it("khe ngừng thi công (Điều 6.2.2, Hình 7): có thanh truyền lực, cắt (1/5–1/4)·h kể cả khi khe co có thanh", () => {
+    const v = designJoints(g3).values;
+    // G3 h_tk = 246 mm; khe co có thanh (quy mô nặng) cắt (1/4–1/3)·h, khe ngừng vẫn (1/5–1/4)·h theo Hình 7.
+    expect(v.contractionCutDepth.withDowel).toBe(true);
+    expect(v.constructionJoint.dowelRequired).toBe("required");
+    expect(v.constructionJoint.cutDepth.ratio).toEqual({ min: 0.2, max: 0.25 });
+    expect(v.constructionJoint.cutDepth.minMm).toBeCloseTo(246 * 0.2, 9);
+    expect(v.constructionJoint.cutDepth.maxMm).toBeCloseTo(246 * 0.25, 9);
+    expect(v.constructionJoint.cutWidthMm).toEqual({ min: 3, max: 8 });
+    // Quy mô trung bình (khe co không bắt buộc thanh): khe ngừng vẫn phải có thanh.
+    expect(designJoints({ ...g3, Ne: 2e5 }).values.constructionJoint.dowelRequired).toBe("required");
+  });
+
+  it("khe dãn có thanh truyền lực di động (Điều 6.2.5, Hình 10)", () => {
+    expect(designJoints(g3).values.expansionJoint.dowelRequired).toBe("required");
+    expect(designJoints({ ...g3, Ne: 2e5 }).values.expansionJoint.dowelRequired).toBe("required");
+  });
+
+  it("khe dọc giả chỉ khi vệt rải > 4,5 m (Điều 6.1.2); chưa nhập vệt rải thì chưa đánh giá", () => {
+    const status = (inp: PavementInput) => designJoints(inp).values.longitudinalFalseJoint;
+    expect(status(g3)).toEqual({ status: "not-evaluated", pavingWidthThresholdM: 4.5 });
+    expect(designJoints(g3).warnings.some((w) => w.code === "PAVING-WIDTH")).toBe(true);
+    expect(status({ ...g3, pavingWidth: 7 }).status).toBe("required");
+    expect(status({ ...g3, pavingWidth: 4.5 }).status).toBe("not-required");
+    expect(status({ ...g3, pavingWidth: 4.5 + 1e-12 }).status).toBe("not-required");
+    expect(status({ ...g3, pavingWidth: 3.5 }).status).toBe("not-required");
+    expect(designJoints({ ...g3, pavingWidth: 7 }).warnings.some((w) => w.code === "PAVING-WIDTH")).toBe(false);
+    // Chiều sâu cắt khe dọc giả (golden) không đổi.
+    expect(designJoints({ ...g3, pavingWidth: 7 }).values.longitudinalCutDepth).toEqual(designJoints(g3).values.longitudinalCutDepth);
+  });
+
+  it("đọc điều kiện từ data: bỏ khe ngừng khỏi requiredWhen.joints thì không còn bắt buộc thanh", () => {
+    const noJoints = { ...data, dowels: { ...data.dowels, requiredWhen: { ...data.dowels.requiredWhen, joints: [] } } };
+    const v = designJoints(g3, noJoints).values;
+    expect(v.constructionJoint.dowelRequired).toBe("not-required");
+    expect(v.expansionJoint.dowelRequired).toBe("not-required");
+    // Quy mô trung bình, khe co không thanh, khe ngừng không bắt buộc: không có thép thanh truyền lực.
+    expect(rigidQuantities({ ...g3, Ne: 2e5 }, {}, noJoints).find((l) => l.work === "dowel-bars")?.quantity).toBe(0);
+  });
 });
 
 describe("quantities – khối lượng /m²", () => {
@@ -220,6 +260,19 @@ describe("quantities – khối lượng /m²", () => {
     expect(cut({ ...g3, carriagewayWidth: 3.5 })).toBe(0);
     expect(cut({ ...g3, carriagewayWidth: 3 })).toBe(0);
     expect(cut(without(g3, "carriagewayWidth"))).toBeCloseTo(1 / 3.5, 12);
+  });
+
+  it("lớp phủ mặt móng trên lấy từ data Điều 5.2.4 (mô tả dựng từ số trong data)", () => {
+    const tack = rigidQuantities(g3).find((l) => l.work === "tack-coat");
+    expect(tack?.description).toBe("Láng nhựa ≥ 10 mm / màng chống thấm ≥ 0,20 L/m² (tưới 2 lần) trên móng trên cấp phối đá dăm gia cố xi măng (Điều 5.2.4)");
+    const granular: PavementInput = { ...g3, base: { type: "granular", hb: 0.2, Eb: 300 }, subbaseLayers: [] };
+    expect(rigidQuantities(granular).find((l) => l.work === "separation-layer")?.description).toBe(
+      "Lớp ngăn cách giấy dầu / vải địa kỹ thuật trên móng trên cấp phối đá dăm (Điều 5.2.4)"
+    );
+    // Bỏ bản ghi móng gia cố xi măng khỏi data thì không sinh dòng tack-coat.
+    const layers = data.baseRequirements.baseSurfaceLayers.filter((r) => r.baseType !== "cement-treated");
+    const noTack = { ...data, baseRequirements: { ...data.baseRequirements, baseSurfaceLayers: layers } };
+    expect(rigidQuantities(g3, {}, noTack).map((l) => l.work)).not.toContain("tack-coat");
   });
 
   it("lớp ngăn cách giấy dầu / vải địa trên móng CPĐD (Điều 5.2.4); móng khác không có", () => {

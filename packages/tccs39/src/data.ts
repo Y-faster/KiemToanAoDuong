@@ -89,7 +89,29 @@ export const baseRequirementsSchema = dataFile(
       source: src,
       note
     }),
-    asphaltInterlayerOnLeanConcrete: z.strictObject({ required: z.boolean(), minThicknessM: z.number(), source: src }),
+    /** Lớp phủ bắt buộc trên mặt móng trên theo loại móng – Điều 5.2.4. Loại móng không có bản ghi: điều khoản không nêu. */
+    baseSurfaceLayers: z
+      .array(
+        z.strictObject({
+          baseType,
+          /** Mã công tác khối lượng tương ứng (`rigidQuantities`). */
+          work: z.enum(["asphalt-interlayer", "tack-coat", "separation-layer"]),
+          /** Các cách làm được phép (chọn một). */
+          options: z
+            .array(
+              z.strictObject({
+                /** Tên vật liệu / cách làm (tiếng Việt, theo lời văn điều khoản). */
+                material: z.string().trim().min(1),
+                minThicknessM: z.number().positive().optional(),
+                minRateLPerM2: z.number().positive().optional(),
+                applications: z.number().int().positive().optional()
+              })
+            )
+            .min(1),
+          source: src
+        })
+      )
+      .refine((rs) => new Set(rs.map((r) => r.baseType)).size === rs.length, "Mỗi loại móng chỉ một bản ghi Điều 5.2.4"),
     subbase: z.strictObject({
       requiredForTrafficClasses: z.array(trafficKey),
       source: src,
@@ -126,7 +148,13 @@ export const dowelsSchema = dataFile(
   }),
   {
     edgeDistanceMm: z.strictObject({ min: z.number(), max: z.number(), source: src }),
-    requiredWhen: z.strictObject({ trafficClasses: z.array(trafficKey), locations: z.array(src), source: src })
+    requiredWhen: z.strictObject({
+      trafficClasses: z.array(trafficKey),
+      locations: z.array(src),
+      source: src,
+      /** Loại khe ngang luôn có thanh truyền lực, không phụ thuộc quy mô: khe ngừng thi công (6.2.2), khe dãn (6.2.5). */
+      joints: z.array(z.strictObject({ joint: z.enum(["construction", "expansion"]), source: src, note }))
+    })
   }
 );
 
@@ -304,6 +332,9 @@ export const coefficientSchema = z.discriminatedUnion("key", [
     note
   }),
   bounds("contractionCutWidthMm", false),
+  bounds("constructionJointCutDepthRatio", true),
+  bounds("constructionJointCutWidthMm", false),
+  scalar("longitudinalFalseJointPavingWidth"),
   bounds("expansionJointWidthMm", false),
   bounds("expansionJointSpacingSlabLengths", false),
   scalar("steelDensity"),
