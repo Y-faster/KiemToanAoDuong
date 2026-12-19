@@ -171,9 +171,16 @@ export function checkConstructive(
   // P_m – Điều 8.2.7, A.5.
   const PmCheck = rec.record("CK P_m", pf(atLeast(inp.Pm, ctx.maxAxleLoad)), "-", `P_m ≥ trục nặng nhất của phổ trục (${ctx.maxAxleLoad} kN)`, "Điều 8.2.7, A.5");
 
-  // Lớp BTN cách ly trên móng BT nghèo – Điều 5.2.4.
-  const il = data.baseRequirements.asphaltInterlayerOnLeanConcrete;
-  const interlayerCheck = rec.record("CK BTN cách ly", base.type === "lean-concrete" && il.required ? pf(base.asphaltInterlayer) : "not-required", "-", `lớp BTN cách ly ≥ ${il.minThicknessM * 1000} mm`, il.source);
+  // Lớp BTN cách ly trên móng BT nghèo / BTĐL – Điều 5.2.4 (loại móng nào phải có lớp này lấy từ data).
+  const il = data.baseRequirements.baseSurfaceLayers.find((r) => r.baseType === base.type && r.work === "asphalt-interlayer");
+  const ilMinMm = (il?.options[0]?.minThicknessM ?? 0) * 1000;
+  const interlayerCheck = rec.record(
+    "CK BTN cách ly",
+    il !== undefined && base.type !== "granular" ? pf(base.asphaltInterlayer) : "not-required",
+    "-",
+    il === undefined ? `móng ${base.type}: Điều 5.2.4 không bắt buộc lớp BTN cách ly` : `lớp BTN cách ly ≥ ${ilMinMm} mm`,
+    il?.source ?? "Điều 5.2.4"
+  );
 
   // Chiều dày móng trên – Điều 5.2.2 (sơ bộ → cảnh báo).
   const hbRange = data.baseRequirements.baseThicknessRangesM.find((r) => r.baseType === base.type);

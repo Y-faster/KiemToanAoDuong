@@ -2,13 +2,11 @@
   "id": "base-requirements",
   "title": "Loại và chiều dày lớp móng trên, yêu cầu lớp móng dưới theo quy mô giao thông",
   "standard": "TCCS 39:2022/TCĐBVN",
-  "dataVersion": "0.2.1",
+  "dataVersion": "0.3.0",
   "source": "Bảng 3; Điều 5.2.1, 5.2.2, 5.2.4, 5.2.5, 5.2.6",
-  "extractedAt": "2026-12-10",
+  "extractedAt": "2026-12-19",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
-  "reviewedByEngineer": true,
-  "reviewedBy": "anh Yan (kỹ sư)",
-  "reviewedAt": "2026-12-19",
+  "reviewedByEngineer": false,
   "baseThicknessRangesM": [
     {
       "baseType": "lean-concrete",
@@ -35,11 +33,48 @@
       "source": "Điều 5.2.2"
     }
   ],
-  "asphaltInterlayerOnLeanConcrete": {
-    "required": true,
-    "minThicknessM": 0.03,
-    "source": "Điều 5.2.4"
-  },
+  "baseSurfaceLayers": [
+    {
+      "baseType": "lean-concrete",
+      "work": "asphalt-interlayer",
+      "options": [
+        {
+          "material": "bê tông nhựa chặt",
+          "minThicknessM": 0.03
+        }
+      ],
+      "source": "Điều 5.2.4"
+    },
+    {
+      "baseType": "cement-treated",
+      "work": "tack-coat",
+      "options": [
+        {
+          "material": "láng nhựa",
+          "minThicknessM": 0.01
+        },
+        {
+          "material": "màng chống thấm",
+          "minRateLPerM2": 0.2,
+          "applications": 2
+        }
+      ],
+      "source": "Điều 5.2.4"
+    },
+    {
+      "baseType": "granular",
+      "work": "separation-layer",
+      "options": [
+        {
+          "material": "giấy dầu"
+        },
+        {
+          "material": "vải địa kỹ thuật"
+        }
+      ],
+      "source": "Điều 5.2.4"
+    }
+  ],
   "subbase": {
     "requiredForTrafficClasses": [
       "heavy",
@@ -84,7 +119,7 @@
       }
     ]
   },
-  "note": "Điều 5.2.2 ghi khoảng chiều dày là 'sơ bộ', bảng tính chỉ CẢNH BÁO khi ngoài khoảng. Bảng tính chưa kiểm tra chiều dày móng dưới theo Điều 5.2.6 (U-08).",
+  "note": "Điều 5.2.2 ghi khoảng chiều dày là 'sơ bộ', bảng tính chỉ CẢNH BÁO khi ngoài khoảng. Bảng tính chưa kiểm tra chiều dày móng dưới theo Điều 5.2.6 (U-08). Lớp phủ trên mặt móng trên (Điều 5.2.4): BT nghèo / BTĐL – lớp BTN chặt ≥ 30 mm; gia cố xi măng – láng nhựa ≥ 10 mm hoặc màng chống thấm ≥ 0,20 L/m² tưới 2 lần; CPĐD – giấy dầu hoặc vải địa kỹ thuật; móng BTN điều khoản không nêu nên không có bản ghi.",
   "records": [
     {
       "trafficClasses": [

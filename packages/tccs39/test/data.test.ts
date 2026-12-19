@@ -12,12 +12,40 @@ describe("data/*.json – bảng tra TCCS 39:2022", () => {
     expect(tccs39DataSchema.shape.tieBars.safeParse(tieBars).success).toBe(false);
   });
 
-  it("kỹ sư đã soát cả 11 file (reviewedBy, reviewedAt)", () => {
+  // 19/12/2026: thêm Điều 5.2.4, 6.1.2 (ngưỡng vệt rải), 6.2.2 (khe ngừng), 6.2.5 (khe dãn) vào ba file → chờ kỹ sư soát lại.
+  const PENDING_REVIEW = new Set(["base-requirements", "coefficients", "dowels"]);
+
+  it("kỹ sư đã soát các file chưa sửa (reviewedBy, reviewedAt); file vừa sửa chờ soát lại", () => {
     for (const file of Object.values(loadTccs39Data())) {
-      expect(file.reviewedByEngineer).toBe(true);
+      if (PENDING_REVIEW.has(file.id)) {
+        expect(file.reviewedByEngineer, file.id).toBe(false);
+        continue;
+      }
+      expect(file.reviewedByEngineer, file.id).toBe(true);
       expect(file.reviewedBy).toBe("anh Yan (kỹ sư)");
       expect(file.reviewedAt).toBe("2026-12-19");
     }
+  });
+
+  it("Điều 5.2.4, 6.1.2, 6.2.2, 6.2.5 có trong data, kèm nguồn", () => {
+    const data = loadTccs39Data();
+    const layers = Object.fromEntries(data.baseRequirements.baseSurfaceLayers.map((r) => [r.baseType, r]));
+    expect(layers["lean-concrete"]?.options[0]?.minThicknessM).toBe(0.03);
+    expect(layers["cement-treated"]?.options.map((o) => [o.minThicknessM, o.minRateLPerM2, o.applications])).toEqual([
+      [0.01, undefined, undefined],
+      [undefined, 0.2, 2]
+    ]);
+    expect(layers["granular"]?.work).toBe("separation-layer");
+    expect(layers["asphalt"]).toBeUndefined();
+    expect(data.dowels.requiredWhen.joints.map((j) => [j.joint, j.source])).toEqual([
+      ["construction", "Điều 6.2.2, Hình 7"],
+      ["expansion", "Điều 6.2.5, Hình 10"]
+    ]);
+    expect(coefficient(data, "longitudinalFalseJointPavingWidth").value).toBe(4.5);
+    const cj = coefficient(data, "constructionJointCutDepthRatio");
+    expect([cj.min, cj.max, cj.source]).toEqual([0.2, 0.25, "Điều 6.2.2, Hình 7"]);
+    const cw = coefficient(data, "constructionJointCutWidthMm");
+    expect([cw.min, cw.max]).toEqual([3, 8]);
   });
 
   it("reviewedByEngineer = true mà thiếu reviewedBy hoặc reviewedAt thì schema báo lỗi", () => {
