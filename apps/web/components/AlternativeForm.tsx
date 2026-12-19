@@ -214,7 +214,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
             required
             onChange={(v) => {
               // Chỉ bỏ lỗi của ô sẽ biến mất: μ_b khi chuyển sang móng hạt, f_br khi không còn là BT nghèo.
-              onRemapErrors((path) => ((path === "base.muB" && v === "granular") || (path === "base.fbr" && v !== "lean-concrete") ? null : path));
+              onRemapErrors((path) => ((path === "base.muB" && (v === null || v === "granular")) || (path === "base.fbr" && v !== "lean-concrete") ? null : path));
               onChange({ ...d, base: { ...d.base, type: v, asphaltInterlayer: v === "cement-treated" || v === "lean-concrete" ? d.base.asphaltInterlayer : false } });
             }}
             hint={<ClauseHint clause="Điều 8.2.1, Bảng 3">Móng hạt: mô hình 8.3; móng có chất liên kết: mô hình 8.4 (2 lớp).</ClauseHint>}

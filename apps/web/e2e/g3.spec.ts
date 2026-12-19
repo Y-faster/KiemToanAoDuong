@@ -94,6 +94,8 @@ test.describe("P3: nhập G3 qua giao diện ra đúng kết quả", () => {
     // Chưa nhập vệt rải: khe dọc giả chưa đánh giá, có cảnh báo PAVING-WIDTH.
     await page.getByRole("tab", { name: "Khe nối" }).click();
     await expect(page.getByTestId("joints")).toContainText("Chưa đánh giá");
+    // Mỗi dòng khe nối tìm được dòng truy vết của lõi (căn cứ, nguồn gốc); lõi đổi ký hiệu thì test này báo.
+    await expect(page.getByTestId("joints").locator("[data-provenance]")).toHaveCount(10);
     await page.getByRole("tab", { name: /Cảnh báo/ }).click();
     await expect(page.locator('[data-code="PAVING-WIDTH"]')).toBeVisible();
     await field(page, "pavingWidth").fill("3,5");

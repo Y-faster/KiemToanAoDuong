@@ -33,7 +33,9 @@ E2E nhập G3 ra đúng kết quả (docs/plan.md, P3). Không sửa lõi `packa
 8. **File dự án JSON** (`format: "kiemtoan-aoduong/project"`, `formatVersion: 1`): ghi `engine.coreVersion`
    (version package `@kiemtoan/tccs39` + 7 ký tự commit lúc build, do `next.config.ts` đưa vào) và `engine.data`
    (mã, `dataVersion`, `reviewedByEngineer` của từng bảng tra). Mở file luôn tính lại bằng lõi và bảng tra hiện hành;
-   khác phiên bản thì báo từng bảng và nhắc soát lại. Trùng mã dự án thì hỏi ghi đè, không thì mở thành bản sao.
+   khác phiên bản hoặc khác trạng thái soát thì báo từng bảng và nhắc soát lại. Trùng mã dự án thì hỏi ghi đè, không thì mở thành bản sao.
+   Định dạng chưa phát hành: file thử trước khi lớp móng dưới có `id` (trong PR này) không mở được; từ khi phát hành,
+   đổi cấu trúc thì tăng `formatVersion` và chuyển đổi file cũ.
 9. **Dự án mẫu** (`lib/sample.ts`) dùng số liệu golden G3 để làm quen; test giữ trùng golden. Đây là ví dụ, không phải mặc định.
 10. **Điện thoại**: panel kết luận lên trước form; bảng cuộn ngang trong khung, trang không tràn ngang.
 
