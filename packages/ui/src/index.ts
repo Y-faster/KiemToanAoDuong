@@ -1,7 +1,16 @@
 export { cn } from "./cn.js";
 export { formatInput, formatNumber, parseNumber, scaleBy, shiftDecimal, unscaleBy, type ParseResult } from "./number.js";
 export { evaluateField, type Bounds, type FieldRules, type FieldState } from "./field-state.js";
-export { NEAR_LIMIT_DEFAULT, STATUS_LABEL, displayStatus, formatRatio, type CoreVerdict, type DisplayStatus } from "./status.js";
+export {
+  CONSTRUCTIVE_STATUS,
+  NEAR_LIMIT_DEFAULT,
+  STATUS_LABEL,
+  displayStatus,
+  formatRatio,
+  type ConstructiveCheckStatus,
+  type CoreVerdict,
+  type DisplayStatus
+} from "./status.js";
 export { Button, type ButtonProps, type ButtonVariant } from "./components/Button.js";
 export { CheckCard, type CheckCardProps } from "./components/CheckCard.js";
 export { ClauseHint, type ClauseHintProps } from "./components/ClauseHint.js";

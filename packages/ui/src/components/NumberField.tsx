@@ -19,6 +19,10 @@ export interface NumberFieldProps extends FieldRules {
   onValueChange: (value: number | null, state: FieldState) => void;
   /** Chú thích điều khoản, thường là <ClauseHint/>. */
   hint?: ReactNode;
+  /** Nội dung dưới ô, sau dòng thông báo (ví dụ gợi ý nhập kèm nút điền nhanh). */
+  below?: ReactNode;
+  /** Tăng số này để buộc ô hiển thị lại theo `value` (ví dụ bấm nút điền nhanh khi ô đang có chữ gõ sai). */
+  revision?: number;
   name?: string;
   className?: string;
 }
@@ -37,7 +41,7 @@ function toText(value: number | null, factor: number): string {
  * Ô nhập số: nhận 0,25 và 0.25; tô vàng/đỏ ngay khi gõ; khi rời ô thì hiển thị lại theo kiểu Việt Nam.
  * Giá trị đưa ra ngoài là số đơn vị nội bộ, không làm tròn.
  */
-export function NumberField({ label, unit, value, onValueChange, hint, name, className, ...rules }: NumberFieldProps) {
+export function NumberField({ label, unit, value, onValueChange, hint, below, revision = 0, name, className, ...rules }: NumberFieldProps) {
   const id = useId();
   const factor = rules.factor ?? 1;
   const [text, setText] = useState(() => toText(value, factor));
@@ -45,13 +49,13 @@ export function NumberField({ label, unit, value, onValueChange, hint, name, cla
 
   // Đồng bộ khi prop value hoặc hệ số quy đổi đổi (mở file, hoàn tác, đổi đơn vị); `seen` chỉ theo prop,
   // nên nơi gọi bỏ qua giá trị lỗi thì chữ đang gõ không bị ghi đè. Không ghi đè khi chữ đã biểu diễn đúng giá trị.
-  const [seen, setSeen] = useState({ value, factor });
-  if (!Object.is(value, seen.value) || factor !== seen.factor) {
-    const factorChanged = factor !== seen.factor;
-    setSeen({ value, factor });
+  const [seen, setSeen] = useState({ value, factor, revision });
+  if (!Object.is(value, seen.value) || factor !== seen.factor || revision !== seen.revision) {
+    const forced = factor !== seen.factor || revision !== seen.revision;
+    setSeen({ value, factor, revision });
     const current = parseNumber(text);
     const same = value === null ? !current.ok : current.ok && unscaleBy(current.value, factor) === value;
-    if (factorChanged || !same) setText(toText(value, factor));
+    if (forced || !same) setText(toText(value, factor));
   }
 
   const unitId = `${id}-unit`;
@@ -59,7 +63,7 @@ export function NumberField({ label, unit, value, onValueChange, hint, name, cla
   const message = [state.message, state.note].filter((m) => m !== undefined).join(" · ");
 
   return (
-    <div className={cn("grid gap-1", className)} data-level={state.level}>
+    <div className={cn("grid content-start gap-1", className)} data-level={state.level}>
       <div className="flex items-center gap-1.5 text-dense text-ink-2">
         <label htmlFor={id}>{label}</label>
         {hint}
@@ -102,6 +106,7 @@ export function NumberField({ label, unit, value, onValueChange, hint, name, cla
       >
         {message}
       </p>
+      {below}
     </div>
   );
 }

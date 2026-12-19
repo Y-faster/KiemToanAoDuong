@@ -43,7 +43,7 @@ lưu dự án bằng file JSON. P3 không sửa lõi `packages/tccs39`.
     làm mặc định; "Giảm hiệu ứng" vẫn là lựa chọn của người dùng.
 
 ## Hoãn lại (làm khi dùng đến)
-- Trạng thái kiểm tra cấu tạo của lõi (`CheckStatus`: `warning`, `not-evaluated`) chưa có ánh xạ hiển thị: PR màn hình phương án.
+- ~~Trạng thái kiểm tra cấu tạo của lõi (`CheckStatus`: `warning`, `not-evaluated`) chưa có ánh xạ hiển thị~~: đã làm ở PR màn hình phương án (`CONSTRUCTIVE_STATUS`, ADR 0004).
 - React Hook Form + Zod resolver, TanStack Table, KaTeX, Recharts: thêm ở PR màn hình tương ứng.
 - Mẫu gạch SVG cho sơ đồ kết cấu (tokens đã có mô tả): PR sơ đồ kết cấu.
 

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { NEAR_LIMIT_DEFAULT, displayStatus } from "../src/status.js";
+import { CONSTRUCTIVE_STATUS, NEAR_LIMIT_DEFAULT, displayStatus } from "../src/status.js";
 
 describe("displayStatus: kết luận lấy từ lõi, UI chỉ thêm mức sát ngưỡng", () => {
   it("ngưỡng sát mặc định 95% (design system 10/12/2026, không phải hệ số TCCS)", () => {
@@ -26,5 +26,20 @@ describe("displayStatus: kết luận lấy từ lõi, UI chỉ thêm mức sát
 
   it("ngưỡng tùy chỉnh", () => {
     expect(displayStatus("pass", 0.91, 0.9)).toBe("near");
+  });
+});
+
+describe("CONSTRUCTIVE_STATUS: trạng thái kiểm tra cấu tạo của lõi", () => {
+  it("cảnh báo là vàng kèm chữ, không lẫn với đạt sát ngưỡng", () => {
+    expect(CONSTRUCTIVE_STATUS.warning).toEqual({ status: "near", label: "CẢNH BÁO" });
+  });
+  it("chưa đánh giá và không xét cùng màu xám nhưng khác chữ", () => {
+    expect(CONSTRUCTIVE_STATUS["not-evaluated"].status).toBe("na");
+    expect(CONSTRUCTIVE_STATUS["not-required"].status).toBe("na");
+    expect(CONSTRUCTIVE_STATUS["not-evaluated"].label).not.toBe(CONSTRUCTIVE_STATUS["not-required"].label);
+  });
+  it("đạt/không đạt giữ nguyên kết luận của lõi", () => {
+    expect(CONSTRUCTIVE_STATUS.pass.status).toBe("pass");
+    expect(CONSTRUCTIVE_STATUS.fail.status).toBe("fail");
   });
 });
