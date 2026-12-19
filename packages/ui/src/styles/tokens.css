@@ -65,14 +65,18 @@
 }
 @media (pointer: coarse) { :root { --row-default: var(--row-comfortable); } }
 /* Giảm hiệu ứng: công tắc người dùng, hệ điều hành yêu cầu, hoặc trình duyệt không hỗ trợ */
-:root[data-fx="reduced"] { --glass: #1e2126; --glass-2: #2a2e34; --glass-window: #16181c; --glass-shell: #1a1c20; }
+:root { --glass-solid: #1e2126; --glass-2-solid: #2a2e34; --glass-window-solid: #16181c; --glass-shell-solid: #1a1c20; }
+:root[data-fx="reduced"] { --glass: var(--glass-solid); --glass-2: var(--glass-2-solid); --glass-window: var(--glass-window-solid); --glass-shell: var(--glass-shell-solid); }
 :root[data-fx="reduced"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
-@media (prefers-reduced-transparency: reduce) { :root:not([data-fx="full"]) { --glass: #1e2126; --glass-2: #2a2e34; --glass-window: #16181c; --glass-shell: #1a1c20; } }
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: #1e2126; --glass-2: #2a2e34; --glass-window: #16181c; --glass-shell: #1a1c20; } }
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-fx="full"]) { --glass: var(--glass-solid); --glass-2: var(--glass-2-solid); --glass-window: var(--glass-window-solid); --glass-shell: var(--glass-shell-solid); }
+  :root:not([data-fx="full"]) * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-solid); --glass-2: var(--glass-2-solid); --glass-window: var(--glass-window-solid); --glass-shell: var(--glass-shell-solid); } }
 /* Quy tắc kính: tối đa 2 lớp lồng nhau; không làm mờ từng hàng/ô; không animate phần tử có blur;
    không đặt ảnh, biểu đồ, sơ đồ phía sau kính: vẽ chúng trên --plate. */
 /* In: A4 đứng, lề 20/15/20/30 mm, Times New Roman 13pt (bảng 11pt), chỉ đen trắng */
-:root { --print-font: "Times New Roman", Times, serif; --print-size: 13pt; --print-table: 11pt;
+:root { --print-ink: #000000; --print-paper: #ffffff; --print-font: "Times New Roman", Times, serif; --print-size: 13pt; --print-table: 11pt;
   --print-margin-top: 20mm; --print-margin-right: 15mm; --print-margin-bottom: 20mm; --print-margin-left: 30mm; }
 @page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; }
 @media print { :root { color-scheme: light; } * { backdrop-filter: none !important; box-shadow: none !important; } }

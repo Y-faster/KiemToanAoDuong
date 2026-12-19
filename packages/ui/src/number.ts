@@ -7,6 +7,7 @@
 export type ParseResult = { ok: true; value: number } | { ok: false; reason: "empty" | "invalid" };
 
 const WHITESPACE = /[\s\u00a0\u202f]/g;
+const SPACE_GROUPED = /^[+\-\u2212]?\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d*)?(?:[eE][+-]?\d+)?$/;
 const SHAPE = /^([+-]?)([0-9.,]*)(?:[eE]([+-]?\d+))?$/;
 
 /** Chuẩn hóa phần định trị về dạng có dấu chấm thập phân, hoặc null nếu không hợp lệ. */
@@ -35,7 +36,10 @@ function normalizeMantissa(m: string): string | null {
  * (30.000 → 30, không đoán là ba mươi nghìn); ô nhập hiển thị lại giá trị đã hiểu để người dùng thấy.
  */
 export function parseNumber(text: string): ParseResult {
-  const compact = text.replace(/\u2212/g, "-").replace(WHITESPACE, "");
+  const trimmed = text.trim();
+  // Khoảng trắng bên trong chỉ được là dấu phân nhóm hàng nghìn (30 000), không gộp "1 5" thành 15.
+  if (/[\s\u00a0\u202f]/.test(trimmed) && !SPACE_GROUPED.test(trimmed)) return { ok: false, reason: "invalid" };
+  const compact = trimmed.replace(/\u2212/g, "-").replace(WHITESPACE, "");
   if (compact === "") return { ok: false, reason: "empty" };
   const shape = SHAPE.exec(compact);
   if (!shape) return { ok: false, reason: "invalid" };
@@ -84,8 +88,19 @@ export function shiftDecimal(x: number, k: number): number {
   return Number(`${mantissa}e${Number(exponent) + k}`);
 }
 
-/** Quy đổi theo hệ số: dùng shiftDecimal khi hệ số là lũy thừa của 10, ngược lại nhân thường. */
-export function scaleBy(x: number, factor: number): number {
+function powerOfTen(factor: number): number | null {
   const k = Math.round(Math.log10(factor));
-  return 10 ** k === factor || 10 ** -k === 1 / factor ? shiftDecimal(x, k) : x * factor;
+  return 10 ** k === factor || 10 ** -k === 1 / factor ? k : null;
+}
+
+/** x × factor: dịch dấu thập phân khi hệ số là lũy thừa của 10, ngược lại nhân thường. */
+export function scaleBy(x: number, factor: number): number {
+  const k = powerOfTen(factor);
+  return k === null ? x * factor : shiftDecimal(x, k);
+}
+
+/** x ÷ factor (phép ngược của scaleBy), chia trực tiếp thay vì nhân với nghịch đảo đã làm tròn. */
+export function unscaleBy(x: number, factor: number): number {
+  const k = powerOfTen(factor);
+  return k === null ? x / factor : shiftDecimal(x, -k);
 }

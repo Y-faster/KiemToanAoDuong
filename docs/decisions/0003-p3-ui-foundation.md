@@ -27,6 +27,8 @@ lưu dự án bằng file JSON. P3 không sửa lõi `packages/tccs39`.
    là hàng nghìn. Ô nhập không bao giờ hiển thị phân nhóm hàng nghìn (`formatInput`), nên sửa lại giá trị cũ không bị
    đọc sai. Quy đổi đơn vị chỉ ở UI (`factor`, ví dụ T_g nhập °C/cm, lõi nhận °C/m) và dịch dấu thập phân khi hệ số là
    lũy thừa 10 để không sinh sai số dấu phẩy động (0,29 → 29, không phải 28,999999999999996).
+   `NumberField.onValueChange(value, state)`: khi `state.level === "error"` nơi gọi không đưa giá trị vào lõi.
+   Khoảng trắng bên trong chỉ được là phân nhóm hàng nghìn (`30 000`); `1 5` là lỗi.
 7. **Trạng thái lấy từ verdict của lõi**: UI không tự so tỷ lệ với 1. Vàng "sát ngưỡng" khi đạt và tỷ lệ ≥ 95%;
    95% là quy ước hiển thị của design system, không phải hệ số TCCS.
 8. **Nhãn nguồn gốc**: bốn nhãn đã duyệt (Theo TCCS, Nhận định kỹ thuật, Giả định, Khác ví dụ) cộng **"Kỹ sư chọn"**
@@ -35,7 +37,11 @@ lưu dự án bằng file JSON. P3 không sửa lõi `packages/tccs39`.
 9. **Kiểm thử**: unit (Vitest) cho hàm thuần của `packages/ui`; Playwright chạy trên bản xuất tĩnh (`/dev/ui` ở PR này,
    E2E nhập G3 ở PR màn hình phương án). CI thêm job "Web (build, E2E)", chưa đưa vào ruleset của `main`.
 
+10. **"Giảm hiệu ứng"** áp bằng script nhỏ trong `<head>` (`FX_INIT_SCRIPT`) trước khi vẽ, cho mọi trang;
+    công tắc chỉ ghi lựa chọn. Khi hệ điều hành yêu cầu giảm trong suốt thì tắt cả `backdrop-filter`.
+
 ## Hoãn lại (làm khi dùng đến)
+- Trạng thái kiểm tra cấu tạo của lõi (`CheckStatus`: `warning`, `not-evaluated`) chưa có ánh xạ hiển thị: PR màn hình phương án.
 - React Hook Form + Zod resolver, TanStack Table, KaTeX, Recharts: thêm ở PR màn hình tương ứng.
 - Mẫu gạch SVG cho sơ đồ kết cấu (tokens đã có mô tả): PR sơ đồ kết cấu.
 - Đo hiệu năng kính mờ trên máy văn phòng: cần anh Yan mở `/dev/ui` trên máy văn phòng; nếu giật thì bật "Giảm hiệu ứng" mặc định.

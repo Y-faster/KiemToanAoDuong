@@ -18,6 +18,12 @@ export interface CheckCardProps {
   className?: string;
 }
 
+/** Sát 100% thì hiện 2 chữ số thập phân để 99,96% (đạt) và 100,04% (không đạt) không cùng hiện "100%". */
+export function formatRatio(ratio: number): string {
+  const digits = ratio >= 0.995 && ratio < 1.005 ? 2 : 1;
+  return formatNumber(ratio, { style: "percent", maximumFractionDigits: digits });
+}
+
 /** Thẻ kết luận một điều kiện ĐK1–3: tỷ lệ sử dụng, trạng thái theo verdict của lõi. */
 export function CheckCard({ code, title, verdict, ratio, formula, nearLimit, className }: CheckCardProps) {
   const status = displayStatus(verdict, ratio, nearLimit);
@@ -31,9 +37,11 @@ export function CheckCard({ code, title, verdict, ratio, formula, nearLimit, cla
         <StatusBadge status={status} />
       </header>
       <div className="tabular text-display leading-none font-semibold text-ink" data-ratio={ratio ?? undefined}>
-        {ratio === null ? "—" : formatNumber(ratio, { style: "percent", maximumFractionDigits: 1 })}
+        {ratio === null ? "—" : formatRatio(ratio)}
       </div>
-      {ratio !== null && <UtilizationBar ratio={ratio} status={status} {...(nearLimit === undefined ? {} : { nearLimit })} />}
+      {ratio !== null && (
+        <UtilizationBar ratio={ratio} status={status} label={`Tỷ lệ sử dụng ${code}`} {...(nearLimit === undefined ? {} : { nearLimit })} />
+      )}
       {formula !== undefined && <div className="text-dense text-ink-2">{formula}</div>}
     </article>
   );

@@ -2,16 +2,20 @@
 
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "../cn.js";
-import { evaluateField, type FieldRules } from "../field-state.js";
-import { formatInput, parseNumber, scaleBy } from "../number.js";
+import { evaluateField, type FieldRules, type FieldState } from "../field-state.js";
+import { formatInput, parseNumber, scaleBy, unscaleBy } from "../number.js";
 
 export interface NumberFieldProps extends FieldRules {
   label: ReactNode;
-  /** Đơn vị hiển thị (sau quy đổi factor). */
+  /** Đơn vị hiển thị (sau quy đổi factor); được đọc kèm nhãn bởi trình đọc màn hình. */
   unit?: ReactNode;
   /** Giá trị nội bộ (đơn vị của lõi). */
   value: number | null;
-  onValueChange: (value: number | null) => void;
+  /**
+   * Gọi mỗi lần gõ. `state.level === "error"` (gõ sai, thiếu, ngoài khoảng cho phép) thì nơi gọi
+   * KHÔNG được đưa giá trị vào lõi để tính; value vẫn được trả để giữ nội dung ô khi mở lại.
+   */
+  onValueChange: (value: number | null, state: FieldState) => void;
   /** Chú thích điều khoản, thường là <ClauseHint/>. */
   hint?: ReactNode;
   name?: string;
@@ -38,17 +42,20 @@ export function NumberField({ label, unit, value, onValueChange, hint, name, cla
   const [text, setText] = useState(() => toText(value, factor));
   const state = evaluateField(text, rules);
 
-  // Đồng bộ khi giá trị đổi từ bên ngoài (mở file, hoàn tác), không ghi đè lúc người dùng đang gõ cùng giá trị.
-  const [seen, setSeen] = useState(value);
-  if (value !== seen) {
-    setSeen(value);
+  // Đồng bộ khi giá trị hoặc hệ số quy đổi đổi từ bên ngoài (mở file, hoàn tác, đổi đơn vị);
+  // không ghi đè khi chuỗi đang gõ đã biểu diễn đúng giá trị đó.
+  const [seen, setSeen] = useState({ value, factor });
+  if (!Object.is(value, seen.value) || factor !== seen.factor) {
+    const factorChanged = factor !== seen.factor;
+    setSeen({ value, factor });
     const current = parseNumber(text);
-    const same = value === null ? !current.ok : current.ok && scaleBy(current.value, 1 / factor) === value;
-    if (!same) setText(toText(value, factor));
+    const same = value === null ? !current.ok : current.ok && unscaleBy(current.value, factor) === value;
+    if (factorChanged || !same) setText(toText(value, factor));
   }
 
+  const unitId = `${id}-unit`;
   const messageId = `${id}-msg`;
-  const describedBy = state.message !== undefined || state.note !== undefined ? messageId : undefined;
+  const message = [state.message, state.note].filter((m) => m !== undefined).join(" · ");
 
   return (
     <div className={cn("grid gap-1", className)} data-level={state.level}>
@@ -56,12 +63,7 @@ export function NumberField({ label, unit, value, onValueChange, hint, name, cla
         <label htmlFor={id}>{label}</label>
         {hint}
       </div>
-      <div
-        className={cn(
-          "flex h-row items-center rounded-control border bg-plate px-2.5 transition-colors",
-          LEVEL_RING[state.level]
-        )}
-      >
+      <div className={cn("flex h-row items-center rounded-control border bg-plate px-2.5 transition-colors", LEVEL_RING[state.level])}>
         <input
           id={id}
           name={name}
@@ -71,28 +73,35 @@ export function NumberField({ label, unit, value, onValueChange, hint, name, cla
           className="tabular min-w-0 flex-1 bg-transparent text-body text-ink outline-none"
           value={text}
           aria-invalid={state.level === "error"}
-          aria-describedby={describedBy}
+          aria-describedby={[unit === undefined ? undefined : unitId, messageId].filter((x) => x !== undefined).join(" ")}
           onChange={(e) => {
             const next = e.target.value;
             setText(next);
-            const v = evaluateField(next, rules).value;
-            setSeen(v);
-            onValueChange(v);
+            const nextState = evaluateField(next, rules);
+            setSeen({ value: nextState.value, factor });
+            onValueChange(nextState.value, nextState);
           }}
           onBlur={() => {
             if (state.value !== null) setText(toText(state.value, factor));
           }}
         />
-        {unit !== undefined && <span className="ml-2 shrink-0 text-dense text-ink-2">{unit}</span>}
+        {unit !== undefined && (
+          <span id={unitId} className="ml-2 shrink-0 text-dense text-ink-2">
+            {unit}
+          </span>
+        )}
       </div>
-      {describedBy !== undefined && (
-        <p
-          id={messageId}
-          className={cn("text-caption", state.level === "error" ? "text-fail" : state.level === "warn" ? "text-near" : "text-ink-2")}
-        >
-          {[state.message, state.note].filter((m) => m !== undefined).join(" · ")}
-        </p>
-      )}
+      {/* Luôn có trong DOM để aria-live đọc được thông báo xuất hiện khi gõ. */}
+      <p
+        id={messageId}
+        aria-live="polite"
+        className={cn(
+          "text-caption empty:hidden",
+          state.level === "error" ? "text-fail" : state.level === "warn" ? "text-near" : "text-ink-2"
+        )}
+      >
+        {message}
+      </p>
     </div>
   );
 }

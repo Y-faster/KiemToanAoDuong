@@ -24,8 +24,8 @@
   }
   @media print {
     html, body {
-      background: white;
-      color: black;
+      background: var(--print-paper);
+      color: var(--print-ink);
       font-family: var(--print-font);
       font-size: var(--print-size);
     }

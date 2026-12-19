@@ -45,11 +45,20 @@ test.describe("/dev/ui: design system", () => {
     await expect(rows.getByText("Chưa soát")).toHaveCount(0);
   });
 
-  test("công tắc Giảm hiệu ứng đặt data-fx và ghi nhớ", async ({ page }) => {
+  test("công tắc Giảm hiệu ứng đặt data-fx, ghi nhớ và áp cả trang không có công tắc", async ({ page }) => {
     await page.getByText("Giảm hiệu ứng").click();
     await expect(page.locator("html")).toHaveAttribute("data-fx", "reduced");
     await page.reload();
     await expect(page.locator("html")).toHaveAttribute("data-fx", "reduced");
+    await page.goto("/");
+    await expect(page.locator("html")).toHaveAttribute("data-fx", "reduced");
+  });
+
+  test("thanh tỷ lệ và ô nhập có tên cho trình đọc màn hình", async ({ page }) => {
+    await expect(page.getByRole("meter", { name: "Tỷ lệ sử dụng ĐK3" })).toHaveAttribute("aria-valuenow", "106.4");
+    await expect(page.getByRole("region", { name: "Nhập liệu" })).toBeVisible();
+    const hc = page.getByLabel("Chiều dày tấm");
+    await expect(hc).toHaveAccessibleDescription(/^m/);
   });
 
   test("không lỗi console", async ({ page }) => {

@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import type { ReactNode } from "react";
+import { FX_INIT_SCRIPT } from "@kiemtoan/ui";
 import "./globals.css";
 
 export const metadata: Metadata = {
@@ -9,7 +10,11 @@ export const metadata: Metadata = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="vi">
+    // data-fx do FX_INIT_SCRIPT đặt trước khi hydrate, nên bỏ qua khác biệt thuộc tính trên <html>.
+    <html lang="vi" suppressHydrationWarning>
+      <head>
+        <script dangerouslySetInnerHTML={{ __html: FX_INIT_SCRIPT }} />
+      </head>
       <body>{children}</body>
     </html>
   );

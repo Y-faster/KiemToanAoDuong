@@ -36,6 +36,22 @@ describe("evaluateField: trạng thái ô nhập số", () => {
     expect(r.note).toBe("Hiểu là 30 (dấu chấm là dấu thập phân)");
   });
 
+  it("30,000 (dán từ Excel kiểu Mỹ) cũng được nhắc cách hiểu", () => {
+    expect(evaluateField("30,000", {})).toMatchObject({ value: 30, note: "Hiểu là 30 (dấu phẩy là dấu thập phân)" });
+  });
+
+  it("thông báo khoảng không phân nhóm hàng nghìn (gõ lại đúng số trong thông báo)", () => {
+    expect(evaluateField("1", { range: { min: 30000 } }).message).toBe("Ngoài khoảng cho phép ≥ 30000");
+  });
+
+  it("hệ số không phải lũy thừa 10: chia trực tiếp, không sai số do nghịch đảo", () => {
+    expect(evaluateField("0,3", { factor: 1 / 3 }).value).toBe(0.3 / (1 / 3));
+  });
+
+  it("hệ số không dương: lỗi lập trình", () => {
+    expect(() => evaluateField("1", { factor: 0 })).toThrow(RangeError);
+  });
+
   it("hệ số hiển thị: ô nhập theo °C/cm, giá trị nội bộ °C/m", () => {
     expect(evaluateField("0,86", { factor: 0.01 }).value).toBe(86);
     expect(evaluateField("0,29", { factor: 0.01 }).value).toBe(29);

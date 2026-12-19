@@ -3,8 +3,8 @@
 import { Switch } from "@base-ui/react/switch";
 import { useEffect, useSyncExternalStore } from "react";
 import { cn } from "../cn.js";
+import { FX_STORAGE_KEY as STORAGE_KEY } from "../fx.js";
 
-const STORAGE_KEY = "kiemtoan:fx";
 const CHANGE_EVENT = "kiemtoan:fx-change";
 type Fx = "reduced" | "full" | "auto";
 

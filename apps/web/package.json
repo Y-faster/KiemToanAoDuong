@@ -7,7 +7,7 @@
   "scripts": {
     "dev": "next dev --webpack",
     "build": "next build --webpack",
-    "start": "npx --yes serve@14 out",
+    "start": "node e2e/serve.mjs",
     "typecheck": "next typegen && tsc --noEmit",
     "e2e": "playwright test"
   },

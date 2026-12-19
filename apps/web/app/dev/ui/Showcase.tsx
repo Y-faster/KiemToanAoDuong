@@ -44,7 +44,7 @@ const SWATCHES: { name: string; className: string }[] = [
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return (
-    <Panel id={id} title={title} aria-labelledby={undefined}>
+    <Panel id={id} title={title}>
       {children}
     </Panel>
   );

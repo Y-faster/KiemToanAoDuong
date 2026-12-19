@@ -18,7 +18,13 @@ const types = {
 };
 
 function resolveFile(urlPath) {
-  const safe = normalize(decodeURIComponent(urlPath.split("?")[0] ?? "/")).replace(/^(\.\.[/\\])+/, "");
+  let decoded;
+  try {
+    decoded = decodeURIComponent(urlPath.split("?")[0] ?? "/");
+  } catch {
+    return null;
+  }
+  const safe = normalize(decoded).replace(/^(\.\.[/\\])+/, "");
   let file = join(root, safe);
   if (!file.startsWith(root)) return null;
   try {

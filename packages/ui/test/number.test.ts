@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatInput, formatNumber, parseNumber, scaleBy } from "../src/number.js";
+import { formatInput, formatNumber, parseNumber, scaleBy, unscaleBy } from "../src/number.js";
 
 describe("parseNumber: nhận cả dấu phẩy thập phân kiểu Việt Nam và dấu chấm kiểu quốc tế", () => {
   it.each([
@@ -12,6 +12,7 @@ describe("parseNumber: nhận cả dấu phẩy thập phân kiểu Việt Nam v
     ["30000", 30000],
     ["30 000", 30000],
     ["30\u00a0000", 30000],
+    ["1 234,5", 1234.5],
     ["1.234,5", 1234.5],
     ["1,234.5", 1234.5],
     ["30.000.000", 30000000],
@@ -31,7 +32,7 @@ describe("parseNumber: nhận cả dấu phẩy thập phân kiểu Việt Nam v
     expect(r).toEqual({ ok: true, value: 30 });
   });
 
-  it.each(["", "   ", "abc", "1,2,3", "1..2", "1,2.3,4", "--1", "1e", "0x10", "Infinity", "NaN", "1 2,5 x"])(
+  it.each(["1 5", "12 34", "1 234 5", ""," ", "abc", "1,2,3", "1..2", "1,2.3,4", "--1", "1e", "0x10", "Infinity", "NaN", "1 2,5 x"])(
     "%j là chuỗi không hợp lệ",
     (text) => {
       const r = parseNumber(text);
@@ -92,6 +93,12 @@ describe("scaleBy: quy đổi đơn vị không sinh sai số dấu phẩy độ
     expect(scaleBy(0.000011, 1e6)).toBe(11);
     expect(scaleBy(0, 100)).toBe(0);
     expect(scaleBy(-1.5, 10)).toBe(-15);
+  });
+
+  it("unscaleBy là phép ngược", () => {
+    expect(unscaleBy(29, 100)).toBe(0.29);
+    expect(unscaleBy(0.29, 0.01)).toBe(29);
+    expect(unscaleBy(1, 1 / 3)).toBe(1 / (1 / 3));
   });
 
   it("hệ số khác lũy thừa 10 nhân thường", () => {
