@@ -55,3 +55,22 @@ jobs:
           print(f"### Golden: {t - f - e}/{t} đạt")
           PY
           fi
+
+  web:
+    name: Web (build, E2E)
+    runs-on: ubuntu-latest
+    # Chưa nằm trong ruleset của main; P3 nghiệm thu bằng E2E nhập G3 ở job này.
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Build (xuất tĩnh)
+        run: pnpm build:web
+      - name: Cài Chromium cho Playwright
+        run: pnpm --filter @kiemtoan/web exec playwright install --with-deps chromium
+      - name: E2E
+        run: pnpm test:e2e --trace off
