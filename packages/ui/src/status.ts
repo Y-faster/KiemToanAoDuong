@@ -29,3 +29,18 @@ export function formatRatio(ratio: number): string {
   const digits = ratio >= 0.995 && ratio < 1.005 ? 2 : 1;
   return formatNumber(ratio, { style: "percent", maximumFractionDigits: digits });
 }
+
+/**
+ * Trạng thái một kiểm tra cấu tạo của lõi (`CheckStatus` của tccs39). Không có tỷ lệ sử dụng nên không có mức
+ * "sát ngưỡng"; `warning` (ngoài khoảng tham khảo, không chặn kết luận – U-07) dùng màu vàng kèm chữ "CẢNH BÁO",
+ * `not-evaluated` (thiếu số liệu để xét) tách khỏi `not-required` (tiêu chuẩn không yêu cầu) bằng chữ.
+ */
+export type ConstructiveCheckStatus = "pass" | "fail" | "warning" | "not-required" | "not-evaluated";
+
+export const CONSTRUCTIVE_STATUS: Record<ConstructiveCheckStatus, { status: DisplayStatus; label: string }> = {
+  pass: { status: "pass", label: "ĐẠT" },
+  fail: { status: "fail", label: "KHÔNG ĐẠT" },
+  warning: { status: "near", label: "CẢNH BÁO" },
+  "not-required": { status: "na", label: "Không xét" },
+  "not-evaluated": { status: "na", label: "Chưa đánh giá" }
+};
