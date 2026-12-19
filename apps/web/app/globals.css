@@ -1,0 +1,4 @@
+@import "tailwindcss";
+@import "@kiemtoan/ui/styles.css";
+/* Tailwind quét lớp trong component của packages/ui */
+@source "../../../packages/ui/src";
