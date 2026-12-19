@@ -51,7 +51,7 @@ function trafficClassOrNull(data: Tccs39Data, Ne: number | null): TrafficClass |
   }
 }
 
-const NO_TABLE = "TCCS 39 không có bảng tra: lấy theo thí nghiệm hoặc hồ sơ khảo sát.";
+const NO_TABLE = "Ứng dụng chưa có bảng tra: lấy theo thí nghiệm hoặc hồ sơ khảo sát.";
 
 /** Gợi ý cho từng ô theo đường dẫn trong bản nháp (cùng khóa với `name` của ô). */
 export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): SuggestionMap {
@@ -96,7 +96,8 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
   out.Pm = {
     text: `Trục đơn nặng nhất có thể thông qua; Điều A.5 nêu ${pmTypical.value.map(num).join(", ")} kN, ${pmTypical.note ?? ""}.`,
     source: pmTypical.source,
-    fills: pmTypical.value.map((v) => ({ label: `${num(v)} kN`, value: v }))
+    // Không có nút điền: P_m là số liệu của dự án (phổ trục), không lấy giá trị điển hình thay.
+    fills: []
   };
   const ps = coefficient(data, "Ps");
   out.Ps = { text: `Để trống thì lõi lấy P_s = ${num(ps.value)} kN (${ps.note ?? ""}).`, source: ps.source, fills: [] };
@@ -104,7 +105,7 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
   const frMin = coefficient(data, "frMin");
   const lightCase = frMin.cases.find((c) => "singleAxleMaxKN" in c);
   out.maxAxleLoad = {
-    text: `Trục đơn nặng nhất trong phổ trục xe (số liệu đếm xe).${lightCase !== undefined && "singleAxleMaxKN" in lightCase ? ` Quy mô nhẹ: có trục đơn > ${num(lightCase.singleAxleMaxKN)} kN thì f_r,min không lấy ${num(lightCase.value)} MPa.` : ""} Phải ≤ P_m.`,
+    text: `Trục đơn nặng nhất trong phổ trục xe (số liệu đếm xe).${lightCase !== undefined && "singleAxleMaxKN" in lightCase ? ` Đường cấp III–VI quy mô nhẹ: có trục đơn > ${num(lightCase.singleAxleMaxKN)} kN thì f_r,min không lấy ${num(lightCase.value)} MPa.` : ""} Phải ≤ P_m.`,
     source: "Điều 8.2.3, 8.2.7",
     fills: []
   };
@@ -163,7 +164,7 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
   if (rc !== null && tc !== null && axle > 0) {
     const v = frMinOf(data, rc, tc, axle);
     out["slab.fr"] = {
-      text: `${rcLabel ?? ""}, quy mô ${tcLabel ?? ""}: f_r,min = ${num(v)} MPa.`,
+      text: `${rcLabel ?? ""}, quy mô ${tcLabel ?? ""}: f_r,min = ${num(v)} MPa.${frMin.engineeringJudgment === true ? " Cách xét trục đơn theo kỹ sư chốt (U-14)." : ""}`,
       source: frMin.source,
       fills: [{ label: `${num(v)} MPa`, value: v }]
     };
@@ -218,7 +219,11 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
   out["base.type"] =
     allowed === undefined || tcLabel === null
       ? { text: "Nhập N_e để xem loại móng Bảng 3 nêu theo quy mô.", source: "Bảng 3", fills: [] }
-      : { text: `Quy mô ${tcLabel}: ${allowed.allowedBaseTypes.map((t) => BASE_TYPE_LABEL[t]).join(" hoặc ")}.`, source: allowed.source, fills: [] };
+      : {
+          text: `Quy mô ${tcLabel}: ${allowed.allowedBaseTypes.map((t) => BASE_TYPE_LABEL[t]).join(" hoặc ")}. Móng loại cao hơn vẫn đạt, kèm cảnh báo (U-13, kỹ sư chốt).`,
+          source: allowed.source,
+          fills: []
+        };
   const hbRange = d.base.type === null ? undefined : data.baseRequirements.baseThicknessRangesM.find((r) => r.baseType === d.base.type);
   out["base.hb"] =
     hbRange === undefined || d.base.type === null

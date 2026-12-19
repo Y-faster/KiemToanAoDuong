@@ -38,6 +38,10 @@ E2E nhập G3 ra đúng kết quả (docs/plan.md, P3). Không sửa lõi `packa
    đổi cấu trúc thì tăng `formatVersion` và chuyển đổi file cũ.
 9. **Dự án mẫu** (`lib/sample.ts`) dùng số liệu golden G3 để làm quen; test giữ trùng golden. Đây là ví dụ, không phải mặc định.
 10. **Điện thoại**: panel kết luận lên trước form; bảng cuộn ngang trong khung, trang không tràn ngang.
+11. **Gợi ý nhập dưới từng ô** (`lib/suggestions.ts`, góp ý của anh Yan 19/12/2026): số liệu tra từ data đã soát
+    (Bảng 1, 2, 3, 9, 11, A.2; Điều 5.1.1, 5.2.2, 5.2.5, 5.2.6, 6.1.2, 8.2.3, 8.2.8, 8.3.2, A.5), đổi theo cấp đường và quy mô.
+    Nút điền nhanh đi qua cùng đường với gõ tay, không phải mặc định: ô vẫn trống đến khi người dùng bấm. Không có nút điền
+    cho số liệu riêng của dự án (P_m, N_e, E_0, E_b). Ô không có bảng tra trong data ghi "ứng dụng chưa có bảng tra".
 
 ## Kiểm thử
 - Unit (`apps/web/test`, chạy trong `pnpm test:unit`): dựng đầu vào, chạy lõi qua đường giao diện cho G3 (sai số 0,1%),

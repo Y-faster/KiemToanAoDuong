@@ -135,6 +135,13 @@ test.describe("P3: nhập G3 qua giao diện ra đúng kết quả", () => {
     await page.getByTestId("suggest-Tg").getByRole("button", { name: "Điền Nam 0,92" }).click();
     await expect(tg).toHaveValue("0,92");
     await expect(page.locator('[data-check="ĐK1"]')).toContainText("97,9%");
+    // Gõ sai rồi bấm điền đúng giá trị đang dùng: ô phải hiện lại số, hết đỏ.
+    await tg.fill("abc");
+    await expect(tg).toHaveAttribute("aria-invalid", "true");
+    await page.getByTestId("suggest-Tg").getByRole("button", { name: "Điền Nam 0,92" }).click();
+    await expect(tg).toHaveValue("0,92");
+    await expect(tg).toHaveAttribute("aria-invalid", "false");
+    await expect(page.getByTestId("results")).toHaveAttribute("data-overall", "pass");
   });
 
   test("xóa trắng ô bắt buộc: báo còn thiếu, không giữ số cũ khi mở lại", async ({ page }) => {

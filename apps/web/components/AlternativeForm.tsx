@@ -3,7 +3,7 @@
 import { coefficient, loadTccs39Data } from "@kiemtoan/tccs39";
 import { Button, ClauseHint, FieldGroup, NumberField, Sym, formatNumber, type FieldState } from "@kiemtoan/ui";
 import { Plus, Trash2 } from "lucide-react";
-import { useMemo } from "react";
+import { useMemo, useState } from "react";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL } from "../lib/labels";
 import { newId, type AlternativeDraft, type SubbaseLayerDraft } from "../lib/model";
 import { fieldSuggestions } from "../lib/suggestions";
@@ -50,6 +50,8 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
   }, [d.roadClass, data]);
 
   const suggestions = useMemo(() => fieldSuggestions(data, d), [data, d]);
+  /** Số lần bấm điền nhanh theo ô: buộc ô hiển thị lại giá trị kể cả khi giá trị không đổi mà ô đang có chữ gõ sai. */
+  const [fillRevision, setFillRevision] = useState<Partial<Record<string, number>>>({});
 
   /** Dòng gợi ý dưới ô; có `set` thì kèm nút điền nhanh (đi qua cùng đường với gõ tay, bỏ lỗi đang hiện). */
   const suggest = (path: string, set?: (v: number) => AlternativeDraft) => (
@@ -61,6 +63,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
         : {
             onFill: (v: number) => {
               onFieldError(path, null);
+              setFillRevision((r) => ({ ...r, [path]: (r[path] ?? 0) + 1 }));
               onChange(set(v));
             }
           })}
@@ -70,6 +73,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
   /** bind + gợi ý dưới ô cho các ô có trong lib/suggestions. */
   const field = (path: string, value: number | null, set: (v: number | null) => AlternativeDraft) => ({
     ...bind(path, value, set),
+    revision: fillRevision[path] ?? 0,
     below: suggest(path, (v) => set(v))
   });
 

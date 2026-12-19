@@ -128,7 +128,7 @@ export function Suggest({ suggestion, onFill, testId }: SuggestProps) {
       {onFill !== undefined &&
         suggestion.fills.map((f) => (
           <button
-            key={f.label}
+            key={f.value}
             type="button"
             className="rounded-pill border border-line-2 px-2 py-0.5 text-dense text-ink hover:border-selection-ring"
             aria-label={`Điền ${f.label}`}

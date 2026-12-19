@@ -50,4 +50,28 @@ describe("gợi ý nhập", () => {
     expect(s["slab.fr"]?.fills).toEqual([]);
     expect(s.Tg?.fills.length).toBe(2);
   });
+
+  it("đường cấp V quy mô nhẹ: f_r,min 4,0 khi không có trục đơn > 100 kN, 4,5 khi có; thời hạn 10–15 năm", () => {
+    const base = { ...g3Draft(), roadClass: "V" as const, Ne: 20000, Pm: 80, maxAxleLoad: 80 };
+    const light = fieldSuggestions(data, base);
+    expect(light["slab.fr"]?.fills.map((f) => f.value)).toEqual([4]);
+    expect(light["slab.fr"]?.text).toContain("U-14");
+    expect(light.designLife?.fills.map((f) => f.value)).toEqual([10, 15]);
+    expect(light["slab.hc"]?.text).toContain("0,18 – 0,2 m");
+    const heavyAxle = fieldSuggestions(data, { ...base, Pm: 120 });
+    expect(heavyAxle["slab.fr"]?.fills.map((f) => f.value)).toEqual([4.5]);
+  });
+
+  it("P_m không có nút điền (số liệu dự án); η chưa có bề rộng thì liệt kê các dòng", () => {
+    const s = fieldSuggestions(data, { ...g3Draft(), carriagewayWidth: null });
+    expect(s.Pm?.fills).toEqual([]);
+    expect(s.eta?.fills).toEqual([]);
+    expect(s.eta?.text).toContain("Nhập bề rộng phần xe chạy");
+  });
+
+  it("móng BTN: nhắc E_b ở 10–15 °C", () => {
+    const d = g3Draft();
+    const s = fieldSuggestions(data, { ...d, base: { ...d.base, type: "asphalt" } });
+    expect(s["base.Eb"]?.text).toContain("10–15 °C");
+  });
 });
