@@ -12,6 +12,8 @@ import { z } from "zod";
 const num = z.number().finite().nullable();
 
 export const subbaseLayerDraftSchema = z.strictObject({
+  /** Mã ổn định trong phương án (khóa React, theo dõi ô lỗi khi xóa lớp); không vào lõi. */
+  id: z.string().min(1),
   h: num,
   E: num,
   /** Vật liệu (Điều 5.2.6), chỉ để kiểm tra chiều dày; null = chưa khai báo. */
@@ -163,7 +165,7 @@ export function draftFromInput(
       fbr: b.type === "lean-concrete" ? b.fbr : null,
       asphaltInterlayer: b.type === "granular" ? false : b.asphaltInterlayer
     },
-    subbaseLayers: input.subbaseLayers.map((l) => ({ h: l.h, E: l.E, material: l.material ?? null })),
+    subbaseLayers: input.subbaseLayers.map((l, i) => ({ id: `L${i + 1}`, h: l.h, E: l.E, material: l.material ?? null })),
     E0: input.E0,
     joints: input.joints === undefined ? null : { ...input.joints }
   };

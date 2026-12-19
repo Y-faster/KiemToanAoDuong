@@ -1,11 +1,11 @@
 "use client";
 
-import { loadTccs39Data } from "@kiemtoan/tccs39";
+import { coefficient, loadTccs39Data } from "@kiemtoan/tccs39";
 import { Button, ClauseHint, FieldGroup, NumberField, Sym, formatNumber, type FieldState } from "@kiemtoan/ui";
 import { Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL } from "../lib/labels";
-import type { AlternativeDraft, SubbaseLayerDraft } from "../lib/model";
+import { newId, type AlternativeDraft, type SubbaseLayerDraft } from "../lib/model";
 import { CheckboxField, SelectField } from "./fields";
 
 /*
@@ -19,8 +19,8 @@ export interface AlternativeFormProps {
   onChange: (next: AlternativeDraft) => void;
   /** Báo ô đang lỗi (message) hoặc hết lỗi (null). */
   onFieldError: (path: string, message: string | null) => void;
-  /** Xóa mọi lỗi có đường dẫn bắt đầu bằng tiền tố (khi xóa lớp, đổi loại móng). */
-  onClearErrors: (prefix: string) => void;
+  /** Đổi đường dẫn các ô lỗi (null = bỏ lỗi) khi cấu trúc form đổi: xóa lớp, đổi loại móng. */
+  onRemapErrors: (map: (path: string) => string | null) => void;
 }
 
 function options<T extends string>(labels: Record<T, string>): Array<{ value: T; label: string }> {
@@ -33,10 +33,15 @@ const AGGREGATE_OPTIONS = options(AGGREGATE_LABEL);
 const BASE_OPTIONS = options(BASE_TYPE_LABEL);
 const SUBBASE_MATERIAL_OPTIONS = options(SUBBASE_MATERIAL_LABEL);
 
+/** Chặn ở ô nhập, trùng khoảng của pavementInputSchema (μ trong [0; 0,5]); schema lõi vẫn là nơi quyết định. */
 const POISSON = { min: 0, max: 0.5 };
 
-export function AlternativeForm({ draft: d, onChange, onFieldError, onClearErrors }: AlternativeFormProps) {
+export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapErrors }: AlternativeFormProps) {
   const data = useMemo(() => loadTccs39Data(), []);
+  const muBNote = useMemo(() => {
+    const c = coefficient(data, "muBClause");
+    return { value: c.value, source: c.source, note: c.note ?? "" };
+  }, [data]);
   const gammaRRange = useMemo(() => {
     const rc = d.roadClass;
     const rec = rc === null ? undefined : data.reliability.records.find((r) => r.roadClasses.includes(rc));
@@ -48,6 +53,12 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onClearError
     value,
     name: path,
     onValueChange: (v: number | null, state: FieldState) => {
+      if (state.empty === true) {
+        // Ô trống: ghi null để bản nháp, file JSON và panel kết luận đều thấy "còn thiếu", không giữ số cũ.
+        onFieldError(path, null);
+        onChange(set(null));
+        return;
+      }
       if (state.level === "error") {
         onFieldError(path, state.message ?? "Giá trị không hợp lệ");
         return;
@@ -202,8 +213,8 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onClearError
             options={BASE_OPTIONS}
             required
             onChange={(v) => {
-              onClearErrors("base.muB");
-              onClearErrors("base.fbr");
+              // Chỉ bỏ lỗi của ô sẽ biến mất: μ_b khi chuyển sang móng hạt, f_br khi không còn là BT nghèo.
+              onRemapErrors((path) => ((path === "base.muB" && v === "granular") || (path === "base.fbr" && v !== "lean-concrete") ? null : path));
               onChange({ ...d, base: { ...d.base, type: v, asphaltInterlayer: v === "cement-treated" || v === "lean-concrete" ? d.base.asphaltInterlayer : false } });
             }}
             hint={<ClauseHint clause="Điều 8.2.1, Bảng 3">Móng hạt: mô hình 8.3; móng có chất liên kết: mô hình 8.4 (2 lớp).</ClauseHint>}
@@ -228,7 +239,11 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onClearError
               required
               range={POISSON}
               {...bind("base.muB", d.base.muB, (v) => ({ ...d, base: { ...d.base, muB: v } }))}
-              hint={<ClauseHint clause="Điều 8.4.1">Điều 8.4.1 ghi 0,15; Ví dụ B.2 dùng 0,20 (errata).</ClauseHint>}
+              hint={
+                <ClauseHint clause={muBNote.source}>
+                  Điều khoản ghi {formatNumber(muBNote.value)}. {muBNote.note}
+                </ClauseHint>
+              }
             />
           )}
           {d.base.type === "lean-concrete" && (
@@ -255,7 +270,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onClearError
         <div className="grid grid-cols-1 gap-3">
           {d.subbaseLayers.length === 0 && <p className="text-dense text-ink-2">Chưa có lớp móng dưới. Mô hình 8.4 tính E_t từ các lớp này và nền.</p>}
           {d.subbaseLayers.map((l, i) => (
-            <div key={i} className="grid grid-cols-1 gap-3 rounded-control border border-line p-3 sm:grid-cols-2" data-testid={`subbase-${i}`}>
+            <div key={l.id} className="grid grid-cols-1 gap-3 rounded-control border border-line p-3 sm:grid-cols-2" data-testid={`subbase-${i}`}>
               <NumberField label={`Lớp ${i + 1}: chiều dày h`} unit="m" required {...bind(`subbaseLayers.${i}.h`, l.h, (v) => setLayer(i, { h: v }))} />
               <NumberField label={`Lớp ${i + 1}: mô đun E`} unit="MPa" required {...bind(`subbaseLayers.${i}.E`, l.E, (v) => setLayer(i, { E: v }))} />
               <SelectField
@@ -269,7 +284,13 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onClearError
                 <Button
                   variant="ghost"
                   onClick={() => {
-                    onClearErrors("subbaseLayers.");
+                    // Bỏ lỗi của lớp bị xóa, dời số thứ tự lỗi của các lớp phía sau.
+                    onRemapErrors((path) => {
+                      const m = /^subbaseLayers\.(\d+)\.(.+)$/.exec(path);
+                      if (m === null) return path;
+                      const k = Number(m[1]);
+                      return k === i ? null : k > i ? `subbaseLayers.${k - 1}.${m[2]}` : path;
+                    });
                     onChange({ ...d, subbaseLayers: d.subbaseLayers.filter((_, k) => k !== i) });
                   }}
                 >
@@ -279,7 +300,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onClearError
             </div>
           ))}
           <div>
-            <Button onClick={() => onChange({ ...d, subbaseLayers: [...d.subbaseLayers, { h: null, E: null, material: null }] })}>
+            <Button onClick={() => onChange({ ...d, subbaseLayers: [...d.subbaseLayers, { id: newId(), h: null, E: null, material: null }] })}>
               <Plus aria-hidden size={16} /> Thêm lớp móng dưới
             </Button>
           </div>
@@ -310,7 +331,11 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onClearError
             <CheckboxField
               label="Kỹ sư chọn bố trí thanh truyền lực ở khe co"
               checked={d.joints?.dowels ?? false}
-              onChange={(c) => onChange({ ...d, joints: { tieBars: d.joints?.tieBars ?? false, dowels: c } })}
+              onChange={(c) => {
+                const tieBars = d.joints?.tieBars ?? false;
+                // Bỏ chọn thì trở về "không khai báo" (lõi tự xét theo quy mô), không ghi lựa chọn "không bố trí".
+                onChange({ ...d, joints: c || tieBars ? { tieBars, dowels: c } : null });
+              }}
               description="Quy mô nặng trở lên lõi tự yêu cầu (Điều 6.2.3)."
             />
           </div>

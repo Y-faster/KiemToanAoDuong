@@ -76,6 +76,9 @@ export interface VersionDiff {
   id: string;
   saved: string | null;
   current: string | null;
+  /** Trạng thái kỹ sư soát lúc lưu / hiện hành (null = không có bảng). */
+  savedReviewed: boolean | null;
+  currentReviewed: boolean | null;
 }
 
 export type OpenResult =
@@ -106,9 +109,13 @@ export function parseProjectFile(text: string, engine: EngineInfo = currentEngin
   const ids = new Set([...saved.data.map((d) => d.id), ...engine.data.map((d) => d.id)]);
   const dataChanges: VersionDiff[] = [];
   for (const id of [...ids].sort()) {
-    const s = saved.data.find((d) => d.id === id)?.dataVersion ?? null;
-    const c = engine.data.find((d) => d.id === id)?.dataVersion ?? null;
-    if (s !== c) dataChanges.push({ id, saved: s, current: c });
+    const sd = saved.data.find((d) => d.id === id);
+    const cd = engine.data.find((d) => d.id === id);
+    const s = sd?.dataVersion ?? null;
+    const c = cd?.dataVersion ?? null;
+    const sr = sd?.reviewedByEngineer ?? null;
+    const cr = cd?.reviewedByEngineer ?? null;
+    if (s !== c || sr !== cr) dataChanges.push({ id, saved: s, current: c, savedReviewed: sr, currentReviewed: cr });
   }
   return { ok: true, project: parsed.data.project, savedEngine: saved, coreChanged: saved.coreVersion !== engine.coreVersion, dataChanges };
 }

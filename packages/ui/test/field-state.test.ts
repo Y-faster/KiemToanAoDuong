@@ -3,7 +3,7 @@ import { evaluateField } from "../src/field-state.js";
 
 describe("evaluateField: trạng thái ô nhập số", () => {
   it("chưa nhập: không lỗi nếu không bắt buộc, lỗi nếu bắt buộc", () => {
-    expect(evaluateField("", {})).toEqual({ value: null, level: "ok" });
+    expect(evaluateField("", {})).toEqual({ value: null, level: "ok", empty: true });
     expect(evaluateField("", { required: true })).toMatchObject({ value: null, level: "error", message: "Chưa nhập giá trị" });
   });
 
@@ -61,5 +61,13 @@ describe("evaluateField: trạng thái ô nhập số", () => {
     const r = evaluateField("0,86", { factor: 0.01, range: { min: 90 } });
     expect(r.level).toBe("error");
     expect(r.message).toContain("0,9");
+  });
+});
+
+describe("ô trống", () => {
+  it("đánh dấu empty để nơi gọi ghi null (còn thiếu) thay vì giữ số cũ", () => {
+    expect(evaluateField("", { required: true })).toEqual({ value: null, level: "error", message: "Chưa nhập giá trị", empty: true });
+    expect(evaluateField("  ", {})).toEqual({ value: null, level: "ok", empty: true });
+    expect(evaluateField("4a", { required: true }).empty).toBeUndefined();
   });
 });

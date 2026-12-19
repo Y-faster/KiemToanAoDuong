@@ -69,15 +69,41 @@ export function reduce(ws: Workspace, a: Action, now: Date = new Date()): Worksp
   }
 }
 
-/** Đọc không gian làm việc đã lưu; hỏng hoặc sai cấu trúc thì trả rỗng (không ném lỗi khi mở app). */
-export function parseWorkspace(text: string | null): Workspace {
-  if (text === null) return emptyWorkspace;
+export interface WorkspaceRead {
+  workspace: Workspace;
+  /** Số dự án đọc không được (bị bỏ); khi > 0 hoặc broken, nơi gọi phải sao lưu chuỗi gốc trước khi ghi đè. */
+  dropped: number;
+  /** Chuỗi lưu không phải JSON hoặc sai cấu trúc tổng thể. */
+  broken: boolean;
+}
+
+/**
+ * Đọc không gian làm việc đã lưu, từng dự án một: dự án hỏng bị bỏ, dự án đọc được vẫn giữ.
+ * Không ném lỗi khi mở app; báo số dự án bị bỏ để nơi gọi sao lưu và thông báo.
+ */
+export function readWorkspace(text: string | null): WorkspaceRead {
+  if (text === null) return { workspace: emptyWorkspace, dropped: 0, broken: false };
+  let json: unknown;
   try {
-    const r = workspaceSchema.safeParse(JSON.parse(text));
-    return r.success ? r.data : emptyWorkspace;
+    json = JSON.parse(text);
   } catch {
-    return emptyWorkspace;
+    return { workspace: emptyWorkspace, dropped: 0, broken: true };
   }
+  const shell = z.looseObject({ projects: z.array(z.unknown()) }).safeParse(json);
+  if (!shell.success) return { workspace: emptyWorkspace, dropped: 0, broken: true };
+  const projects: Project[] = [];
+  let dropped = 0;
+  for (const p of shell.data.projects) {
+    const r = projectSchema.safeParse(p);
+    if (r.success) projects.push(r.data);
+    else dropped++;
+  }
+  return { workspace: { projects }, dropped, broken: false };
+}
+
+/** Khóa sao lưu chuỗi gốc khi đọc không trọn vẹn, để không mất dữ liệu khi app ghi lại. */
+export function backupKey(now: Date = new Date()): string {
+  return `${WORKSPACE_STORAGE_KEY}.backup-${now.toISOString()}`;
 }
 
 /** Tên kế tiếp chưa dùng: "Phương án 1", "Phương án 2"… */

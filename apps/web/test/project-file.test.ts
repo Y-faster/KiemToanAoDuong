@@ -38,7 +38,17 @@ describe("file dự án JSON", () => {
     const r = parseProjectFile(JSON.stringify(json), engine);
     if (!r.ok) throw new Error(r.message);
     expect(r.coreChanged).toBe(true);
-    expect(r.dataChanges).toEqual([{ id: json.engine.data[0].id, saved: "0.0.1", current: engine.data[0]?.dataVersion }]);
+    expect(r.dataChanges).toEqual([
+      { id: json.engine.data[0].id, saved: "0.0.1", current: engine.data[0]?.dataVersion, savedReviewed: true, currentReviewed: true }
+    ]);
+  });
+
+  it("file lưu khi bảng tra chưa được soát: báo dù cùng phiên bản", () => {
+    const json = JSON.parse(serializeProject(sample(), engine));
+    json.engine.data[1].reviewedByEngineer = false;
+    const r = parseProjectFile(JSON.stringify(json), engine);
+    if (!r.ok) throw new Error(r.message);
+    expect(r.dataChanges).toMatchObject([{ id: json.engine.data[1].id, savedReviewed: false, currentReviewed: true }]);
   });
 
   it("từ chối file không phải dự án, sai định dạng hoặc sai cấu trúc", () => {

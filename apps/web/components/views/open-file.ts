@@ -22,7 +22,10 @@ export function openProjectText(text: string, ctx: AppContext, confirmOverwrite:
   ctx.dispatch({ type: "add-project", project });
   const lines: string[] = [];
   if (r.coreChanged) lines.push(`File lưu với lõi ${r.savedEngine.coreVersion}; đang tính bằng lõi hiện hành.`);
-  for (const d of r.dataChanges) lines.push(`Bảng tra ${d.id}: file ${d.saved ?? "không có"} → hiện hành ${d.current ?? "không có"}.`);
+  const reviewed = (x: boolean | null) => (x === null ? "" : x ? " (đã soát)" : " (chưa soát)");
+  for (const d of r.dataChanges) {
+    lines.push(`Bảng tra ${d.id}: file ${d.saved ?? "không có"}${reviewed(d.savedReviewed)} → hiện hành ${d.current ?? "không có"}${reviewed(d.currentReviewed)}.`);
+  }
   const notice: Notice =
     lines.length === 0
       ? { tone: "pass", title: `Đã mở "${project.name}"`, lines: ["Cùng phiên bản lõi và bảng tra với file."] }

@@ -87,7 +87,7 @@ export function ResultsPanel({ evaluation: ev, invalid }: ResultsPanelProps) {
             </TabsPanel>
             <TabsPanel value="joints">
               {ev.joints !== null && !ev.joints.ok && <IssueList title={`Lõi báo lỗi (${ev.joints.code})`} items={[{ label: ev.joints.message }]} />}
-              {ev.joints?.ok && <JointsTable v={ev.joints.result.values} />}
+              {ev.joints?.ok && <JointsTable v={ev.joints.result.values} trace={ev.joints.result.trace} />}
             </TabsPanel>
             <TabsPanel value="warnings">
               <WarningList warnings={ev.warnings} />
@@ -273,42 +273,47 @@ function ConstructiveTable({ v, trace }: { v: ConstructiveValues; trace: readonl
 
 const JOINT_STATUS_TEXT = { required: "Cần bố trí", "not-required": "Không cần", "not-evaluated": "Chưa đánh giá" } as const;
 
-function JointsTable({ v }: { v: JointValues }) {
+/** Bảng khe nối: căn cứ và nguồn gốc (Theo TCCS / Nhận định kỹ thuật) lấy từ truy vết của lõi theo ký hiệu. */
+function JointsTable({ v, trace }: { v: JointValues; trace: readonly TraceEntry[] }) {
   const rows: Array<[string, ReactNode, string]> = [
-    ["Chiều dày tính khe h", `${n(v.hJointMm, 0)} mm`, "h_tk, Điều 4.1.2"],
-    ["Thanh truyền lực khe co", JOINT_STATUS_TEXT[v.dowelRequired], "Điều 6.2.3"],
+    ["Chiều dày tính khe h", `${n(v.hJointMm, 0)} mm`, "h"],
+    ["Thanh truyền lực khe co", JOINT_STATUS_TEXT[v.dowelRequired], "dowel khe co"],
     [
       "Thanh truyền lực",
       `Ø${n(v.dowel.diameterMm.min, 0)}–${n(v.dowel.diameterMm.max, 0)}, dài ≥ ${n(v.dowel.minLengthMm, 0)} mm, cách ≤ ${n(v.dowel.maxSpacingMm, 0)} mm`,
-      `Bảng 6 (dòng h = ${v.dowel.tableRowHMm} mm)`
+      "thanh truyền lực"
     ],
-    ["Thanh liên kết khe dọc", `Ø${v.tieBar.diameterMm}, dài ${v.tieBar.lengthMm} mm, cách ${v.tieBar.spacingMm} mm`, "Bảng 5"],
-    ["Cắt khe co giả", `${n(v.contractionCutDepth.minMm, 0)} – ${n(v.contractionCutDepth.maxMm, 0)} mm; rộng ${v.contractionCutWidthMm.min}–${v.contractionCutWidthMm.max} mm`, "Điều 6.2.4"],
-    ["Cắt khe dọc", `${n(v.longitudinalCutDepth.depthMm, 0)} mm`, "Điều 6.1.2"],
+    ["Thanh liên kết khe dọc", `Ø${v.tieBar.diameterMm}, dài ${v.tieBar.lengthMm} mm, cách ${v.tieBar.spacingMm} mm`, "thanh liên kết"],
+    ["Cắt khe co giả", `${n(v.contractionCutDepth.minMm, 0)} – ${n(v.contractionCutDepth.maxMm, 0)} mm; rộng ${v.contractionCutWidthMm.min}–${v.contractionCutWidthMm.max} mm`, "cắt khe co"],
+    ["Cắt khe dọc", `${n(v.longitudinalCutDepth.depthMm, 0)} mm`, "cắt khe dọc"],
     [
       "Khe dọc giả (vệt rải > ngưỡng)",
       `${JOINT_STATUS_TEXT[v.longitudinalFalseJoint.status]} (ngưỡng ${n(v.longitudinalFalseJoint.pavingWidthThresholdM, 2)} m)`,
-      "Điều 6.1.2"
+      "khe dọc giả"
     ],
     [
       "Khe ngừng thi công",
       `${JOINT_STATUS_TEXT[v.constructionJoint.dowelRequired]} thanh truyền lực; cắt ${n(v.constructionJoint.cutDepth.minMm, 0)} – ${n(v.constructionJoint.cutDepth.maxMm, 0)} mm`,
-      "Điều 6.2.2, Hình 7"
+      "cắt khe ngừng"
     ],
-    ["Khe dãn", `rộng ${v.expansionJoint.widthMm.min}–${v.expansionJoint.widthMm.max} mm; cách nhau ≥ ${n(v.expansionJoint.minSpacingM.min, 1)}–${n(v.expansionJoint.minSpacingM.max, 1)} m`, "Điều 6.2.5"],
-    ["Tấm làn ngoài giáp lề đất", `${n(v.outerSlabWidth, 2)} m`, "Điều 5.1.3"]
+    ["Khe dãn", `rộng ${v.expansionJoint.widthMm.min}–${v.expansionJoint.widthMm.max} mm; cách nhau ≥ ${n(v.expansionJoint.minSpacingM.min, 1)}–${n(v.expansionJoint.minSpacingM.max, 1)} m`, "khe dãn"],
+    ["Tấm làn ngoài giáp lề đất", `${n(v.outerSlabWidth, 2)} m`, "B ngoài"]
   ];
   return (
     <div className="plate overflow-x-auto rounded-control" data-testid="joints">
       <table className="w-full text-dense">
         <tbody>
-          {rows.map(([k, val, clause]) => (
-            <tr key={k} className="border-b border-line last:border-b-0">
-              <td className="px-3 py-1.5 text-ink-2">{k}</td>
-              <td className="tabular px-3 py-1.5 text-ink">{val}</td>
-              <td className="px-3 py-1.5 text-ink-2">{clause}</td>
-            </tr>
-          ))}
+          {rows.map(([k, val, symbol]) => {
+            const t = trace.find((e) => e.symbol === symbol);
+            return (
+              <tr key={k} className="border-b border-line last:border-b-0">
+                <td className="px-3 py-1.5 text-ink-2">{k}</td>
+                <td className="tabular px-3 py-1.5 text-ink">{val}</td>
+                <td className="px-3 py-1.5 text-ink-2">{t?.clause ?? ""}</td>
+                <td className="px-3 py-1.5">{t !== undefined && <ProvenanceTag kind={t.basis} />}</td>
+              </tr>
+            );
+          })}
         </tbody>
       </table>
     </div>

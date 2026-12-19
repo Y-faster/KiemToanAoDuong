@@ -10,8 +10,10 @@ E2E nhập G3 ra đúng kết quả (docs/plan.md, P3). Không sửa lõi `packa
 ## Quyết định
 1. **Một trang, điều hướng bằng hash** (`#/p/<dự án>/s/<đoạn>/a/<phương án>`): app xuất tĩnh không cần máy chủ,
    nút Quay lại của trình duyệt vẫn dùng được (`apps/web/lib/route.ts`).
-2. **Dữ liệu trên trình duyệt**: danh sách dự án tự lưu vào `localStorage` (`kiemtoan.workspace.v1`); dữ liệu hỏng thì mở
-   rỗng, không làm sập app. File JSON là cách chuyển máy, gửi thẩm tra, lưu hồ sơ.
+2. **Dữ liệu trên trình duyệt**: danh sách dự án tự lưu vào `localStorage` (`kiemtoan.workspace.v1`). Đọc từng dự án:
+   dự án hỏng bị bỏ, dự án đọc được vẫn giữ; khi đọc không trọn vẹn thì sao lưu chuỗi gốc sang khóa `…backup-<thời điểm>`
+   trước khi app ghi lại và báo người dùng. Hai thẻ trình duyệt cùng mở thì thẻ ghi sau thắng (chấp nhận ở MVP).
+   File JSON là cách chuyển máy, gửi thẩm tra, lưu hồ sơ.
 3. **Phương án lưu dạng bản nháp** (`AlternativeDraft`, `apps/web/lib/model.ts`): mọi ô có thể trống khi đang nhập; đơn vị
    lưu là đơn vị của lõi. **Phương án mới để trống mọi ô**: app không tự điền hệ số hay giá trị mặc định (CLAUDE.md).
    Ô tùy chọn để trống thì bỏ khỏi đầu vào, lõi tự xử lý theo tiêu chuẩn (P_s theo Điều 8.2.6, E_c tra Bảng 11,
@@ -21,6 +23,9 @@ E2E nhập G3 ra đúng kết quả (docs/plan.md, P3). Không sửa lõi `packa
    phần cấu tạo ghi "Chưa đánh giá". P3 nhập N_e trực tiếp; màn hình quy đổi N_e để sau.
 5. **Ô gõ sai không vào lõi**: `NumberField.onValueChange(value, state)` với `state.level === "error"` chỉ ghi lỗi,
    không sửa bản nháp; panel kết luận tạm ẩn kết quả và liệt kê ô lỗi, tránh hiển thị kết quả của số cũ như kết quả hiện hành.
+   Ô bị xóa trắng (`state.empty`) thì ghi null: bản nháp, file JSON và panel đều báo "còn thiếu", không giữ số cũ.
+   Lỗi theo dõi theo đường dẫn ô; xóa lớp móng dưới thì dời số thứ tự, đổi loại móng chỉ bỏ lỗi của ô biến mất; nhóm thu gọn
+   vẫn giữ ô trong trang (`keepMounted`). Rời phương án khi còn ô gõ sai thì bản nháp giữ giá trị hợp lệ gần nhất, mở lại thấy đúng giá trị đó.
 6. **Kết luận lấy từ lõi**: thẻ ĐK1–3 theo `verdict`, `strengthOk`, `constructiveOk`; kết luận chung "Đạt" khi lõi kết luận đạt
    cả cường độ và cấu tạo. Lõi ném `CalcError` thì hiện mã và thông báo, không làm sập giao diện.
 7. **`CheckStatus` của kiểm tra cấu tạo** (`CONSTRUCTIVE_STATUS` trong `packages/ui`): `warning` → vàng, chữ "CẢNH BÁO";

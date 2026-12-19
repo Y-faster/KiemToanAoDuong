@@ -122,6 +122,32 @@ test.describe("P3: nhập G3 qua giao diện ra đúng kết quả", () => {
     await expect(page.locator('[data-check="ĐK1"]')).toContainText("97,9%");
   });
 
+  test("xóa trắng ô bắt buộc: báo còn thiếu, không giữ số cũ khi mở lại", async ({ page }) => {
+    await newAlternative(page);
+    await enterG3(page);
+    await field(page, "E0").fill("");
+    await expect(page.getByTestId("results")).toHaveAttribute("data-overall", "incomplete");
+    await expect(page.getByTestId("results")).toContainText("Mô đun đàn hồi nền E_0");
+    await page.getByRole("navigation", { name: "Đường dẫn" }).getByRole("link", { name: "Đoạn 1" }).click();
+    await page.getByRole("link", { name: "Phương án 1" }).click();
+    await expect(field(page, "E0")).toHaveValue("");
+  });
+
+  test("xóa một lớp móng dưới không bỏ lỗi của lớp còn lại", async ({ page }) => {
+    await newAlternative(page);
+    await enterG3(page);
+    await page.getByRole("button", { name: "Thêm lớp móng dưới" }).click();
+    await field(page, "subbaseLayers.1.h").fill("0,1");
+    await field(page, "subbaseLayers.1.E").fill("200");
+    await field(page, "subbaseLayers.0.E").fill("26o");
+    await expect(page.getByTestId("results")).toHaveAttribute("data-overall", "error");
+    await page.getByRole("button", { name: "Xóa lớp 2" }).click();
+    await expect(field(page, "subbaseLayers.0.E")).toHaveValue("26o");
+    await expect(page.getByTestId("results")).toHaveAttribute("data-overall", "error");
+    await field(page, "subbaseLayers.0.E").fill("260");
+    await expect(page.locator('[data-check="ĐK1"]')).toContainText("97,9%");
+  });
+
   test("lưu file JSON có phiên bản lõi, bảng tra; mở lại ra đúng kết quả", async ({ page }) => {
     await newAlternative(page);
     await enterG3(page);

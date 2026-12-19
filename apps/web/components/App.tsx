@@ -6,7 +6,7 @@ import { ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import { navigate, useIsClient, useRoute } from "../lib/browser";
 import { formatRoute, type Route } from "../lib/route";
-import { WORKSPACE_STORAGE_KEY, parseWorkspace, reduce, type Action, type Workspace } from "../lib/workspace";
+import { WORKSPACE_STORAGE_KEY, backupKey, readWorkspace, reduce, type Action, type Workspace } from "../lib/workspace";
 import { AlternativeView } from "./views/AlternativeView";
 import { NoticeBanner, type Notice } from "./views/NoticeBanner";
 import { ProjectView } from "./views/ProjectView";
@@ -20,12 +20,37 @@ export function App() {
   return <WorkspaceApp />;
 }
 
-function loadWorkspace(): Workspace {
+interface Loaded {
+  workspace: Workspace;
+  notice: Notice | null;
+}
+
+/** Đọc dữ liệu trình duyệt; đọc không trọn vẹn thì sao lưu chuỗi gốc sang khóa riêng trước khi app ghi lại. */
+function loadWorkspace(): Loaded {
+  let raw: string | null;
   try {
-    return parseWorkspace(window.localStorage.getItem(WORKSPACE_STORAGE_KEY));
+    raw = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
   } catch {
-    return parseWorkspace(null);
+    return { workspace: readWorkspace(null).workspace, notice: { tone: "near", title: "Trình duyệt chặn lưu dữ liệu", lines: ["Dự án chỉ giữ trong phiên này: lưu file JSON để không mất."] } };
   }
+  const r = readWorkspace(raw);
+  if (raw === null || (!r.broken && r.dropped === 0)) return { workspace: r.workspace, notice: null };
+  const key = backupKey();
+  let saved: boolean;
+  try {
+    window.localStorage.setItem(key, raw);
+    saved = true;
+  } catch {
+    saved = false;
+  }
+  return {
+    workspace: r.workspace,
+    notice: {
+      tone: "fail",
+      title: r.broken ? "Dữ liệu lưu trên trình duyệt bị hỏng, không đọc được" : `${r.dropped} dự án lưu trên trình duyệt không đọc được và đã bị bỏ qua`,
+      lines: [saved ? `Bản gốc đã sao lưu ở khóa ${key} của trình duyệt; gửi lại cho người hỗ trợ nếu cần khôi phục.` : "Không sao lưu được bản gốc (trình duyệt hết dung lượng)."]
+    }
+  };
 }
 
 export interface AppContext {
@@ -35,8 +60,9 @@ export interface AppContext {
 }
 
 function WorkspaceApp() {
-  const [workspace, dispatch] = useReducer((ws: Workspace, a: Action) => reduce(ws, a), undefined, loadWorkspace);
-  const [notice, setNotice] = useState<Notice | null>(null);
+  const [initial] = useState(loadWorkspace);
+  const [workspace, dispatch] = useReducer((ws: Workspace, a: Action) => reduce(ws, a), initial.workspace);
+  const [notice, setNotice] = useState<Notice | null>(initial.notice);
   const route = useRoute();
 
   useEffect(() => {

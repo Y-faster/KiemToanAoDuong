@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { newAlternative, newProject, newSegment } from "../lib/model";
 import { formatRoute, parseRoute, type Route } from "../lib/route";
-import { emptyWorkspace, nextName, parseWorkspace, reduce } from "../lib/workspace";
+import { emptyWorkspace, nextName, readWorkspace, reduce } from "../lib/workspace";
 
 describe("điều hướng bằng hash", () => {
   const routes: Route[] = [
@@ -30,10 +30,11 @@ describe("không gian làm việc", () => {
     ws = reduce(ws, { type: "remove-project", projectId: "p" }, t);
     expect(ws).toEqual(emptyWorkspace);
   });
-  it("dữ liệu lưu hỏng không làm sập app", () => {
-    expect(parseWorkspace("{bad")).toEqual(emptyWorkspace);
-    expect(parseWorkspace(JSON.stringify({ projects: [{}] }))).toEqual(emptyWorkspace);
-    expect(parseWorkspace(null)).toEqual(emptyWorkspace);
+  it("dữ liệu lưu hỏng không làm sập app; dự án đọc được vẫn giữ", () => {
+    expect(readWorkspace("{bad")).toEqual({ workspace: emptyWorkspace, dropped: 0, broken: true });
+    expect(readWorkspace(null)).toEqual({ workspace: emptyWorkspace, dropped: 0, broken: false });
+    const good = newProject("DA", t, "p");
+    expect(readWorkspace(JSON.stringify({ projects: [{}, good] }))).toEqual({ workspace: { projects: [good] }, dropped: 1, broken: false });
   });
   it("tên kế tiếp không trùng", () => expect(nextName("Phương án", ["Phương án 2"])).toBe("Phương án 3"));
 });

@@ -23,7 +23,7 @@ export function FieldGroup({ title, summary, defaultOpen = true, children, class
         <span className="font-semibold text-ink">{title}</span>
         {summary !== undefined && <span className="ml-auto truncate text-dense text-ink-2 group-data-[panel-open]:hidden">{summary}</span>}
       </Collapsible.Trigger>
-      <Collapsible.Panel className="grid min-w-0 grid-cols-1 gap-3 pb-4 pl-6">{children}</Collapsible.Panel>
+      <Collapsible.Panel keepMounted className="grid min-w-0 grid-cols-1 gap-3 pb-4 pl-6">{children}</Collapsible.Panel>
     </Collapsible.Root>
   );
 }

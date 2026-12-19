@@ -22,6 +22,8 @@ export interface FieldState {
   message?: string;
   /** Ghi chú cách hiểu số đã gõ. */
   note?: string;
+  /** Ô đang trống (bắt buộc thì level = "error"): nơi gọi có thể ghi null vào dữ liệu để báo "còn thiếu". */
+  empty?: true;
 }
 
 function outside(x: number, b: Bounds | undefined): boolean {
@@ -43,7 +45,7 @@ export function evaluateField(text: string, rules: FieldRules): FieldState {
   const parsed = parseNumber(text);
   if (!parsed.ok) {
     if (parsed.reason === "empty") {
-      return rules.required ? { value: null, level: "error", message: "Chưa nhập giá trị" } : { value: null, level: "ok" };
+      return rules.required ? { value: null, level: "error", message: "Chưa nhập giá trị", empty: true } : { value: null, level: "ok", empty: true };
     }
     return { value: null, level: "error", message: "Không đọc được số" };
   }

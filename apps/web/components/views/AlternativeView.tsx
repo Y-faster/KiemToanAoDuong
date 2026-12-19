@@ -25,8 +25,15 @@ export function AlternativeView({ ctx, project, segment, alternative }: { ctx: A
       return cur[path] === message ? cur : { ...cur, [path]: message };
     });
   }, []);
-  const onClearErrors = useCallback((prefix: string) => {
-    setInvalid((cur) => Object.fromEntries(Object.entries(cur).filter(([k]) => !k.startsWith(prefix))));
+  const onRemapErrors = useCallback((map: (path: string) => string | null) => {
+    setInvalid((cur) => {
+      const next: Record<string, string> = {};
+      for (const [k, msg] of Object.entries(cur)) {
+        const to = map(k);
+        if (to !== null) next[to] = msg;
+      }
+      return next;
+    });
   }, []);
 
   const evaluation = useMemo(() => evaluateAlternative(alternative), [alternative]);
@@ -39,7 +46,7 @@ export function AlternativeView({ ctx, project, segment, alternative }: { ctx: A
           <TextField label="Tên phương án" value={alternative.name} onChange={(name) => onChange({ ...alternative, name })} />
           <TextField label="Ghi chú" value={alternative.note} onChange={(note) => onChange({ ...alternative, note })} />
         </div>
-        <AlternativeForm draft={alternative} onChange={onChange} onFieldError={onFieldError} onClearErrors={onClearErrors} />
+        <AlternativeForm draft={alternative} onChange={onChange} onFieldError={onFieldError} onRemapErrors={onRemapErrors} />
       </Panel>
       <div className="order-first min-w-0 lg:sticky lg:top-4 lg:order-none">
         <ResultsPanel evaluation={evaluation} invalid={invalidList} />

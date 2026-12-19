@@ -76,7 +76,7 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
               <tbody>
                 {rows.map(({ a, ev }) => {
                   const v = ev.strength?.ok ? ev.strength.result.values : null;
-                  const c = ev.constructive?.ok ? ev.constructive.result.values.constructiveOk : null;
+                  const c = ev.constructive === null ? null : ev.constructive.ok ? ev.constructive.result.values.constructiveOk : "error";
                   const o = OVERALL_BADGE[overallVerdict(ev)];
                   return (
                     <tr key={a.id} className="border-b border-line last:border-b-0" data-alternative={a.name}>
@@ -89,7 +89,11 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
                       <td className="px-3 py-1.5">{v === null ? "—" : <Ratio verdict={v.dk2} ratio={v.dk2Ratio} />}</td>
                       <td className="px-3 py-1.5">{v === null ? "—" : <Ratio verdict={v.dk3} ratio={v.dk3Ratio} />}</td>
                       <td className="px-3 py-1.5">
-                        {c === null ? <StatusBadge status="na" label="Chưa đánh giá" /> : <StatusBadge status={c === "pass" ? "pass" : "fail"} label={c === "pass" ? "ĐẠT" : "KHÔNG ĐẠT"} />}
+                        {c === null ? (
+                          <StatusBadge status="na" label="Chưa đánh giá" />
+                        ) : (
+                          <StatusBadge status={c === "pass" ? "pass" : "fail"} label={c === "pass" ? "ĐẠT" : c === "fail" ? "KHÔNG ĐẠT" : "Lỗi"} />
+                        )}
                       </td>
                       <td className="px-3 py-1.5">
                         <StatusBadge status={o.status} label={o.label} />
