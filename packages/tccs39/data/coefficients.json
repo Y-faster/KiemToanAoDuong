@@ -6,7 +6,9 @@
   "source": "Điều 4.1.2, 5.1.1, 5.1.3, 5.2.8, 5.4.1, 6.1.2, 6.2.2, 6.2.4, 6.2.5, 8.2.3, 8.2.6, 8.2.8, 8.3.1, 8.3.2, 8.3.3, 8.3.4, 8.3.7, 8.4.1, 8.4.5, A.5, A.6; khối lượng riêng thép theo TCVN 1651-1:2018; chiều dài đổ một ngày là giả định (U-15)",
   "extractedAt": "2026-12-19",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
-  "reviewedByEngineer": false,
+  "reviewedByEngineer": true,
+  "reviewedBy": "anh Yan (kỹ sư)",
+  "reviewedAt": "2026-12-19",
   "records": [
     {
       "key": "Ps",
@@ -229,7 +231,7 @@
       "value": 4.5,
       "unit": "m",
       "source": "Điều 6.1.2",
-      "note": "Khe dọc giả (có thanh liên kết, cắt khe) khi chiều rộng vệt rải lớn hơn 4,5 m; vệt rải đúng bằng 4,5 m không thuộc trường hợp này. Vệt rải ≤ 4,5 m thì khe dọc là khe ngừng thi công (Điều 6.1.1)."
+      "note": "Khe dọc giả (có thanh liên kết, cắt khe) khi chiều rộng vệt rải lớn hơn 4,5 m; vệt rải đúng bằng 4,5 m không thuộc trường hợp này."
     },
     {
       "key": "longitudinalCutDepthRatio",

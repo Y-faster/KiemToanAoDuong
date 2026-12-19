@@ -12,8 +12,9 @@ describe("data/*.json – bảng tra TCCS 39:2022", () => {
     expect(tccs39DataSchema.shape.tieBars.safeParse(tieBars).success).toBe(false);
   });
 
-  // 19/12/2026: thêm Điều 5.2.4, 6.1.2 (ngưỡng vệt rải), 6.2.2 (khe ngừng), 6.2.5 (khe dãn) vào ba file → chờ kỹ sư soát lại.
-  const PENDING_REVIEW = new Set(["base-requirements", "coefficients", "dowels"]);
+  // File đang chờ kỹ sư soát lại sau khi sửa data. 19/12/2026: trống – ba file thêm Điều 5.2.4, 6.1.2, 6.2.2, 6.2.5 đã được
+  // anh Yan ký soát (đối chiếu độc lập với ảnh trang PDF tr. 12, 18–21: 19/20 đạt, 0 sai, bỏ câu viện dẫn chưa kiểm chứng).
+  const PENDING_REVIEW = new Set<string>([]);
 
   it("kỹ sư đã soát các file chưa sửa (reviewedBy, reviewedAt); file vừa sửa chờ soát lại", () => {
     for (const file of Object.values(loadTccs39Data())) {

@@ -40,8 +40,7 @@ export type JointValues = {
   /** Khe dọc giả có thanh liên kết – Điều 6.1.2 (xét lớp ngay dưới tấm – U-06, kỹ sư chốt 14/12/2026). */
   longitudinalCutDepth: { depthMm: number; ratio: number };
   /**
-   * Khe dọc giả chỉ làm khi chiều rộng vệt rải > ngưỡng (Điều 6.1.2, 4,5 m); vệt rải nhỏ hơn thì khe dọc là khe ngừng thi công
-   * (Điều 6.1.1). not-evaluated khi chưa nhập `pavingWidth`.
+   * Khe dọc giả chỉ làm khi chiều rộng vệt rải > ngưỡng (Điều 6.1.2, 4,5 m). not-evaluated khi chưa nhập `pavingWidth`.
    */
   longitudinalFalseJoint: { status: "required" | "not-required" | "not-evaluated"; pavingWidthThresholdM: number };
   /** Khe ngang ngừng thi công tại khe co – Điều 6.2.2, Hình 7: có thanh truyền lực, cắt (1/5–1/4)·h, rộng 3–8 mm. */
@@ -124,7 +123,7 @@ export function designJoints(input: PavementInput, data: Tccs39Data = loadTccs39
     "Điều 6.1.2"
   );
   if (paving === undefined) {
-    rec.warn({ code: "PAVING-WIDTH", message: `Chưa nhập chiều rộng vệt rải: khe dọc giả (cắt khe, Điều 6.1.2) chỉ làm khi vệt rải > ${threshold} m; vệt rải nhỏ hơn thì khe dọc là khe ngừng thi công (Điều 6.1.1).`, clause: "Điều 6.1.2" });
+    rec.warn({ code: "PAVING-WIDTH", message: `Chưa nhập chiều rộng vệt rải: khe dọc giả (cắt khe, Điều 6.1.2) chỉ làm khi vệt rải > ${threshold} m.`, clause: "Điều 6.1.2" });
   }
   const longitudinalFalseJoint: JointValues["longitudinalFalseJoint"] = { status: falseStatus, pavingWidthThresholdM: threshold };
 

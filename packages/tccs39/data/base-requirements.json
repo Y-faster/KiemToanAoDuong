@@ -6,7 +6,9 @@
   "source": "Bảng 3; Điều 5.2.1, 5.2.2, 5.2.4, 5.2.5, 5.2.6",
   "extractedAt": "2026-12-19",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
-  "reviewedByEngineer": false,
+  "reviewedByEngineer": true,
+  "reviewedBy": "anh Yan (kỹ sư)",
+  "reviewedAt": "2026-12-19",
   "baseThicknessRangesM": [
     {
       "baseType": "lean-concrete",
