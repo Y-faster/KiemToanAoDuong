@@ -2,11 +2,13 @@
   "id": "coefficients",
   "title": "Hệ số chọn theo điều kiện, hằng số quy định trong điều khoản và bộ hệ số hồi quy tiêu chuẩn tách riêng",
   "standard": "TCCS 39:2022/TCĐBVN",
-  "dataVersion": "0.3.0",
+  "dataVersion": "0.3.1",
   "source": "Điều 4.1.2, 5.1.1, 5.1.3, 5.2.8, 5.4.1, 6.1.2, 6.2.4, 6.2.5, 8.2.3, 8.2.6, 8.2.8, 8.3.1, 8.3.2, 8.3.3, 8.3.4, 8.3.7, 8.4.1, 8.4.5, A.5, A.6; khối lượng riêng thép theo TCVN 1651-1:2018; chiều dài đổ một ngày là giả định (U-15)",
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
-  "reviewedByEngineer": false,
+  "reviewedByEngineer": true,
+  "reviewedBy": "anh Yan (kỹ sư)",
+  "reviewedAt": "2026-12-19",
   "records": [
     {
       "key": "Ps",
@@ -138,7 +140,8 @@
       ],
       "unit": "MPa",
       "source": "Điều 8.2.3",
-      "note": "Xét theo thứ tự, lấy trường hợp đầu tiên thỏa: (1) cấp đường HOẶC quy mô thuộc danh sách; (2) quy mô thuộc danh sách VÀ không có trục đơn > singleAxleMaxKN; (3) còn lại. Trục đơn xét bằng max(P_m, trục nặng nhất của phổ trục) theo chữ \"có xe nặng với trục đơn > 100 kN thông qua\" của Điều 8.2.3 (U-14, kỹ sư chốt 12/12/2026); bảng tính D109 chỉ xét P_m."
+      "engineeringJudgment": true,
+      "note": "Xét theo thứ tự, lấy trường hợp đầu tiên thỏa: (1) cấp đường HOẶC quy mô thuộc danh sách; (2) quy mô thuộc danh sách VÀ không có trục đơn > singleAxleMaxKN; (3) còn lại. Trục đơn xét bằng max(P_m, trục nặng nhất của phổ trục) theo chữ \"có xe nặng với trục đơn > 100 kN thông qua\" của Điều 8.2.3 (U-14, kỹ sư chốt 12/12/2026); bảng tính D109 chỉ xét P_m. Đường cấp III–VI quy mô nhẹ không có trục đơn > 100 kN lấy 4,0 MPa (\"đường khác có quy mô nhẹ\" là ngoại lệ của mức 4,5; kỹ sư chốt 14/12/2026)."
     },
     {
       "key": "fbrMin",
@@ -297,6 +300,7 @@
       "value": 7850,
       "unit": "kg/m3",
       "source": "TCVN 1651-1:2018 (khối lượng danh nghĩa thanh thép tính với khối lượng riêng 7,85 g/cm³)",
+      "outsideStandard": true,
       "note": "Dùng tính khối lượng thanh truyền lực Bảng 6 (U-15). Không phải hệ số của TCCS 39"
     },
     {
@@ -304,6 +308,7 @@
       "value": 100,
       "unit": "m",
       "source": "Giả định kỹ thuật, không có trong tiêu chuẩn (U-15); kỹ sư chấp nhận làm mặc định 14/12/2026, điều chỉnh theo năng lực và điều kiện thi công",
+      "assumption": true,
       "note": "Chiều dài một dải rải trong một ngày, dùng đếm khe ngừng thi công (Điều 6.2.2): ván khuôn ngang và thanh truyền lực tại khe ngừng. Người dùng ghi đè bằng tùy chọn pourLengthPerDay"
     }
   ]
