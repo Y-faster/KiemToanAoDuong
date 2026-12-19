@@ -1,0 +1,36 @@
+{
+  "name": "@kiemtoan/ui",
+  "version": "0.0.0",
+  "private": true,
+  "description": "Design system KiemToanAoDuong: tokens đã duyệt 10/12/2026, component dùng chung cho apps/web",
+  "type": "module",
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./styles.css": "./src/styles/index.css"
+  },
+  "dependencies": {
+    "@base-ui/react": "^1.10.0",
+    "@fontsource/jetbrains-mono": "^5.3.1",
+    "@fontsource/plus-jakarta-sans": "^5.3.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^1.94.0",
+    "tailwind-merge": "^3.7.3"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "@types/react": "^19.3.4",
+    "@types/react-dom": "^19.3.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  },
+  "peerDependencies": {
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1"
+  }
+}

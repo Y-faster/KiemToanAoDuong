@@ -1,0 +1,89 @@
+/* Ánh xạ tokens.css sang Tailwind v4. Bảng màu mặc định của Tailwind bị xóa (--color-*: initial)
+   để mọi lớp màu (bg-…, text-…, border-…) chỉ dùng được màu của design system. */
+@theme inline {
+  --color-*: initial;
+  --color-bg: var(--bg);
+  --color-plate: var(--plate);
+  --color-plate-2: var(--plate-2);
+  --color-ink: var(--ink);
+  --color-ink-2: var(--ink-2);
+  --color-line: var(--line);
+  --color-line-2: var(--line-2);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-on-primary: var(--on-primary);
+  --color-primary-text: var(--primary-text);
+  --color-primary-soft: var(--primary-soft);
+  --color-selection: var(--selection);
+  --color-selection-ring: var(--selection-ring);
+  --color-pass: var(--status-pass);
+  --color-pass-bg: var(--status-pass-bg);
+  --color-near: var(--status-near);
+  --color-near-bg: var(--status-near-bg);
+  --color-fail: var(--status-fail);
+  --color-fail-bg: var(--status-fail-bg);
+  --color-na: var(--status-na);
+  --color-info: var(--info);
+  --color-std-rigid: var(--std-rigid);
+  --color-std-flexible: var(--std-flexible);
+  --color-stress-load: var(--stress-load);
+  --color-stress-thermal: var(--stress-thermal);
+  --color-cad-dim: var(--cad-dim);
+  --color-cad-hatch: var(--cad-hatch);
+  --color-cad-geotextile: var(--cad-geotextile);
+  --color-transparent: transparent;
+  --color-current: currentColor;
+
+  --font-sans: var(--font-sans);
+  --font-mono: var(--font-mono);
+  --font-symbol: var(--font-symbol);
+
+  --text-display: var(--fs-display);
+  --text-title: var(--fs-title);
+  --text-body: var(--fs-body);
+  --text-dense: var(--fs-dense);
+  --text-caption: var(--fs-caption);
+
+  --radius-window: var(--radius-window);
+  --radius-card: var(--radius-card);
+  --radius-control: var(--radius-control);
+  --radius-pill: var(--radius-pill);
+
+  --spacing-row-compact: var(--row-compact);
+  --spacing-row: var(--row-default);
+  --spacing-row-comfortable: var(--row-comfortable);
+}
+
+/* Lớp kính: không lồng quá 2 lớp; không đặt biểu đồ/sơ đồ sau kính (dùng plate). */
+@utility glass {
+  background: var(--glass);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--rim), var(--shadow);
+}
+@utility glass-2 {
+  background: var(--glass-2);
+  box-shadow: var(--rim);
+}
+@utility glass-shell {
+  background: var(--glass-shell);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--rim);
+}
+@utility glass-window {
+  background: var(--glass-window);
+  backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  -webkit-backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
+  box-shadow: var(--rim), var(--shadow);
+}
+@utility plate {
+  background: var(--plate);
+  box-shadow: var(--rim);
+}
+@utility rim {
+  box-shadow: var(--rim);
+}
+@utility tabular {
+  font-variant-numeric: tabular-nums;
+}
