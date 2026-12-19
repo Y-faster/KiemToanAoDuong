@@ -33,6 +33,19 @@ test.describe("/dev/ui: design system", () => {
     await expect(page.getByTestId("internal-values")).toContainText("T_g = 90 °C/m");
   });
 
+  test("nơi gọi bỏ qua giá trị lỗi: ô vẫn giữ chữ đang gõ, lõi không nhận giá trị lỗi", async ({ page }) => {
+    await page.getByRole("tab", { name: "Nền đất" }).click();
+    const e0 = page.getByLabel("Mô đun nền");
+    await e0.fill("40");
+    await expect(page.getByTestId("e0-value")).toHaveText("E_0 đưa vào lõi = 40");
+    await e0.fill("0,");
+    await expect(e0).toHaveValue("0,");
+    await e0.fill("4a");
+    await expect(e0).toHaveValue("4a");
+    await expect(e0).toHaveAttribute("aria-invalid", "true");
+    await expect(page.getByTestId("e0-value")).toHaveText("E_0 đưa vào lõi = 40");
+  });
+
   test("một dấu chấm và 3 chữ số: nhắc cách hiểu", async ({ page }) => {
     const fr = page.getByLabel("Cường độ kéo uốn");
     await fr.fill("4.500");

@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { cn } from "../cn.js";
-import { formatNumber } from "../number.js";
-import { displayStatus, type CoreVerdict } from "../status.js";
+import { displayStatus, formatRatio, type CoreVerdict } from "../status.js";
 import { StatusBadge } from "./StatusBadge.js";
 import { UtilizationBar } from "./UtilizationBar.js";
 
@@ -16,12 +15,6 @@ export interface CheckCardProps {
   formula?: ReactNode;
   nearLimit?: number;
   className?: string;
-}
-
-/** Sát 100% thì hiện 2 chữ số thập phân để 99,96% (đạt) và 100,04% (không đạt) không cùng hiện "100%". */
-export function formatRatio(ratio: number): string {
-  const digits = ratio >= 0.995 && ratio < 1.005 ? 2 : 1;
-  return formatNumber(ratio, { style: "percent", maximumFractionDigits: digits });
 }
 
 /** Thẻ kết luận một điều kiện ĐK1–3: tỷ lệ sử dụng, trạng thái theo verdict của lõi. */

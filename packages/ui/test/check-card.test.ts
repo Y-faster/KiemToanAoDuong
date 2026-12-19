@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { formatRatio } from "../src/components/CheckCard.js";
+import { formatRatio } from "../src/status.js";
 
 describe("formatRatio", () => {
   it("1 chữ số thập phân thông thường", () => {

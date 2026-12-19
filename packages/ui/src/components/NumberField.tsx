@@ -13,7 +13,8 @@ export interface NumberFieldProps extends FieldRules {
   value: number | null;
   /**
    * Gọi mỗi lần gõ. `state.level === "error"` (gõ sai, thiếu, ngoài khoảng cho phép) thì nơi gọi
-   * KHÔNG được đưa giá trị vào lõi để tính; value vẫn được trả để giữ nội dung ô khi mở lại.
+   * KHÔNG được đưa giá trị vào lõi để tính. Nơi gọi có thể lưu hoặc bỏ qua giá trị lỗi; ô nhập vẫn giữ
+   * nguyên chữ người dùng đang gõ trong cả hai trường hợp.
    */
   onValueChange: (value: number | null, state: FieldState) => void;
   /** Chú thích điều khoản, thường là <ClauseHint/>. */
@@ -42,8 +43,8 @@ export function NumberField({ label, unit, value, onValueChange, hint, name, cla
   const [text, setText] = useState(() => toText(value, factor));
   const state = evaluateField(text, rules);
 
-  // Đồng bộ khi giá trị hoặc hệ số quy đổi đổi từ bên ngoài (mở file, hoàn tác, đổi đơn vị);
-  // không ghi đè khi chuỗi đang gõ đã biểu diễn đúng giá trị đó.
+  // Đồng bộ khi prop value hoặc hệ số quy đổi đổi (mở file, hoàn tác, đổi đơn vị); `seen` chỉ theo prop,
+  // nên nơi gọi bỏ qua giá trị lỗi thì chữ đang gõ không bị ghi đè. Không ghi đè khi chữ đã biểu diễn đúng giá trị.
   const [seen, setSeen] = useState({ value, factor });
   if (!Object.is(value, seen.value) || factor !== seen.factor) {
     const factorChanged = factor !== seen.factor;
@@ -78,7 +79,6 @@ export function NumberField({ label, unit, value, onValueChange, hint, name, cla
             const next = e.target.value;
             setText(next);
             const nextState = evaluateField(next, rules);
-            setSeen({ value: nextState.value, factor });
             onValueChange(nextState.value, nextState);
           }}
           onBlur={() => {

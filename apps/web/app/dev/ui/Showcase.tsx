@@ -207,7 +207,19 @@ export function Showcase() {
           </TabsPanel>
           <TabsPanel value="subgrade">
             <FieldGroup title="Nền đất">
-              <NumberField label={<>Mô đun nền <Sym sub="0">E</Sym></>} unit="MPa" value={e0} onValueChange={setE0} />
+              {/* Nơi gọi bỏ qua giá trị lỗi (cách màn hình phương án sẽ dùng): ô vẫn giữ chữ đang gõ. */}
+              <NumberField
+                label={<>Mô đun nền <Sym sub="0">E</Sym></>}
+                unit="MPa"
+                value={e0}
+                range={{ min: 1 }}
+                onValueChange={(v, s) => {
+                  if (s.level !== "error") setE0(v);
+                }}
+              />
+              <p className="text-caption text-ink-2" data-testid="e0-value">
+                E_0 đưa vào lõi = {String(e0)}
+              </p>
             </FieldGroup>
           </TabsPanel>
         </TabsRoot>

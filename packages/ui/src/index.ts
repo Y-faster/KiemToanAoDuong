@@ -1,9 +1,9 @@
 export { cn } from "./cn.js";
 export { formatInput, formatNumber, parseNumber, scaleBy, shiftDecimal, unscaleBy, type ParseResult } from "./number.js";
 export { evaluateField, type Bounds, type FieldRules, type FieldState } from "./field-state.js";
-export { NEAR_LIMIT_DEFAULT, STATUS_LABEL, displayStatus, type CoreVerdict, type DisplayStatus } from "./status.js";
+export { NEAR_LIMIT_DEFAULT, STATUS_LABEL, displayStatus, formatRatio, type CoreVerdict, type DisplayStatus } from "./status.js";
 export { Button, type ButtonProps, type ButtonVariant } from "./components/Button.js";
-export { CheckCard, formatRatio, type CheckCardProps } from "./components/CheckCard.js";
+export { CheckCard, type CheckCardProps } from "./components/CheckCard.js";
 export { ClauseHint, type ClauseHintProps } from "./components/ClauseHint.js";
 export { FieldGroup, type FieldGroupProps } from "./components/FieldGroup.js";
 export { FxToggle } from "./components/FxToggle.js";

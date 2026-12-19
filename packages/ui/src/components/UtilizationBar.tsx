@@ -1,6 +1,5 @@
 import { cn } from "../cn.js";
-import { formatNumber } from "../number.js";
-import { NEAR_LIMIT_DEFAULT, type DisplayStatus } from "../status.js";
+import { NEAR_LIMIT_DEFAULT, formatRatio, type DisplayStatus } from "../status.js";
 
 const FILL: Record<DisplayStatus, string> = { pass: "bg-pass", near: "bg-near", fail: "bg-fail", na: "bg-na" };
 
@@ -25,7 +24,7 @@ export function UtilizationBar({ ratio, status, nearLimit = NEAR_LIMIT_DEFAULT, 
       aria-valuemin={0}
       aria-valuemax={scale * 100}
       aria-valuenow={Math.min(Math.max(ratio, 0), scale) * 100}
-      aria-valuetext={formatNumber(ratio, { style: "percent", maximumFractionDigits: 1 })}
+      aria-valuetext={formatRatio(ratio)}
       className={cn("relative h-2 overflow-hidden rounded-pill bg-line", className)}
     >
       <div className={cn("h-full rounded-pill", FILL[status])} style={{ width: pct(ratio) }} />
