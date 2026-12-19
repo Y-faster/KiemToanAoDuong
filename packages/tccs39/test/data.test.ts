@@ -12,6 +12,29 @@ describe("data/*.json – bảng tra TCCS 39:2022", () => {
     expect(tccs39DataSchema.shape.tieBars.safeParse(tieBars).success).toBe(false);
   });
 
+  it("kỹ sư đã soát cả 11 file (reviewedBy, reviewedAt)", () => {
+    for (const file of Object.values(loadTccs39Data())) {
+      expect(file.reviewedByEngineer).toBe(true);
+      expect(file.reviewedBy).toBe("anh Yan (kỹ sư)");
+      expect(file.reviewedAt).toBe("2026-12-19");
+    }
+  });
+
+  it("reviewedByEngineer = true mà thiếu reviewedBy hoặc reviewedAt thì schema báo lỗi", () => {
+    const withTieBars = (tieBars: unknown): boolean => tccs39DataSchema.safeParse({ ...rawTccs39Data, tieBars }).success;
+    const json = JSON.stringify(rawTccs39Data.tieBars);
+    expect(withTieBars(JSON.parse(json))).toBe(true);
+    expect(withTieBars(JSON.parse(json.replace('"reviewedBy":"anh Yan (kỹ sư)",', "")))).toBe(false);
+    expect(withTieBars(JSON.parse(json.replace('"reviewedAt":"2026-12-19",', "")))).toBe(false);
+  });
+
+  it("giá trị ngoài TCCS 39 có cờ: L_đổ giả định, khối lượng riêng thép theo TCVN, f_r,min có nhận định U-14", () => {
+    const data = loadTccs39Data();
+    expect(coefficient(data, "pourLengthPerDay").assumption).toBe(true);
+    expect(coefficient(data, "steelDensity").outsideStandard).toBe(true);
+    expect(coefficient(data, "frMin").engineeringJudgment).toBe(true);
+  });
+
   it("mọi bản ghi có source", () => {
     const data = loadTccs39Data();
     for (const file of Object.values(data)) {

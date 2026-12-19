@@ -2,11 +2,13 @@
   "id": "lateral-distribution",
   "title": "Hệ số phân bố ngang của vệt bánh xe η",
   "standard": "TCCS 39:2022/TCĐBVN",
-  "dataVersion": "0.1.0",
+  "dataVersion": "0.1.1",
   "source": "Bảng A.2, Điều A.8 (Phụ lục A, tham khảo)",
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
-  "reviewedByEngineer": false,
+  "reviewedByEngineer": true,
+  "reviewedBy": "anh Yan (kỹ sư)",
+  "reviewedAt": "2026-12-19",
   "note": "Đường trạm thu phí là loại riêng trong Bảng A.2 (cờ tollPlaza), không phụ thuộc cấp đường. Phần xe chạy càng hẹp hoặc lưu lượng càng lớn thì chọn trị số lớn (chú thích Bảng A.2).",
   "records": [
     {

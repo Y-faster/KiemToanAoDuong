@@ -2,11 +2,13 @@
   "id": "reliability",
   "title": "Độ tin cậy, thời hạn phục vụ và hệ số độ tin cậy γ_r theo cấp đường",
   "standard": "TCCS 39:2022/TCĐBVN",
-  "dataVersion": "0.1.0",
+  "dataVersion": "0.1.1",
   "source": "Bảng 9, Điều 8.2.4",
   "extractedAt": "2026-12-10",
   "verifiedAgainst": "Bản PDF TCCS 39:2022 (đọc ảnh scan) và sheet 'Du Lieu Tham Khao' của bảng tính",
-  "reviewedByEngineer": false,
+  "reviewedByEngineer": true,
+  "reviewedBy": "anh Yan (kỹ sư)",
+  "reviewedAt": "2026-12-19",
   "note": "γ_r là giá trị kỹ sư chọn trong khoảng (kết cấu, vật liệu càng kém đồng nhất thì chọn càng lớn – Điều 8.2.4). Lõi không đặt mặc định, chỉ kiểm tra nằm trong khoảng.",
   "records": [
     {

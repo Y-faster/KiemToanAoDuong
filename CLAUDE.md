@@ -5,7 +5,7 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (sau P2, cập nhật 14/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
+## Hiện trạng (sau P2, cập nhật 19/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
 - Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí). Việc tiếp theo: P3 giao diện MVP.
 - Đã chốt, làm theo, không tự đổi:
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
@@ -18,7 +18,9 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - U-14 (12/12/2026, anh Yan): f_r,min xét trục đơn bằng max(P_m, trục nặng nhất phổ trục) theo Điều 8.2.3 (khác bảng tính D109), cảnh báo U-14 khi khác; golden G3m M01 cập nhật kèm lý do trong `engineerDecisions`.
   - U-12 (14/12/2026, anh Yan): móng trên BTN luôn tính k_n theo BT (28) với E_b nhập (E_b ở 10–15 °C, Điều 9.2), không dùng 3000; móng BTN với `asphaltInterlayer: true` → INVALID_INPUT. ASPHALT-BASE-KN là thông tin. Golden G3e tính độc lập (không phải bảng tính).
   - U-04, U-05, U-06 (14/12/2026, anh Yan): giữ quy tắc của bảng tính (Bảng 6 dòng lớn hơn gần nhất, h < 200 → dòng 200 kèm cảnh báo ngoài bảng; Bảng 5 h ≤ 250 → Ø14, cấp B lớn hơn gần nhất; khe dọc xét móng trên, kể cả khi có lớp BTN cách ly). Cảnh báo ghi "kỹ sư chốt 14/12/2026", vẫn gắn cờ engineeringJudgment.
-- Còn mở, chờ kỹ sư: soát 11 file `data/*.json` (`reviewedByEngineer: false`). Không chọn thay kỹ sư.
+  - f_r,min (14/12/2026, anh Yan): đường cấp III–VI quy mô nhẹ không có trục đơn > 100 kN lấy 4,0 MPa (Điều 8.2.3, "đường khác có quy mô nhẹ" là ngoại lệ của mức 4,5).
+  - Data (19/12/2026, anh Yan): 11 file `data/*.json` đã soát với bản PDF, `reviewedByEngineer: true` kèm `reviewedBy`, `reviewedAt` (schema bắt buộc hai trường này khi true). Agent độc lập đối chiếu trước: 275/280 giá trị khớp, 0 sai, 5 giá trị ngoài TCCS đều gắn nhãn. Sửa số trong data/ thì đặt lại `reviewedByEngineer: false` cho file đó đến khi kỹ sư soát lại.
+- Còn mở (không chặn): đưa vào data các điều kiện lõi đang viết trong code – Điều 5.2.4 (láng nhựa/màng cho móng gia cố XM, lớp ngăn cách cho móng CPĐD), thanh truyền lực bắt buộc ở khe ngừng (6.2.2) và khe dãn (6.2.5), ngưỡng vệt rải > 4,5 m của khe dọc giả (6.1.2); chiều sâu cắt khe ngừng (Hình 7, (1/5–1/4)h) lõi chưa tính.
 - U-15 bốn mục còn lại (13/12/2026): `rigidQuantities` sinh thêm `dowel-bars` (kg/m², Bảng 6, Điều 6.2.2, 6.2.3), `separation-layer` (móng CPĐD, Điều 5.2.4), ván khuôn ngang tại khe ngừng (1/L_đổ) và khe dọc (⌈W/B⌉ − 1)/W. L_đổ = 100 m (`pourLengthPerDay`) là mặc định kỹ sư chấp nhận 14/12/2026.
 - G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, chiều dài mép khuôn 1 m/m², hạng mục cố định nhập như dòng `user:`, bỏ cắt khe – U-15, phương án C). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-3 khi giới hạn tỷ lệ ≤ 0,90, TB-2 khi ≤ 0,87); chưa có optimizer thì chưa đánh dấu P4 đạt.
 

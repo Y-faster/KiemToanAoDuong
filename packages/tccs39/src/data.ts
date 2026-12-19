@@ -36,6 +36,9 @@ function dataFile<Id extends string, R extends z.ZodType, X extends z.ZodRawShap
     extractedAt: z.iso.date(),
     verifiedAgainst: src,
     reviewedByEngineer: z.boolean(),
+    /** Ai soát và ngày soát; bắt buộc khi reviewedByEngineer = true. */
+    reviewedBy: src.optional(),
+    reviewedAt: z.iso.date().optional(),
     note,
     records: z.array(record).min(1),
     ...extra
@@ -183,7 +186,16 @@ export const lateralDistributionSchema = dataFile(
 
 // coefficients.json: mỗi `key` một dạng, tách bằng discriminated union.
 const scalar = <K extends string>(key: K) =>
-  z.strictObject({ key: z.literal(key), value: z.number(), unit: src, source: src, note });
+  z.strictObject({
+    key: z.literal(key),
+    value: z.number(),
+    unit: src,
+    source: src,
+    /** Giá trị không lấy từ TCCS 39: giả định (người dùng ghi đè được) hoặc nguồn tiêu chuẩn khác. */
+    assumption: z.boolean().optional(),
+    outsideStandard: z.boolean().optional(),
+    note
+  });
 const bounds = <K extends string>(key: K, unit: boolean) =>
   z.strictObject({
     key: z.literal(key),
@@ -236,6 +248,8 @@ export const coefficientSchema = z.discriminatedUnion("key", [
       .min(1),
     unit: src,
     source: src,
+    /** Quy tắc xét trục đơn (U-14) là nhận định của kỹ sư. */
+    engineeringJudgment: z.boolean(),
     note
   }),
   scalar("fbrMin"),
@@ -327,6 +341,12 @@ export const tccs39DataSchema = z.strictObject({
   thermalExpansion: thermalExpansionSchema,
   tieBars: tieBarsSchema,
   trafficClasses: trafficClassesSchema
+}).superRefine((all, ctx) => {
+  for (const [name, file] of Object.entries(all)) {
+    if (file.reviewedByEngineer && (file.reviewedBy === undefined || file.reviewedAt === undefined)) {
+      ctx.addIssue({ code: "custom", path: [name], message: "reviewedByEngineer = true phải kèm reviewedBy và reviewedAt" });
+    }
+  }
 });
 export type Tccs39Data = z.infer<typeof tccs39DataSchema>;
 
