@@ -124,6 +124,19 @@ test.describe("P3: nhập G3 qua giao diện ra đúng kết quả", () => {
     await expect(page.locator('[data-check="ĐK1"]')).toContainText("97,9%");
   });
 
+  test("gợi ý nhập: hiện số tra bảng theo cấp đường, nút điền nhanh đưa giá trị vào ô", async ({ page }) => {
+    await newAlternative(page);
+    await enterG3(page);
+    await expect(page.getByTestId("suggest-gammaR")).toContainText("1,08 – 1,13");
+    await expect(page.getByTestId("suggest-slab.hc")).toContainText("0,24 – 0,27 m");
+    const tg = field(page, "Tg");
+    await tg.fill("");
+    await expect(page.getByTestId("results")).toHaveAttribute("data-overall", "incomplete");
+    await page.getByTestId("suggest-Tg").getByRole("button", { name: "Điền Nam 0,92" }).click();
+    await expect(tg).toHaveValue("0,92");
+    await expect(page.locator('[data-check="ĐK1"]')).toContainText("97,9%");
+  });
+
   test("xóa trắng ô bắt buộc: báo còn thiếu, không giữ số cũ khi mở lại", async ({ page }) => {
     await newAlternative(page);
     await enterG3(page);

@@ -6,7 +6,8 @@ import { Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL } from "../lib/labels";
 import { newId, type AlternativeDraft, type SubbaseLayerDraft } from "../lib/model";
-import { CheckboxField, SelectField } from "./fields";
+import { fieldSuggestions } from "../lib/suggestions";
+import { CheckboxField, SelectField, Suggest } from "./fields";
 
 /*
  * Form nhập một phương án, chia nhóm theo plan.md (Đường & giao thông, Tấm BTXM, Móng trên, Móng dưới, Nền đất, Khe nối).
@@ -47,6 +48,30 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
     const rec = rc === null ? undefined : data.reliability.records.find((r) => r.roadClasses.includes(rc));
     return rec === undefined ? undefined : { min: rec.gammaR.min, max: rec.gammaR.max };
   }, [d.roadClass, data]);
+
+  const suggestions = useMemo(() => fieldSuggestions(data, d), [data, d]);
+
+  /** Dòng gợi ý dưới ô; có `set` thì kèm nút điền nhanh (đi qua cùng đường với gõ tay, bỏ lỗi đang hiện). */
+  const suggest = (path: string, set?: (v: number) => AlternativeDraft) => (
+    <Suggest
+      suggestion={suggestions[path]}
+      testId={`suggest-${path}`}
+      {...(set === undefined
+        ? {}
+        : {
+            onFill: (v: number) => {
+              onFieldError(path, null);
+              onChange(set(v));
+            }
+          })}
+    />
+  );
+
+  /** bind + gợi ý dưới ô cho các ô có trong lib/suggestions. */
+  const field = (path: string, value: number | null, set: (v: number | null) => AlternativeDraft) => ({
+    ...bind(path, value, set),
+    below: suggest(path, (v) => set(v))
+  });
 
   /** Nối một ô số với bản nháp theo quy tắc không đưa giá trị lỗi vào lõi. */
   const bind = (path: string, value: number | null, set: (v: number | null) => AlternativeDraft) => ({
@@ -101,14 +126,14 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
             label={<>Số trục tiêu chuẩn tích lũy <Sym sub="e">N</Sym></>}
             unit="lần/làn"
             required
-            {...bind("Ne", d.Ne, (v) => ({ ...d, Ne: v }))}
+            {...field("Ne", d.Ne, (v) => ({ ...d, Ne: v }))}
             hint={<ClauseHint clause="Phụ lục A, Bảng 1">Nhập trực tiếp N_e đã quy đổi; xếp quy mô giao thông theo Bảng 1.</ClauseHint>}
           />
           <NumberField
             label={<>Hệ số độ tin cậy <Sym sub="r">γ</Sym></>}
             required
             {...(gammaRRange === undefined ? {} : { advisory: gammaRRange })}
-            {...bind("gammaR", d.gammaR, (v) => ({ ...d, gammaR: v }))}
+            {...field("gammaR", d.gammaR, (v) => ({ ...d, gammaR: v }))}
             hint={
               <ClauseHint clause="Điều 8.2.4, Bảng 9">
                 Kỹ sư chọn trong khoảng của Bảng 9 theo cấp đường
@@ -120,37 +145,37 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
             label={<>Tải trọng trục nặng nhất <Sym sub="m">P</Sym></>}
             unit="kN"
             required
-            {...bind("Pm", d.Pm, (v) => ({ ...d, Pm: v }))}
+            {...field("Pm", d.Pm, (v) => ({ ...d, Pm: v }))}
             hint={<ClauseHint clause="Điều 8.2.7">Dùng cho ĐK2.</ClauseHint>}
           />
           <NumberField
             label={<>Trục tiêu chuẩn <Sym sub="s">P</Sym> (để trống = theo TCCS)</>}
             unit="kN"
-            {...bind("Ps", d.Ps, (v) => ({ ...d, Ps: v }))}
+            {...field("Ps", d.Ps, (v) => ({ ...d, Ps: v }))}
             hint={<ClauseHint clause="Điều 8.2.6">Để trống: lõi lấy trục tiêu chuẩn theo Điều 8.2.6.</ClauseHint>}
           />
           <NumberField
             label="Thời hạn phục vụ t"
             unit="năm"
-            {...bind("designLife", d.designLife, (v) => ({ ...d, designLife: v }))}
+            {...field("designLife", d.designLife, (v) => ({ ...d, designLife: v }))}
             hint={<ClauseHint clause="Bảng 9">Dùng cho kiểm tra cấu tạo.</ClauseHint>}
           />
           <NumberField
             label={<>Hệ số phân bố ngang <Sym>η</Sym></>}
             range={{ min: 0, max: 1 }}
-            {...bind("eta", d.eta, (v) => ({ ...d, eta: v }))}
+            {...field("eta", d.eta, (v) => ({ ...d, eta: v }))}
             hint={<ClauseHint clause="Bảng A.2">Hệ số đã dùng khi tính N_e; dùng cho kiểm tra cấu tạo.</ClauseHint>}
           />
           <NumberField
             label="Trục đơn nặng nhất của phổ trục"
             unit="kN"
-            {...bind("maxAxleLoad", d.maxAxleLoad, (v) => ({ ...d, maxAxleLoad: v }))}
+            {...field("maxAxleLoad", d.maxAxleLoad, (v) => ({ ...d, maxAxleLoad: v }))}
             hint={<ClauseHint clause="Điều 8.2.3, 8.2.7">Xét f_r,min (U-14) và kiểm tra P_m ≥ trục nặng nhất.</ClauseHint>}
           />
           <NumberField
             label="Bề rộng phần xe chạy"
             unit="m"
-            {...bind("carriagewayWidth", d.carriagewayWidth, (v) => ({ ...d, carriagewayWidth: v }))}
+            {...field("carriagewayWidth", d.carriagewayWidth, (v) => ({ ...d, carriagewayWidth: v }))}
             hint={<ClauseHint clause="Bảng A.2">Để kiểm tra η theo bề rộng; để trống thì chưa kiểm tra.</ClauseHint>}
           />
         </div>
@@ -162,27 +187,27 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
             label={<>Chiều dày tấm <Sym sub="c">h</Sym></>}
             unit="m"
             required
-            {...bind("slab.hc", d.slab.hc, (v) => ({ ...d, slab: { ...d.slab, hc: v } }))}
+            {...field("slab.hc", d.slab.hc, (v) => ({ ...d, slab: { ...d.slab, hc: v } }))}
             hint={<ClauseHint clause="Bảng 2">Chiều dày kiểm toán; h_tk = h_c + dự phòng mài mòn (Điều 4.1.2).</ClauseHint>}
           />
           <NumberField
             label={<>Cường độ kéo uốn <Sym sub="r">f</Sym></>}
             unit="MPa"
             required
-            {...bind("slab.fr", d.slab.fr, (v) => ({ ...d, slab: { ...d.slab, fr: v } }))}
+            {...field("slab.fr", d.slab.fr, (v) => ({ ...d, slab: { ...d.slab, fr: v } }))}
             hint={<ClauseHint clause="Điều 8.2.3">Kiểm tra f_r ≥ f_r,min ở phần cấu tạo.</ClauseHint>}
           />
           <NumberField
             label={<><Sym sub="c">E</Sym> thí nghiệm (để trống = Bảng 11)</>}
             unit="MPa"
-            {...bind("slab.EcTest", d.slab.EcTest, (v) => ({ ...d, slab: { ...d.slab, EcTest: v } }))}
+            {...field("slab.EcTest", d.slab.EcTest, (v) => ({ ...d, slab: { ...d.slab, EcTest: v } }))}
             hint={<ClauseHint clause="Bảng 11, Điều 9.5">Để trống: tra Bảng 11 theo f_r.</ClauseHint>}
           />
           <NumberField
             label={<>Hệ số Poisson <Sym sub="c">μ</Sym></>}
             required
             range={POISSON}
-            {...bind("slab.muC", d.slab.muC, (v) => ({ ...d, slab: { ...d.slab, muC: v } }))}
+            {...field("slab.muC", d.slab.muC, (v) => ({ ...d, slab: { ...d.slab, muC: v } }))}
           />
           <SelectField
             label="Loại cốt liệu"
@@ -197,11 +222,11 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
             unit="°C/cm"
             factor={0.01}
             required
-            {...bind("Tg", d.Tg, (v) => ({ ...d, Tg: v }))}
+            {...field("Tg", d.Tg, (v) => ({ ...d, Tg: v }))}
             hint={<ClauseHint clause="Điều 8.2.8">Nhập theo °C/cm như bảng tính; lõi tính theo °C/m.</ClauseHint>}
           />
-          <NumberField label="Chiều dài tấm L" unit="m" required {...bind("L", d.L, (v) => ({ ...d, L: v }))} hint={<ClauseHint clause="Điều 5.1.1" />} />
-          <NumberField label="Chiều rộng tấm B" unit="m" required {...bind("B", d.B, (v) => ({ ...d, B: v }))} hint={<ClauseHint clause="Điều 5.1.1" />} />
+          <NumberField label="Chiều dài tấm L" unit="m" required {...field("L", d.L, (v) => ({ ...d, L: v }))} hint={<ClauseHint clause="Điều 5.1.1" />} />
+          <NumberField label="Chiều rộng tấm B" unit="m" required {...field("B", d.B, (v) => ({ ...d, B: v }))} hint={<ClauseHint clause="Điều 5.1.1" />} />
         </div>
       </FieldGroup>
 
@@ -217,20 +242,21 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
               onRemapErrors((path) => ((path === "base.muB" && (v === null || v === "granular")) || (path === "base.fbr" && v !== "lean-concrete") ? null : path));
               onChange({ ...d, base: { ...d.base, type: v, asphaltInterlayer: v === "cement-treated" || v === "lean-concrete" ? d.base.asphaltInterlayer : false } });
             }}
+            below={suggest("base.type")}
             hint={<ClauseHint clause="Điều 8.2.1, Bảng 3">Móng hạt: mô hình 8.3; móng có chất liên kết: mô hình 8.4 (2 lớp).</ClauseHint>}
           />
           <NumberField
             label={<>Chiều dày <Sym sub="b">h</Sym></>}
             unit="m"
             required
-            {...bind("base.hb", d.base.hb, (v) => ({ ...d, base: { ...d.base, hb: v } }))}
+            {...field("base.hb", d.base.hb, (v) => ({ ...d, base: { ...d.base, hb: v } }))}
             hint={<ClauseHint clause="Điều 5.2.2" />}
           />
           <NumberField
             label={<>Mô đun đàn hồi <Sym sub="b">E</Sym></>}
             unit="MPa"
             required
-            {...bind("base.Eb", d.base.Eb, (v) => ({ ...d, base: { ...d.base, Eb: v } }))}
+            {...field("base.Eb", d.base.Eb, (v) => ({ ...d, base: { ...d.base, Eb: v } }))}
             hint={<ClauseHint clause="Điều 9.2">Móng BTN: E_b ở 10–15 °C (U-12).</ClauseHint>}
           />
           {bound && (
@@ -251,7 +277,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
               label={<>Cường độ kéo uốn móng <Sym sub="br">f</Sym></>}
               unit="MPa"
               required
-              {...bind("base.fbr", d.base.fbr, (v) => ({ ...d, base: { ...d.base, fbr: v } }))}
+              {...field("base.fbr", d.base.fbr, (v) => ({ ...d, base: { ...d.base, fbr: v } }))}
               hint={<ClauseHint clause="BT (8)">Dùng cho ĐK3.</ClauseHint>}
             />
           )}
@@ -268,6 +294,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
 
       <FieldGroup title="Móng dưới" summary={d.subbaseLayers.length === 0 ? "Không có" : `${d.subbaseLayers.length} lớp`}>
         <div className="grid grid-cols-1 gap-3">
+          {suggest("subbase")}
           {d.subbaseLayers.length === 0 && <p className="text-dense text-ink-2">Chưa có lớp móng dưới. Mô hình 8.4 tính E_t từ các lớp này và nền.</p>}
           {d.subbaseLayers.map((l, i) => (
             <div key={l.id} className="grid grid-cols-1 gap-3 rounded-control border border-line p-3 sm:grid-cols-2" data-testid={`subbase-${i}`}>
@@ -313,7 +340,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
             label={<>Mô đun đàn hồi nền <Sym sub="0">E</Sym></>}
             unit="MPa"
             required
-            {...bind("E0", d.E0, (v) => ({ ...d, E0: v }))}
+            {...field("E0", d.E0, (v) => ({ ...d, E0: v }))}
             hint={<ClauseHint clause="Phụ lục B TCCS 38">Lấy lớn hơn giá trị tra bảng phải có thí nghiệm.</ClauseHint>}
           />
         </div>
@@ -324,7 +351,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
           <NumberField
             label="Chiều rộng vệt rải"
             unit="m"
-            {...bind("pavingWidth", d.pavingWidth, (v) => ({ ...d, pavingWidth: v }))}
+            {...field("pavingWidth", d.pavingWidth, (v) => ({ ...d, pavingWidth: v }))}
             hint={<ClauseHint clause="Điều 6.1.2">Khe dọc giả (cắt khe) chỉ làm khi vệt rải lớn hơn ngưỡng. Để trống: chưa đánh giá, có cảnh báo PAVING-WIDTH.</ClauseHint>}
           />
           <div className="grid content-start gap-2 pt-5">

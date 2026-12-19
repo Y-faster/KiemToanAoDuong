@@ -16,14 +16,16 @@ export interface SelectFieldProps<T extends string> {
   placeholder?: string;
   required?: boolean;
   hint?: ReactNode;
+  /** Nội dung dưới ô (gợi ý nhập). */
+  below?: ReactNode;
   className?: string;
 }
 
-export function SelectField<T extends string>({ label, value, options, onChange, placeholder = "— Chọn —", required, hint, className }: SelectFieldProps<T>) {
+export function SelectField<T extends string>({ label, value, options, onChange, placeholder = "— Chọn —", required, hint, below, className }: SelectFieldProps<T>) {
   const id = useId();
   const empty = value === null;
   return (
-    <div className={cn("grid gap-1", className)} data-level={required && empty ? "error" : "ok"}>
+    <div className={cn("grid content-start gap-1", className)} data-level={required && empty ? "error" : "ok"}>
       <div className="flex items-center gap-1.5 text-dense text-ink-2">
         <label htmlFor={id}>{label}</label>
         {hint}
@@ -49,6 +51,7 @@ export function SelectField<T extends string>({ label, value, options, onChange,
           ))}
         </select>
       </div>
+      {below}
     </div>
   );
 }
@@ -102,6 +105,38 @@ export function CheckboxField({ label, checked, onChange, hint, description }: C
         {hint}
       </div>
       {description !== undefined && <p className="pl-6 text-caption text-ink-2">{description}</p>}
+    </div>
+  );
+}
+
+export interface SuggestProps {
+  /** Gợi ý từ lib/suggestions (số liệu đã tra theo cấp đường, quy mô). */
+  suggestion: { text: string; source: string; fills: ReadonlyArray<{ label: string; value: number }> } | undefined;
+  /** Bấm nút điền nhanh: giá trị đơn vị nội bộ. */
+  onFill?: (value: number) => void;
+  testId?: string;
+}
+
+/** Dòng gợi ý nhập luôn hiện dưới ô: số liệu tra bảng kèm căn cứ, nút điền nhanh (không phải giá trị mặc định). */
+export function Suggest({ suggestion, onFill, testId }: SuggestProps) {
+  if (suggestion === undefined) return null;
+  return (
+    <div className="flex flex-wrap items-center gap-x-2 gap-y-1 text-dense text-ink-2" data-testid={testId}>
+      <span>
+        <span className="text-info">Gợi ý ({suggestion.source}):</span> {suggestion.text}
+      </span>
+      {onFill !== undefined &&
+        suggestion.fills.map((f) => (
+          <button
+            key={f.label}
+            type="button"
+            className="rounded-pill border border-line-2 px-2 py-0.5 text-dense text-ink hover:border-selection-ring"
+            aria-label={`Điền ${f.label}`}
+            onClick={() => onFill(f.value)}
+          >
+            {f.label}
+          </button>
+        ))}
     </div>
   );
 }
