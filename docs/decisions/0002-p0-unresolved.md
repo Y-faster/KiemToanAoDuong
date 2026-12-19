@@ -42,7 +42,7 @@ Ngày: 10/12/2026. Mỗi mục ghi: hiện trạng, đề xuất, ai quyết. "N
 | U-11 | Hệ số n/3000 (D13) để mặc định 1,00, là nguyên nhân chính làm hai cách N_e lệch 4 lần (S-03). | NE D13 | **P2 xong:** `trafficInputSchema` bắt buộc n/3000 với cách phổ trục; UI hiển thị Σq·n tham khảo (P3). |
 
 ## D. Còn phải làm
-- Kỹ sư soát `packages/tccs39/data/*.json` với bản tiêu chuẩn (đặt `reviewedByEngineer: true` sau khi soát).
+- ~~Kỹ sư soát `packages/tccs39/data/*.json`~~ **Xong 19/12/2026 (anh Yan, "tất cả đạt")**: hồ sơ đối chiếu ảnh trang PDF và báo cáo agent độc lập (275/280 khớp, 0 sai, 5 ngoài TCCS có nhãn) lưu ngoài repo; 11 file `reviewedByEngineer: true`, `reviewedBy`, `reviewedAt`. Thêm cờ `assumption` (pourLengthPerDay), `outsideStandard` (steelDensity), `engineeringJudgment` (frMin, U-14). f_r,min cấp III–VI quy mô nhẹ không có trục > 100 kN = 4,0 MPa (kỹ sư chốt 14/12/2026).
 - Kiểm tra hiệu lực hiện hành của TCCS 39:2022 và cơ quan kế thừa của Tổng cục Đường bộ VN trước khi phát hành.
 - KB3 (đo võng) chưa có case kiểm chứng – không đổi so với kế hoạch.
 - Bổ sung data (chưa có trong `data/`): Bảng 4; khoảng E vật liệu móng theo Điều 9.3–9.4; Điều 5.1.5; yêu cầu IRI và H_tb của Điều 4.1.2. Điều 5.2.8 đã thêm ở P2 (`coefficients.baseWidening`).
