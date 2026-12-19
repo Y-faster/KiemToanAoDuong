@@ -2,7 +2,7 @@ import { cn } from "../cn.js";
 
 /**
  * Nguồn gốc số liệu. Bốn nhãn của design system (Theo TCCS, Nhận định kỹ thuật, Giả định, Khác ví dụ)
- * cộng "Kỹ sư chọn" cho giá trị kỹ sư chọn trong khoảng tiêu chuẩn cho phép (ValueBasis
+ * cộng "Kỹ sư chọn" (anh Yan đồng ý 19/12/2026) cho giá trị kỹ sư chọn trong khoảng tiêu chuẩn cho phép (ValueBasis
  * "engineer-choice" của lõi, CLAUDE.md phân biệt ba loại theo TCCS / kỹ sư chọn / ngoài TCCS).
  */
 export type Provenance = "standard" | "engineer-choice" | "engineering-judgment" | "assumption" | "errata";

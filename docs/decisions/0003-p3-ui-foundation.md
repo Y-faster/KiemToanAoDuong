@@ -33,7 +33,7 @@ lưu dự án bằng file JSON. P3 không sửa lõi `packages/tccs39`.
    95% là quy ước hiển thị của design system, không phải hệ số TCCS.
 8. **Nhãn nguồn gốc**: bốn nhãn đã duyệt (Theo TCCS, Nhận định kỹ thuật, Giả định, Khác ví dụ) cộng **"Kỹ sư chọn"**
    cho `ValueBasis = "engineer-choice"` của lõi (CLAUDE.md phân biệt theo TCCS / kỹ sư chọn trong khoảng cho phép /
-   ngoài TCCS). Nhãn thứ năm chờ anh Yan xác nhận.
+   ngoài TCCS). Nhãn thứ năm anh Yan (kỹ sư) đồng ý 19/12/2026.
 9. **Kiểm thử**: unit (Vitest) cho hàm thuần của `packages/ui`; Playwright chạy trên bản xuất tĩnh (`/dev/ui` ở PR này,
    E2E nhập G3 ở PR màn hình phương án). CI thêm job "Web (build, E2E)", chưa đưa vào ruleset của `main`.
 
