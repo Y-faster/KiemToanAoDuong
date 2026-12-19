@@ -117,7 +117,7 @@ Nhận định của bảng tính (không có trong tiêu chuẩn): k_t = 0 khi 
 | Thời hạn phục vụ | Bảng 9 | KT D116 | designLifeCheck |
 | η trong khoảng | Bảng A.2 | KT D117 | etaCheck |
 | P_m ≥ trục nặng nhất của phổ | Điều 8.2.7, A.5 | KT D118 | PmCheck |
-| Lớp BTN cách ly ≥ 30 mm trên móng BT nghèo | Điều 5.2.4 | KT D119 | interlayerCheck |
+| Lớp BTN cách ly ≥ 30 mm trên móng BT nghèo | Điều 5.2.4 | KT D119 | interlayerCheck (loại móng phải có lớp này đọc từ `baseRequirements.baseSurfaceLayers`) |
 | h_b trong khoảng sơ bộ | Điều 5.2.2 | KT D120 | hbCheck |
 | L, B, L/B | Điều 5.1.1 | KT D121–D123 | LCheck, BCheck, LBCheck |
 | h_tk = h_c + 6 mm | Điều 4.1.2 (đánh số trong bản in; các điều khác dẫn là 4.2.2) | KT D103 | hDesign |
@@ -126,8 +126,10 @@ Nhận định của bảng tính (không có trong tiêu chuẩn): k_t = 0 khi 
 | Thanh liên kết | Bảng 5, Điều 6.1.4 | KT D131 | tieBar |
 | Chiều sâu cắt khe co | Điều 6.2.4 | KT D132 | contractionCutDepth |
 | Chiều sâu cắt khe dọc | Điều 6.1.2 | KT D133 | longitudinalCutDepth |
+| Khe dọc giả khi vệt rải > 4,5 m | Điều 6.1.2 | – (bảng tính không có) | longitudinalFalseJoint: `required` / `not-required` theo đầu vào `pavingWidth`; bỏ trống → `not-evaluated`, cảnh báo PAVING-WIDTH. Ngưỡng: `coefficients.longitudinalFalseJointPavingWidth` |
+| Khe ngang ngừng thi công | Điều 6.2.2, Hình 7 | – (bảng tính không có) | constructionJoint: thanh truyền lực theo `dowels.requiredWhen.joints`; cắt (1/5–1/4)·h_tk, rộng 3–8 mm (`constructionJointCutDepthRatio`, `constructionJointCutWidthMm`) dù có thanh – khác khe co giả có thanh (1/4–1/3)·h của Điều 6.2.4 |
 | Tấm làn ngoài +0,6 m | Điều 5.1.3 | KT D134 | outerSlabWidth |
-| Khe dãn | Điều 6.2.5 | KT D135 | expansionJoint |
+| Khe dãn | Điều 6.2.5, Hình 10 | KT D135 | expansionJoint (thêm `dowelRequired`: thanh truyền lực di động, theo `dowels.requiredWhen.joints`) |
 
 Cài đặt P2 (11/12/2026): `src/constructive.ts` (`checkConstructive`), `src/joints.ts` (`designJoints`). Lõi trả giá trị có cấu trúc (khoảng, danh sách loại móng, Ø/L/@ dạng số, trạng thái `pass | fail | warning | not-required | not-evaluated`); chuỗi hiển thị như bảng tính dựng ở UI (test dựng lại trong `test/helpers/sheet-text.ts` để so golden).
 
@@ -156,13 +158,13 @@ h dùng chọn dòng Bảng 5, 6 là h_tk làm tròn đến mm (D128) – bướ
 | `surface-finish` | 1 | m², xoa mặt, tạo nhám |
 | `curing` | 1 | m², bảo dưỡng |
 | `asphalt-interlayer` | 1 | m², khi có lớp BTN cách ly (bắt buộc trên móng BT nghèo / BT đầm lăn – Điều 5.2.4, kiểm ở `checkConstructive`) |
-| `tack-coat` | 1 | m², láng nhựa ≥ 10 mm hoặc màng chống thấm ≥ 0,20 L/m² khi móng gia cố xi măng không có lớp BTN cách ly (Điều 5.2.4, U-15) |
-| `separation-layer` | 1 | m², giấy dầu / vải địa kỹ thuật trên móng CPĐD (Điều 5.2.4). Móng BTN: Điều 5.2.4 không nêu, không sinh dòng |
+| `tack-coat` | 1 | m², láng nhựa ≥ 10 mm hoặc màng chống thấm ≥ 0,20 L/m² (tưới 2 lần) khi móng gia cố xi măng không có lớp BTN cách ly (Điều 5.2.4, U-15). Điều kiện và mô tả đọc từ `baseRequirements.baseSurfaceLayers` |
+| `separation-layer` | 1 | m², giấy dầu / vải địa kỹ thuật trên móng CPĐD (Điều 5.2.4, `baseSurfaceLayers`). Móng BTN: Điều 5.2.4 không nêu, không có bản ghi, không sinh dòng |
 | `base:<loại>` | h_b | m³ |
 | `subbase:<i>` | h_i | m³ |
 | `transverse-joint-cut` | 1/L | m |
-| `longitudinal-joint-cut` | (⌈W/B⌉ − 1)/W; W ≤ B: 0; thiếu W: 1/B | m; chỉ khe trong phần xe chạy, chưa tính khe giữa phần xe chạy và lề gia cố (Điều 6.1.3) |
-| `dowel-bars` | n · m_thanh / (B · L) khi khe co có thanh truyền lực (bắt buộc Điều 6.2.3 hoặc chọn `joints.dowels`); ngược lại n · m_thanh / (B · L_đổ) – chỉ khe ngừng thi công (Điều 6.2.2) | kg; n = ⌈(B − 2·e_max)/s_max⌉ + 1 (s_max Bảng 6, e_max 250 mm Điều 6.2.6); m_thanh = π·d²/4·ℓ·ρ, d cận dưới và ℓ tối thiểu của dòng Bảng 6 theo h_tk, ρ = 7850 kg/m³ (TCVN 1651-1:2018). Nhận định U-15; chưa tính khe dãn và các vị trí đặc biệt của Điều 6.2.3 |
+| `longitudinal-joint-cut` | (⌈W/B⌉ − 1)/W; W ≤ B: 0; thiếu W: 1/B | m; chỉ khe trong phần xe chạy, chưa tính khe giữa phần xe chạy và lề gia cố (Điều 6.1.3). Tính mọi khe dọc như nhau, chưa phân biệt khe dọc giả (vệt rải > 4,5 m, Điều 6.1.2) với khe dọc ngừng thi công – việc còn mở |
+| `dowel-bars` | n · m_thanh / (B · L) khi khe co có thanh truyền lực (bắt buộc Điều 6.2.3 hoặc chọn `joints.dowels`); ngược lại n · m_thanh / (B · L_đổ) – chỉ khe ngừng thi công (Điều 6.2.2, bắt buộc theo `dowels.requiredWhen.joints`; data bỏ trường hợp này thì 0) | kg; n = ⌈(B − 2·e_max)/s_max⌉ + 1 (s_max Bảng 6, e_max 250 mm Điều 6.2.6); m_thanh = π·d²/4·ℓ·ρ, d cận dưới và ℓ tối thiểu của dòng Bảng 6 theo h_tk, ρ = 7850 kg/m³ (TCVN 1651-1:2018). Nhận định U-15; chưa tính khe dãn và các vị trí đặc biệt của Điều 6.2.3 |
 | `user:<mã>` | người dùng nhập (`userLines`) | hạng mục nền như lu lèn nền, vải địa kỹ thuật; nối sau dòng của lõi |
 
 Chuỗi `formula` của khối lượng ghi số thô (để truy vết); định dạng số khi in thuộc UI/tầng xuất. Phạm vi theo quyết định U-15 (anh Yan 13/12/2026, phương án C). Chưa tính: thanh liên kết (Bảng 5), thanh truyền lực ở khe dãn và vị trí đặc biệt, khe với lề gia cố, phần mở rộng móng (P4/P5) – nhập qua `userLines`. Chi phí = Σ khối lượng × đơn giá tổng hợp theo công tác (`computeCost`); chỉ nhận `priceType = composite-work`; đơn giá giả định, quá kỳ hoặc chưa hiệu lực → cảnh báo và cờ `provisional`. Sổ đơn giá: mỗi dòng có nguồn (mặc định Sở Xây dựng TP.HCM), kỳ, ngày hiệu lực, mã hiệu định mức; không nguồn thì bắt buộc `assumption: true`.
