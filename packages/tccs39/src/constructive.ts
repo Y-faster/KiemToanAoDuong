@@ -173,9 +173,12 @@ export function checkConstructive(
 
   // Lớp BTN cách ly trên móng BT nghèo / BTĐL – Điều 5.2.4 (loại móng nào phải có lớp này lấy từ data).
   const il = data.baseRequirements.baseSurfaceLayers.find((r) => r.baseType === base.type && r.work === "asphalt-interlayer");
-  const ilMinMm = (il?.options[0]?.minThicknessM ?? 0) * 1000;
+  const ilMin = il?.options[0]?.minThicknessM;
+  if (il !== undefined && ilMin === undefined) throw new CalcError("MISSING_DATA", "Điều 5.2.4: lớp BTN cách ly thiếu chiều dày tối thiểu", { baseType: base.type });
+  const ilMinMm = (ilMin ?? 0) * 1000;
   const interlayerCheck = rec.record(
     "CK BTN cách ly",
+    // base.type !== "granular" chỉ để thu hẹp kiểu (móng CPĐD không có trường asphaltInterlayer).
     il !== undefined && base.type !== "granular" ? pf(base.asphaltInterlayer) : "not-required",
     "-",
     il === undefined ? `móng ${base.type}: Điều 5.2.4 không bắt buộc lớp BTN cách ly` : `lớp BTN cách ly ≥ ${ilMinMm} mm`,

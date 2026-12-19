@@ -100,7 +100,8 @@ export const baseRequirementsSchema = dataFile(
           options: z
             .array(
               z.strictObject({
-                material: src,
+                /** Tên vật liệu / cách làm (tiếng Việt, theo lời văn điều khoản). */
+                material: z.string().trim().min(1),
                 minThicknessM: z.number().positive().optional(),
                 minRateLPerM2: z.number().positive().optional(),
                 applications: z.number().int().positive().optional()

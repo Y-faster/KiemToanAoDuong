@@ -264,10 +264,10 @@ describe("quantities – khối lượng /m²", () => {
 
   it("lớp phủ mặt móng trên lấy từ data Điều 5.2.4 (mô tả dựng từ số trong data)", () => {
     const tack = rigidQuantities(g3).find((l) => l.work === "tack-coat");
-    expect(tack?.description).toBe("Láng nhựa ≥ 10 mm / màng chống thấm ≥ 0,2 L/m² (tưới 2 lần) trên móng trên cấp phối đá dăm gia cố xi măng (Điều 5.2.4)");
+    expect(tack?.description).toBe("Láng nhựa ≥ 10 mm / màng chống thấm ≥ 0,20 L/m² (tưới 2 lần) trên móng trên cấp phối đá dăm gia cố xi măng (Điều 5.2.4)");
     const granular: PavementInput = { ...g3, base: { type: "granular", hb: 0.2, Eb: 300 }, subbaseLayers: [] };
     expect(rigidQuantities(granular).find((l) => l.work === "separation-layer")?.description).toBe(
-      "Giấy dầu / vải địa kỹ thuật trên móng trên cấp phối đá dăm (Điều 5.2.4)"
+      "Lớp ngăn cách giấy dầu / vải địa kỹ thuật trên móng trên cấp phối đá dăm (Điều 5.2.4)"
     );
     // Bỏ bản ghi móng gia cố xi măng khỏi data thì không sinh dòng tack-coat.
     const layers = data.baseRequirements.baseSurfaceLayers.filter((r) => r.baseType !== "cement-treated");

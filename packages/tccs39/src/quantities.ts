@@ -87,16 +87,18 @@ type SurfaceLayer = Tccs39Data["baseRequirements"]["baseSurfaceLayers"][number];
 
 const vn = (x: number): string => String(x).replace(".", ",");
 
-/** "Láng nhựa ≥ 10 mm / màng chống thấm ≥ 0,2 L/m² (tưới 2 lần) trên móng trên … (Điều 5.2.4)" – dựng từ data. */
+/** "Láng nhựa ≥ 10 mm / màng chống thấm ≥ 0,20 L/m² (tưới 2 lần) trên móng trên … (Điều 5.2.4)" – dựng từ data. */
 function surfaceDescription(layer: SurfaceLayer, baseType: PavementInput["base"]["type"]): string {
   const opts = layer.options.map((o) => {
     const parts = [o.material];
     if (o.minThicknessM !== undefined) parts.push(`≥ ${vn(o.minThicknessM * 1000)} mm`);
-    if (o.minRateLPerM2 !== undefined) parts.push(`≥ ${vn(o.minRateLPerM2)} L/m²`);
+    // Lượng tưới ghi 2 chữ số thập phân như Điều 5.2.4 ("0,20 L/m²").
+    if (o.minRateLPerM2 !== undefined) parts.push(`≥ ${o.minRateLPerM2.toFixed(2).replace(".", ",")} L/m²`);
     if (o.applications !== undefined) parts.push(`(tưới ${o.applications} lần)`);
     return parts.join(" ");
   });
-  const text = `${opts.join(" / ")} trên ${BASE_NAME[baseType].toLowerCase()} (${layer.source})`;
+  const prefix = layer.work === "separation-layer" ? "lớp ngăn cách " : "";
+  const text = `${prefix}${opts.join(" / ")} trên ${BASE_NAME[baseType].toLowerCase()} (${layer.source})`;
   return text.charAt(0).toUpperCase() + text.slice(1);
 }
 

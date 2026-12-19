@@ -163,7 +163,7 @@ h dùng chọn dòng Bảng 5, 6 là h_tk làm tròn đến mm (D128) – bướ
 | `base:<loại>` | h_b | m³ |
 | `subbase:<i>` | h_i | m³ |
 | `transverse-joint-cut` | 1/L | m |
-| `longitudinal-joint-cut` | (⌈W/B⌉ − 1)/W; W ≤ B: 0; thiếu W: 1/B | m; chỉ khe trong phần xe chạy, chưa tính khe giữa phần xe chạy và lề gia cố (Điều 6.1.3) |
+| `longitudinal-joint-cut` | (⌈W/B⌉ − 1)/W; W ≤ B: 0; thiếu W: 1/B | m; chỉ khe trong phần xe chạy, chưa tính khe giữa phần xe chạy và lề gia cố (Điều 6.1.3). Tính mọi khe dọc như nhau, chưa phân biệt khe dọc giả (vệt rải > 4,5 m, Điều 6.1.2) với khe dọc ngừng thi công (Điều 6.1.1) – việc còn mở |
 | `dowel-bars` | n · m_thanh / (B · L) khi khe co có thanh truyền lực (bắt buộc Điều 6.2.3 hoặc chọn `joints.dowels`); ngược lại n · m_thanh / (B · L_đổ) – chỉ khe ngừng thi công (Điều 6.2.2, bắt buộc theo `dowels.requiredWhen.joints`; data bỏ trường hợp này thì 0) | kg; n = ⌈(B − 2·e_max)/s_max⌉ + 1 (s_max Bảng 6, e_max 250 mm Điều 6.2.6); m_thanh = π·d²/4·ℓ·ρ, d cận dưới và ℓ tối thiểu của dòng Bảng 6 theo h_tk, ρ = 7850 kg/m³ (TCVN 1651-1:2018). Nhận định U-15; chưa tính khe dãn và các vị trí đặc biệt của Điều 6.2.3 |
 | `user:<mã>` | người dùng nhập (`userLines`) | hạng mục nền như lu lèn nền, vải địa kỹ thuật; nối sau dòng của lõi |
 
