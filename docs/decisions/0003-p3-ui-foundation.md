@@ -39,12 +39,13 @@ lưu dự án bằng file JSON. P3 không sửa lõi `packages/tccs39`.
 
 10. **"Giảm hiệu ứng"** áp bằng script nhỏ trong `<head>` (`FX_INIT_SCRIPT`) trước khi vẽ, cho mọi trang;
     công tắc chỉ ghi lựa chọn. Khi hệ điều hành yêu cầu giảm trong suốt thì tắt cả `backdrop-filter`.
+    Hiệu năng: anh Yan thử bản xuất tĩnh `/dev/ui` trên máy cá nhân 19/12/2026, cuộn và gõ không giật, nên giữ kính mờ
+    làm mặc định; "Giảm hiệu ứng" vẫn là lựa chọn của người dùng.
 
 ## Hoãn lại (làm khi dùng đến)
 - Trạng thái kiểm tra cấu tạo của lõi (`CheckStatus`: `warning`, `not-evaluated`) chưa có ánh xạ hiển thị: PR màn hình phương án.
 - React Hook Form + Zod resolver, TanStack Table, KaTeX, Recharts: thêm ở PR màn hình tương ứng.
 - Mẫu gạch SVG cho sơ đồ kết cấu (tokens đã có mô tả): PR sơ đồ kết cấu.
-- Đo hiệu năng kính mờ trên máy văn phòng: cần anh Yan mở `/dev/ui` trên máy văn phòng; nếu giật thì bật "Giảm hiệu ứng" mặc định.
 
 ## Hệ quả
 - Mọi màn hình P3 dùng `@kiemtoan/ui`; muốn thêm màu thì sửa `tokens.css` + `theme.css` trong PR riêng.
