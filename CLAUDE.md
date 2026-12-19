@@ -36,6 +36,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - Ký hiệu biến bám ký hiệu tiêu chuẩn: sigmaPr, sigmaTmax, kt, kf, kr, kc, Et, E0, hc, fr, Ne (khóa trong golden dùng đúng các tên này).
 - Không làm tròn trong chuỗi tính. Không viết số dưới dạng chuỗi.
 - Đơn giá luôn kèm nguồn, kỳ công bố, ngày hiệu lực; không có thì đánh dấu giả định.
+- Giao diện: màu, phông, bề mặt chỉ lấy từ packages/ui (tokens.css đã duyệt); không viết mã màu trong apps/web (ESLint chặn). Kết luận đạt/không đạt lấy từ verdict của lõi, UI không tự so tỷ lệ. Xem docs/decisions/0003-p3-ui-foundation.md.
 - Toán đồ (TCCS 38) chỉ lấy từ packages/nomograms; mọi thay đổi dữ liệu toán đồ phải chạy lại test đối chiếu Ví dụ D.1, D.2.
 
 ## Bảo mật và bản quyền (repo sẽ chuyển public)
@@ -69,4 +70,6 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - pnpm test:coverage — toàn bộ test kèm độ phủ tccs39 (ngưỡng 95% dòng lệnh)
 - pnpm lint && pnpm typecheck
 - pnpm verify — lint + typecheck + unit + golden (chạy cục bộ trước khi đẩy)
+- pnpm dev — chạy web (apps/web, Next.js qua webpack); trang design system ở /dev/ui
+- pnpm build:web && pnpm test:e2e — build xuất tĩnh rồi chạy Playwright (job CI "Web (build, E2E)")
 - Trích lại golden từ bảng tính: xem tools/golden-extract/README.md (cần LibreOffice)

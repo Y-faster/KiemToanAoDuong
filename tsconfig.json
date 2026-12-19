@@ -5,6 +5,7 @@
     { "path": "packages/tccs39" },
     { "path": "packages/optimizer" },
     { "path": "packages/report" },
-    { "path": "packages/cli" }
+    { "path": "packages/cli" },
+    { "path": "packages/ui" }
   ]
 }

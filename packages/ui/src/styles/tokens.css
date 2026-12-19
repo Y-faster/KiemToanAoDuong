@@ -1,0 +1,82 @@
+/* KiemToanAoDuong design tokens, đã duyệt 10/12/2026 (anh Yan).
+   Bản gốc trong thư mục dự án (design-system/tokens.css); file này là nguồn duy nhất trong repo.
+   Phong cách: kính mờ toàn bộ (lấy cảm hứng một mẫu giao diện thương mại, không chép mã/ảnh), nền than chì, nhấn cam.
+   Ánh xạ sang Tailwind v4 ở theme.css. Không viết mã màu trực tiếp trong apps/web hay component (ESLint chặn). */
+:root {
+  color-scheme: dark;
+  /* Nền và kính */
+  --bg: #111316;
+  --bg-glow-1: #36404d; --bg-glow-2: #232931; --bg-glow-3: #33261d;   /* radial-gradient nền */
+  --glass: rgba(30, 33, 38, .40);        /* mọi panel, kể cả bảng số: độ đục tối thiểu .40 */
+  --glass-2: rgba(48, 53, 61, .48);      /* nút phụ, tab đang mở */
+  --glass-window: rgba(22, 24, 28, .30); /* khung cửa sổ ngoài cùng */
+  --glass-shell: rgba(26, 28, 32, .58);  /* thanh biểu tượng, thanh mục lục */
+  --glass-blur: 24px; --glass-saturate: 1.3;
+  --rim: inset 0 1px 0 rgba(222, 230, 240, .14), inset 0 0 0 1px rgba(222, 230, 240, .10);
+  --shadow: 0 2px 6px rgba(0, 0, 0, .35), 0 30px 70px -30px rgba(0, 0, 0, .85);
+  --plate: #1b1e22;                       /* tấm nền đặc dưới biểu đồ, sơ đồ; nền khi giảm hiệu ứng */
+  --plate-2: #23272c;
+  /* Mực và đường kẻ */
+  --ink: #eef1f4;                         /* 14,8:1 trên plate; 11,2:1 trên kính, điểm nền sáng nhất */
+  --ink-2: #aab3bd;                       /* 7,9:1 trên plate; 6,0:1 trên kính */
+  --line: rgba(222, 230, 240, .10);
+  --line-2: rgba(222, 230, 240, .22);
+  /* Thao tác (cam: điểm ấm duy nhất) */
+  --primary: #b9521a; --primary-hover: #cc5f22; --on-primary: #ffffff; /* chữ trắng 4,9:1 */
+  --primary-text: #f29a5e; --primary-soft: rgba(224, 112, 42, .16);
+  --selection: rgba(224, 112, 42, .20); --selection-ring: #e0702a;
+  /* Trạng thái kiểm toán: luôn kèm chữ và biểu tượng */
+  --status-pass: #5fd39b; --status-pass-bg: rgba(95, 211, 155, .14);
+  --status-near: #f2c14e; --status-near-bg: rgba(242, 193, 78, .15);  /* ĐẠT nhưng ≥ ngưỡng, mặc định 95% */
+  --status-fail: #ff8277; --status-fail-bg: rgba(255, 110, 96, .16);
+  --status-na: #a89a8c;
+  /* Nguồn gốc số liệu (ProvenanceTag) */
+  --prov-tccs: #eef1f4; --prov-judgement: var(--status-near); --prov-assumed: var(--ink-2); --prov-errata: var(--status-fail);
+  /* Màu chuyên ngành */
+  --std-rigid: #c9d4dc;      /* TCCS 39 áo cứng */
+  --std-flexible: #d6b48a;   /* TCCS 38 áo mềm */
+  --info: #9cc3ff;
+  --stress-load: #7fb2e5; --stress-thermal: #eab3d3; --limit: #eef1f4;
+  --opt-pareto: #eef1f4; --opt-feasible: #7fb2e5; --opt-infeasible: #7f8792; --opt-picked: var(--selection-ring);
+  --delta-better: var(--status-pass); --delta-worse: var(--status-fail); /* luôn kèm ▼ ▲ */
+  --seq-1: #2d4260; --seq-2: #4a6f9c; --seq-3: #76a2d4; --seq-4: #a9cbf2; --seq-5: #e3f0ff;
+  /* Sơ đồ kết cấu kiểu CAD, theo 2 bản vẽ mẫu kỹ sư cung cấp 10/12/2026 */
+  --cad-plate: #1b1e22; --cad-hatch: #c4ccd5; --cad-dim: #67d4e6; --cad-geotextile: #ff3fd2; --cad-callout: var(--ink);
+  /* Mẫu gạch (SVG pattern, packages/ui): id → vật liệu
+     hatch-btn-fine   BTN nóng hạt mịn C12.5: gạch chéo 45°, bước 5
+     hatch-btn-medium BTN nóng hạt trung C19: gạch ô chéo, bước 7
+     hatch-btxm       BTXM: gạch chéo bước 12 + chấm và tam giác cốt liệu
+     hatch-cpdd1      CPĐD loại I (móng trên): tam giác ▽
+     hatch-cpdd-cem   CPĐD gia cố xi măng: ▽ + chấm (ĐÃ CHỐT 10/12/2026)
+     hatch-cpdd2      CPĐD loại II / Dmax37.5 (móng dưới): đá hộc
+     hatch-sand       Nền cát đầm chặt: đan rổ
+     line-geotextile  vải địa: nét 3px --cad-geotextile
+     line-interface   tưới nhựa / ni-lông: nét đứt mảnh + chú thích phụ 1a, 2a
+     Bản in: cùng mẫu gạch, nét đen trên nền trắng. */
+  /* Chữ */
+  --font-sans: "Plus Jakarta Sans", system-ui, "Segoe UI", Arial, sans-serif;  /* không có chữ Hy Lạp */
+  --font-symbol: "Times New Roman", "Noto Serif", Georgia, serif;             /* ký hiệu σ γ α qua component Sym */
+  --font-mono: "JetBrains Mono", ui-monospace, Consolas, monospace;
+  --fs-display: 32px; --fs-title: 18px; --fs-body: 14px; --fs-dense: 13px; --fs-caption: 12px;  /* chữ trên kính ≥ 13px */
+  /* Khoảng cách, bo góc, mật độ */
+  --space-1: 2px; --space-2: 4px; --space-3: 8px; --space-4: 12px; --space-5: 16px; --space-6: 24px; --space-7: 32px; --space-8: 48px;
+  --radius-window: 30px; --radius-card: 18px; --radius-control: 10px; --radius-pill: 999px;
+  --row-compact: 28px; --row-default: 34px; --row-comfortable: 40px;
+}
+@media (pointer: coarse) { :root { --row-default: var(--row-comfortable); } }
+/* Giảm hiệu ứng: công tắc người dùng, hệ điều hành yêu cầu, hoặc trình duyệt không hỗ trợ */
+:root { --glass-solid: #1e2126; --glass-2-solid: #2a2e34; --glass-window-solid: #16181c; --glass-shell-solid: #1a1c20; }
+:root[data-fx="reduced"] { --glass: var(--glass-solid); --glass-2: var(--glass-2-solid); --glass-window: var(--glass-window-solid); --glass-shell: var(--glass-shell-solid); }
+:root[data-fx="reduced"] * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+@media (prefers-reduced-transparency: reduce) {
+  :root:not([data-fx="full"]) { --glass: var(--glass-solid); --glass-2: var(--glass-2-solid); --glass-window: var(--glass-window-solid); --glass-shell: var(--glass-shell-solid); }
+  :root:not([data-fx="full"]) * { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; }
+}
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-solid); --glass-2: var(--glass-2-solid); --glass-window: var(--glass-window-solid); --glass-shell: var(--glass-shell-solid); } }
+/* Quy tắc kính: tối đa 2 lớp lồng nhau; không làm mờ từng hàng/ô; không animate phần tử có blur;
+   không đặt ảnh, biểu đồ, sơ đồ phía sau kính: vẽ chúng trên --plate. */
+/* In: A4 đứng, lề 20/15/20/30 mm, Times New Roman 13pt (bảng 11pt), chỉ đen trắng */
+:root { --print-ink: #000000; --print-paper: #ffffff; --print-font: "Times New Roman", Times, serif; --print-size: 13pt; --print-table: 11pt;
+  --print-margin-top: 20mm; --print-margin-right: 15mm; --print-margin-bottom: 20mm; --print-margin-left: 30mm; }
+@page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; }
+@media print { :root { color-scheme: light; } * { backdrop-filter: none !important; box-shadow: none !important; } }

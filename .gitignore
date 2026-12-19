@@ -10,3 +10,9 @@ reference/*
 # file trung gian của tools/golden-extract
 _spreadsheet_raw.json
 __pycache__/
+# apps/web
+apps/web/.next/
+apps/web/out/
+apps/web/next-env.d.ts
+apps/web/test-results/
+apps/web/playwright-report/

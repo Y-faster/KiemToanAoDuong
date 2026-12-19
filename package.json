@@ -14,14 +14,18 @@
     "test:unit": "vitest run --project unit",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
-    "typecheck": "tsc -b",
-    "verify": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:golden"
+    "typecheck": "tsc -b && pnpm --filter @kiemtoan/web typecheck",
+    "verify": "pnpm lint && pnpm typecheck && pnpm test:unit && pnpm test:golden",
+    "dev": "pnpm --filter @kiemtoan/web dev",
+    "build:web": "pnpm --filter @kiemtoan/web build",
+    "test:e2e": "pnpm --filter @kiemtoan/web e2e"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
     "@types/node": "^22.19.1",
     "@vitest/coverage-v8": "^5.1.2",
     "eslint": "^10.16.0",
+    "eslint-plugin-react-hooks": "^7.1.1",
     "fast-check": "^4.3.0",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.48.0",
