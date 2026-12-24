@@ -252,7 +252,7 @@ function TrafficResultPanel({ evaluation: ev, invalid, zeroShare }: { evaluation
       </dl>
       {zeroShare !== null && (
         <p className="mt-3 text-dense text-near" data-testid="zero-share">
-          Trục nặng nhất đang lấy từ “{zeroShare}” có tỷ lệ 0 %. Xe này không có trên tuyến thì xóa dòng.
+          Trục nặng nhất đang lấy từ “{zeroShare}” có tỷ lệ 0 %. Không có trên tuyến thì xóa dòng.
         </p>
       )}
       <TabsRoot defaultValue="share" className="mt-4">

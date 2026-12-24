@@ -270,11 +270,15 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
 export function trafficSuggestions(data: Tccs39Data, road: Pick<AlternativeDraft, "roadClass" | "carriagewayWidth">): SuggestionMap {
   const shared = fieldSuggestions(data, { ...newAlternative("", "suggest"), ...road });
   const dir = data.laneDistribution.directionFactor;
-  const type = road.roadClass === "expressway" ? "expressway" : "other";
-  const lanes = data.laneDistribution.records
-    .filter((r) => r.roadType === type)
-    .map((r) => `${"lanesIsMinimum" in r && r.lanesIsMinimum === true ? "≥ " : ""}${r.lanesPerDirection} làn: ${r.fL === null ? "không quy định" : range(r.fL.min, r.fL.max)}`)
-    .join("; ");
+  const lanes = (type: "expressway" | "other"): string =>
+    data.laneDistribution.records
+      .filter((r) => r.roadType === type)
+      .map((r) => `${"lanesIsMinimum" in r && r.lanesIsMinimum === true ? "≥ " : ""}${r.lanesPerDirection} làn: ${r.fL === null ? "không quy định" : range(r.fL.min, r.fL.max)}`)
+      .join("; ");
+  const expressway = `Đường cao tốc – ${lanes("expressway")}.`;
+  const other = `Đường khác – ${lanes("other")}; nhiều phương tiện không phải ô tô thì lấy trị số nhỏ.`;
+  // Chưa biết cấp đường: hiện cả hai loại, vì f_L của cao tốc lớn hơn (lấy nhầm dòng làm N_e nhỏ đi).
+  const fL = road.roadClass === null ? `${expressway} ${other}` : road.roadClass === "expressway" ? expressway : other;
   const out: SuggestionMap = {
     kch: {
       text: `${range(dir.min, dir.max)}; giá trị khác chỉ dùng khi có số liệu riêng của tuyến.`,
@@ -282,13 +286,17 @@ export function trafficSuggestions(data: Tccs39Data, road: Pick<AlternativeDraft
       fills: [dir.min, dir.max].map((v) => ({ label: num(v), value: v }))
     },
     fL: {
-      text: `Theo số làn một chiều${type === "expressway" ? " của đường cao tốc" : ""} – ${lanes}. Nhiều phương tiện không phải ô tô thì lấy trị số nhỏ.`,
+      text: `Theo số làn một chiều. ${fL}`,
       source: "Bảng A.1",
       fills: []
     },
     nPer3000: { text: "Lấy từ số liệu cân xe của tuyến; không có giá trị mặc định (U-11).", source: "BT (A.2)", fills: [] }
   };
-  if (shared.designLife !== undefined) out.designLife = shared.designLife;
-  if (shared.eta !== undefined) out.eta = shared.eta;
+  // Màn này không có ô cấp đường: cấp đường lấy từ các phương án của đoạn.
+  for (const key of ["designLife", "eta"] as const) {
+    const g = shared[key];
+    if (g === undefined) continue;
+    out[key] = road.roadClass === null ? { ...g, text: "Chọn cùng một cấp đường ở các phương án của đoạn để xem giá trị tra bảng." } : g;
+  }
   return out;
 }

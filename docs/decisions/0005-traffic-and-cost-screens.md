@@ -19,7 +19,8 @@ Sau P3, anh Yan chốt (24/12/2026) làm màn quy đổi trục xe và chi phí 
 5. **Sổ đơn giá thuộc dự án** (`project.pricing`, `#/p/…/gia`): chỉ nhận đơn giá tổng hợp theo công tác, nhập tay
    (dự toán G8, báo giá, nguồn khác). Không giả định thì bắt buộc nguồn, kỳ hoặc ngày lập, ngày hiệu lực (`priceItemSchema`).
    Hiệu lực xét tại "Ngày tính chi phí" ghi trong dự án, không theo ngày mở file.
-6. **Khóa gán đơn giá = công tác + đặc trưng vật liệu** (`priceKey`: f_r; loại móng và E_b, f_br; vật liệu và E móng dưới).
+6. **Khóa gán đơn giá = công tác + đặc trưng vật liệu** (`priceKey`: f_r và cốt liệu; loại móng và E_b, f_br; vật liệu và E móng dưới;
+   hạng mục người dùng nhập theo tên và đơn vị).
    Một lần gán dùng cho mọi phương án của dự án; đổi f_r hoặc vật liệu thì phải chọn lại đơn giá, không giữ giá cũ. P4 dùng lại ánh xạ này.
 7. **Thiếu một đơn giá thì không có tổng**: chỉ báo đã có giá cho mấy công tác. Có giá giả định, quá kỳ hoặc chưa hiệu lực
    thì tổng ghi "SƠ BỘ" (`provisional` của lõi).

@@ -83,5 +83,8 @@ describe("gợi ý nhập", () => {
     expect(s.fL?.text).toContain("2 làn: 0,5 – 0,75");
     expect(s.eta?.fills.map((f) => f.value)).toEqual([0.34, 0.39]);
     expect(trafficSuggestions(data, { roadClass: "expressway", carriagewayWidth: null }).fL?.text).toContain("2 làn: 0,7 – 0,85");
+    const unknown = trafficSuggestions(data, { roadClass: null, carriagewayWidth: null });
+    expect(unknown.fL?.text).toMatch(/Đường cao tốc – .*2 làn: 0,7 – 0,85.*Đường khác – .*2 làn: 0,5 – 0,75/);
+    expect(unknown.eta?.fills).toEqual([]);
   });
 });

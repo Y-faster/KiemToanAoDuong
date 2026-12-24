@@ -88,6 +88,19 @@ describe("chi phí qua đường giao diện", () => {
     expect(cost(book, { ...g3, slab: { ...g3.slab, hc: 0.26 } }).result).not.toBeNull();
   });
 
+  it("hạng mục thêm: nhân bản dùng chung giá; đổi tên ở bản sao thì phải gán lại, bản gốc không đổi", () => {
+    const line = { id: "u", description: "Vải địa kỹ thuật", unit: "m2" as const, quantity: 1 };
+    const pa1 = { ...g3, cost: { ...g3.cost, userLines: [line] } };
+    const book = priced(pa1, (w) => (w === "user:u" ? 20_000 : 1000));
+    const before = cost(book, pa1).result?.total;
+    expect(cost(book, cloneAlternative(pa1, "PA2", "b")).result?.total).toBe(before);
+    const pa2 = { ...cloneAlternative(pa1, "PA2", "b"), cost: { ...pa1.cost, userLines: [{ ...line, description: "Lưới địa kỹ thuật" }] } };
+    expect(cost(book, pa2).result).toBeNull();
+    const repriced = priced(pa2, (w) => (w === "user:u" ? 90_000 : 1000), book);
+    expect(cost(repriced, pa2).result?.total).toBe((before ?? 0) + 70_000);
+    expect(cost(repriced, pa1).result?.total).toBe(before);
+  });
+
   it("hai lớp móng dưới cùng vật liệu dùng chung một đơn giá; khác mô đun thì khác", () => {
     const layer = g3.subbaseLayers[0];
     if (layer === undefined) throw new Error("G3 thiếu móng dưới");
@@ -129,7 +142,7 @@ describe("chi phí qua đường giao diện", () => {
   });
 
   it("bỏ gán một khóa", () => {
-    const k = priceKey("slab-concrete", g3Input).key;
+    const k = priceKey({ work: "slab-concrete", description: "BTXM", unit: "m3" }, g3Input).key;
     expect(assignPrice(assignPrice(newPricing(DATE), k, "x"), k, null).map).toEqual({});
   });
 });

@@ -13,7 +13,7 @@ import { formatNumber } from "@kiemtoan/ui";
 import { z } from "zod";
 import type { BuildResult } from "./build-input";
 import { run } from "./evaluate";
-import { SUBBASE_MATERIAL_LABEL } from "./labels";
+import { AGGREGATE_LABEL, SUBBASE_MATERIAL_LABEL } from "./labels";
 import { localDate, newPriceItem, type AlternativeDraft, type PriceItemDraft, type Pricing } from "./model";
 
 /*
@@ -45,7 +45,7 @@ export function buildPriceItem(d: PriceItemDraft): PriceItemBuild {
   if (d.unitPrice === null) problems.push("Chưa nhập đơn giá");
   const text = (key: string, v: string) => (v.trim() === "" ? {} : { [key]: v });
   const hasSource = d.sourceKind !== null || [d.issuer, d.documentNo, d.period, d.issuedOn].some((x) => x.trim() !== "");
-  if (hasSource && d.sourceKind === null) problems.push("Chưa chọn loại nguồn");
+  if (hasSource && (d.sourceKind === null || d.sourceKind === "department-of-construction")) problems.push("Chưa chọn loại nguồn");
   if (hasSource && d.issuer.trim() === "") problems.push("Chưa nhập tên nguồn");
   if (problems.length > 0) return { ok: false, problems };
   const parsed = priceItemSchema.safeParse({
@@ -83,11 +83,17 @@ export interface PriceKey {
 const n = (x: number): string => formatNumber(x, { maximumFractionDigits: 3 });
 
 /**
- * Khóa gán đơn giá = công tác + đặc trưng vật liệu (f_r của BTXM, loại và mô đun của lớp móng). Nhờ vậy một phép gán dùng
+ * Khóa gán đơn giá = công tác + đặc trưng vật liệu (f_r và cốt liệu của BTXM, loại và mô đun của lớp móng). Nhờ vậy một phép gán dùng
  * chung cho mọi phương án của dự án, còn đổi f_r hay vật liệu móng thì phải chọn lại đơn giá, không giữ giá của vật liệu cũ.
  */
-export function priceKey(work: string, input: PavementInput): PriceKey {
-  if (work === "slab-concrete") return { key: `${work}|fr=${input.slab.fr}`, detail: `f_r = ${n(input.slab.fr)} MPa` };
+export function priceKey(line: Pick<QuantityLine, "work" | "description" | "unit">, input: PavementInput): PriceKey {
+  const { work } = line;
+  // Hạng mục người dùng nhập: khóa theo tên và đơn vị, vì phương án nhân bản giữ nguyên id của dòng.
+  if (work.startsWith("user:")) return { key: `user|${line.description.trim()}|${line.unit}`, detail: "" };
+  if (work === "slab-concrete") {
+    const { fr, aggregate } = input.slab;
+    return { key: `${work}|fr=${fr}|${aggregate}`, detail: `f_r = ${n(fr)} MPa, cốt liệu ${AGGREGATE_LABEL[aggregate].toLowerCase()}` };
+  }
   if (work.startsWith("base:")) {
     const b = input.base;
     const fbr = b.type === "lean-concrete" ? { key: `|fbr=${b.fbr}`, detail: `, f_br = ${n(b.fbr)} MPa` } : { key: "", detail: "" };
@@ -160,7 +166,7 @@ export function evaluateCost(pricing: Pricing, alt: AlternativeDraft, build: Bui
   const book = bookOf(pricing, [...built.values()].flatMap((b) => (b.ok ? [b.item] : [])));
 
   const rows = quantities.result.map((line): CostRow => {
-    const key = priceKey(line.work, input);
+    const key = priceKey(line, input);
     const mapped = pricing.map[key.key];
     const item = mapped === undefined ? undefined : built.get(mapped);
     if (mapped === undefined || item === undefined) return { line, key, priceId: null, cost: null, problem: line.quantity === 0 ? null : "Chưa gán đơn giá" };

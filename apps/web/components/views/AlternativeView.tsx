@@ -45,7 +45,12 @@ export function AlternativeView({ ctx, project, segment, alternative }: { ctx: A
                   onRemapErrors((p) => (p in linkedValues(traffic) ? null : p));
                   onChange(linkAlternative(alternative));
                 }}
-                onUnlink={() => onChange(unlinkAlternative(alternative, traffic))}
+                onUnlink={() => {
+                // Nhập tay thì cảnh báo của bảng quy đổi không còn đi theo phương án: phải cho người dùng biết trước.
+                const alerts = trafficAlerts.map((w) => w.message).join("\n");
+                if (alerts !== "" && !window.confirm(`N_e đang có cảnh báo:\n${alerts}\nChuyển sang nhập tay sẽ giữ N_e này và không còn hiện cảnh báo. Vẫn chuyển?`)) return;
+                onChange(unlinkAlternative(alternative, traffic));
+              }}
               />
             }
             onChange={onChange}

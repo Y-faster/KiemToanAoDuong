@@ -97,12 +97,14 @@ describe("tiện ích nhập trục", () => {
     expect(parseAxleList("60; 97,5")).toEqual({ ok: true, axles: [60, 97.5] });
     expect(parseAxleList("  ")).toEqual({ ok: true, axles: [] });
   });
-  it.each(["60 100", "60, 90, 90", "60 +", "60 + 0", "a"])("từ chối %s", (s) => expect(parseAxleList(s).ok).toBe(false));
+  it.each(["60 100", "60, 90, 90", "60 +", "60,90", "60,100", "60.100.120", "60 + 0", "a"])("từ chối %s", (s) => expect(parseAxleList(s).ok).toBe(false));
   it("ghi rồi đọc lại", () => expect(parseAxleList(formatAxleList([60, 97.5]))).toEqual({ ok: true, axles: [60, 97.5] }));
   it("nhắc khi trục nặng nhất thuộc xe có tỷ lệ 0", () => {
     expect(zeroShareGoverning(mix)).toBeNull();
     const vehicleMix = mix.vehicleMix.map((v) => (v.axles.includes(140) ? { ...v, q: 0 } : v));
     expect(zeroShareGoverning({ ...mix, vehicleMix })).toContain("Xe ben 4 trục");
+    const spectrum = trafficDraftOf(g6Of("axle-spectrum").input);
+    expect(zeroShareGoverning({ ...spectrum, axleSpectrum: [...spectrum.axleSpectrum, { id: "z", p: 0, P: 200 }] })).toBe("Trục 200 kN");
   });
   it("cấp đường của đoạn: chỉ lấy khi các phương án giống nhau", () => {
     const s = { ...newSegment("Đ", "s"), alternatives: [manual, { ...manual, id: "b" }] };

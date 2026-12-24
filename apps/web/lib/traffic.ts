@@ -130,10 +130,15 @@ export function evaluateInSegment(alt: AlternativeDraft, traffic: TrafficEvaluat
 }
 
 /**
- * Loại xe có q = 0 nhưng tải trục lớn hơn mọi trục của các xe đang có lưu lượng: lõi vẫn lấy tải trục đó làm trục đơn
- * nặng nhất. Trả tên xe để nhắc xóa dòng.
+ * Loại xe (hoặc nhóm trục) có tỷ lệ 0 nhưng tải trục lớn hơn mọi trục đang có tỷ lệ: lõi vẫn lấy tải trục đó làm trục đơn
+ * nặng nhất. Trả tên dòng để nhắc xóa.
  */
 export function zeroShareGoverning(t: TrafficDraft): string | null {
+  if (t.axleSource === "axle-spectrum") {
+    const active = Math.max(0, ...t.axleSpectrum.map((g) => (g.p === 0 ? 0 : (g.P ?? 0))));
+    const g = t.axleSpectrum.find((x) => x.p === 0 && (x.P ?? 0) > active);
+    return g?.P == null ? null : `Trục ${formatNumber(g.P)} kN`;
+  }
   if (t.axleSource !== "vehicle-mix") return null;
   const top = (list: TrafficDraft["vehicleMix"]) => Math.max(0, ...list.flatMap((v) => v.axles));
   const active = top(t.vehicleMix.filter((v) => v.q !== 0));
@@ -157,7 +162,8 @@ export function parseAxleList(text: string): AxleListParse {
   const axles: number[] = [];
   for (const raw of text.split(/[;+]/)) {
     const token = raw.trim();
-    const n = /\s/.test(token) ? null : parseNumber(token);
+    // Tối đa 3 chữ số và 1 số lẻ: "60,90" (dấu phẩy định để ngăn cách) phải báo lỗi, không đọc thành một trục 60,9 kN.
+    const n = /^\d{1,3}([.,]\d)?$/.test(token) ? parseNumber(token) : null;
     if (n === null || !n.ok) return { ok: false, message: "Ngăn cách các trục bằng dấu + hoặc dấu ; (ví dụ 60 + 90 + 90)" };
     if (!(n.value > 0)) return { ok: false, message: "Tải trục phải > 0" };
     axles.push(n.value);

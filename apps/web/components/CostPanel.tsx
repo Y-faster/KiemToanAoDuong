@@ -58,7 +58,7 @@ export function CostPanel({ projectId, pricing, resolved, build, hidden, onPrici
       {hidden || errors.length > 0 ? (
         <IssueList title="Sửa ô nhập có lỗi để tính chi phí" items={errors.map(([p, message]) => ({ label: fieldLabel(p), message }))} />
       ) : ev.state === "no-input" ? (
-        <p className="text-dense text-ink-2">Nhập đủ kết cấu của phương án để tính khối lượng và chi phí.</p>
+        <p className="text-dense text-ink-2">Nhập đủ các ô còn thiếu ở phần Kết luận (kể cả N_e) để tính khối lượng và chi phí.</p>
       ) : ev.state === "error" ? (
         <IssueList title="Không tính được khối lượng" items={[{ label: ev.message }]} />
       ) : (
@@ -94,7 +94,7 @@ export function CostPanel({ projectId, pricing, resolved, build, hidden, onPrici
           {ev.issues.length > 0 && <IssueList title="Còn thiếu" items={ev.issues.map((label) => ({ label }))} />}
           <CostTable rows={ev.rows} pricing={pricing} onPricingChange={onPricingChange} />
           <p className="text-caption text-ink-2">
-            Đơn giá gán theo công tác và vật liệu (f_r, loại móng, mô đun), dùng chung cho mọi phương án của dự án. Chưa gồm: thanh liên kết khe dọc, khe dãn, khe với lề gia cố, mở rộng
+            Đơn giá gán theo công tác và vật liệu (f_r, cốt liệu, loại móng, mô đun; hạng mục thêm theo tên và đơn vị), dùng chung cho mọi phương án của dự án. Chưa gồm: thanh liên kết khe dọc, khe dãn, khe với lề gia cố, mở rộng
             móng, phần nền; nhập ở hạng mục thêm nếu cần.
           </p>
         </div>
