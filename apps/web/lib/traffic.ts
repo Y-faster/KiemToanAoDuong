@@ -164,7 +164,7 @@ export function parseAxleList(text: string): AxleListParse {
     const token = raw.trim();
     // Tối đa 3 chữ số và 1 số lẻ: "60,90" (dấu phẩy định để ngăn cách) phải báo lỗi, không đọc thành một trục 60,9 kN.
     const n = /^\d{1,3}([.,]\d)?$/.test(token) ? parseNumber(token) : null;
-    if (n === null || !n.ok) return { ok: false, message: "Ngăn cách các trục bằng dấu + hoặc dấu ; (ví dụ 60 + 90 + 90)" };
+    if (n === null || !n.ok) return { ok: false, message: "Ngăn cách các trục bằng dấu + hoặc dấu ; mỗi tải trục tối đa 1 số lẻ (ví dụ 60 + 97,5)" };
     if (!(n.value > 0)) return { ok: false, message: "Tải trục phải > 0" };
     axles.push(n.value);
   }

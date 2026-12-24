@@ -134,7 +134,7 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
             fills: [...new Set([etaRow.eta.min, etaRow.eta.max])].map((v) => ({ label: num(v), value: v }))
           }
         : {
-            text: `${rcLabel}: ${etaRows.map((r) => `η = ${range(r.eta.min, r.eta.max)}${widthText(r)}`).join("; ")}. Nhập bề rộng phần xe chạy để chọn dòng.`,
+            text: `${rcLabel}: ${etaRows.map((r) => `η = ${range(r.eta.min, r.eta.max)}${widthText(r)}`).join("; ")}. Nhập bề rộng phần xe chạy ở phương án để chọn dòng.`,
             source: "Bảng A.2",
             fills: []
           };
