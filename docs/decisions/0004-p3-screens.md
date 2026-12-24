@@ -50,6 +50,6 @@ E2E nhập G3 ra đúng kết quả (docs/plan.md, P3). Không sửa lõi `packa
   ĐK2 90,7%, đạt cường độ và cấu tạo, tỷ lệ khớp golden trong 0,1%; vệt rải; gõ sai; lưu rồi mở ở trình duyệt mới; dự án mẫu.
 
 ## Hoãn lại
-- Màn hình quy đổi N_e (phổ trục / thành phần xe), hoàn tác/làm lại, lịch sử phiên bản phương án, ghi đè α_c có nguồn,
-  đề xuất hướng chỉnh khi không đạt, sơ đồ kết cấu, tab chi phí: các PR sau của P3–P5.
+- (Màn quy đổi N_e và chi phí: đã làm, xem ADR 0005.) Hoàn tác/làm lại, lịch sử phiên bản phương án, ghi đè α_c có nguồn,
+  đề xuất hướng chỉnh khi không đạt, sơ đồ kết cấu: các PR sau của P3–P5.
 - "Dùng thử với 1 dự án thật" (tiêu chí P3) do anh Yan làm sau khi PR này merge.

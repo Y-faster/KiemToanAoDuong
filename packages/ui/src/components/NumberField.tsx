@@ -3,7 +3,7 @@
 import { useId, useState, type ReactNode } from "react";
 import { cn } from "../cn.js";
 import { evaluateField, type FieldRules, type FieldState } from "../field-state.js";
-import { formatInput, parseNumber, scaleBy, unscaleBy } from "../number.js";
+import { formatInput, formatThousandsInput, parseNumber, scaleBy, unscaleBy } from "../number.js";
 
 export interface NumberFieldProps extends FieldRules {
   label: ReactNode;
@@ -33,8 +33,10 @@ const LEVEL_RING = {
   error: "border-fail"
 } as const;
 
-function toText(value: number | null, factor: number): string {
-  return value === null ? "" : formatInput(scaleBy(value, factor));
+function toText(value: number | null, factor: number, thousands: boolean): string {
+  if (value === null) return "";
+  const shown = scaleBy(value, factor);
+  return thousands ? formatThousandsInput(shown) : formatInput(shown);
 }
 
 /**
@@ -44,7 +46,8 @@ function toText(value: number | null, factor: number): string {
 export function NumberField({ label, unit, value, onValueChange, hint, below, revision = 0, name, className, ...rules }: NumberFieldProps) {
   const id = useId();
   const factor = rules.factor ?? 1;
-  const [text, setText] = useState(() => toText(value, factor));
+  const thousands = rules.thousands === true;
+  const [text, setText] = useState(() => toText(value, factor, thousands));
   const state = evaluateField(text, rules);
 
   // Đồng bộ khi prop value hoặc hệ số quy đổi đổi (mở file, hoàn tác, đổi đơn vị); `seen` chỉ theo prop,
@@ -53,9 +56,9 @@ export function NumberField({ label, unit, value, onValueChange, hint, below, re
   if (!Object.is(value, seen.value) || factor !== seen.factor || revision !== seen.revision) {
     const forced = factor !== seen.factor || revision !== seen.revision;
     setSeen({ value, factor, revision });
-    const current = parseNumber(text);
+    const current = parseNumber(text, { thousands });
     const same = value === null ? !current.ok : current.ok && unscaleBy(current.value, factor) === value;
-    if (forced || !same) setText(toText(value, factor));
+    if (forced || !same) setText(toText(value, factor, thousands));
   }
 
   const unitId = `${id}-unit`;
@@ -63,7 +66,7 @@ export function NumberField({ label, unit, value, onValueChange, hint, below, re
   const message = [state.message, state.note].filter((m) => m !== undefined).join(" · ");
 
   return (
-    <div className={cn("grid content-start gap-1", className)} data-level={state.level}>
+    <div className={cn("grid min-w-0 grid-cols-1 content-start gap-1", className)} data-level={state.level}>
       <div className="flex items-center gap-1.5 text-dense text-ink-2">
         <label htmlFor={id}>{label}</label>
         {hint}
@@ -86,7 +89,7 @@ export function NumberField({ label, unit, value, onValueChange, hint, below, re
             onValueChange(nextState.value, nextState);
           }}
           onBlur={() => {
-            if (state.value !== null) setText(toText(state.value, factor));
+            if (state.value !== null) setText(toText(state.value, factor, thousands));
           }}
         />
         {unit !== undefined && (

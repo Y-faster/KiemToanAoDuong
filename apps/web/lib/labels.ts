@@ -1,4 +1,5 @@
-import type { CheckStatus, PavementInput, TrafficClass } from "@kiemtoan/tccs39";
+import type { PriceSource, PriceStatus, PriceUnit } from "@kiemtoan/pave-common";
+import type { CheckStatus, PavementInput, TrafficClass, TrafficInput } from "@kiemtoan/tccs39";
 
 /* Nhãn tiếng Việt cho các giá trị liệt kê của lõi. Chỉ là chữ hiển thị, không mang số liệu tính toán. */
 
@@ -81,7 +82,25 @@ export const FIELD_LABEL: Record<string, string> = {
   "base.muB": "Hệ số Poisson móng trên μ_b",
   "base.fbr": "Cường độ kéo uốn móng BT nghèo f_br",
   "base.asphaltInterlayer": "Lớp BTN cách ly",
-  E0: "Mô đun đàn hồi nền E_0"
+  E0: "Mô đun đàn hồi nền E_0",
+  ADTT: "Lưu lượng xe nặng năm đầu ADTT",
+  gr: "Suất tăng trưởng g_r",
+  kch: "Hệ số phân chiều k_ch",
+  fL: "Hệ số phân phối làn f_L",
+  nPer3000: "Số trục đơn bình quân một xe nặng n/3000",
+  axleSource: "Cách lấy phổ trục",
+  axleSpectrum: "Bảng phổ trục (chưa có nhóm trục nào)",
+  vehicleMix: "Bảng thành phần xe (chưa có loại xe nào)",
+  traffic: "Bảng quy đổi trục xe của đoạn",
+  "cost.formEdgeLengthPerM2": "Chiều dài mép ván khuôn",
+  "cost.pourLengthPerDay": "Chiều dài dải đổ một ngày L_đổ"
+};
+
+const ROW_LABEL: Record<string, { row: string; fields: Record<string, string> }> = {
+  axleSpectrum: { row: "Nhóm trục", fields: { p: "tỷ lệ p", P: "tải trục P" } },
+  vehicleMix: { row: "Loại xe", fields: { name: "tên", q: "tỷ lệ q", axles: "tải từng trục" } },
+  userLines: { row: "Hạng mục thêm", fields: { quantity: "khối lượng" } },
+  items: { row: "Đơn giá", fields: { unitPrice: "đơn giá" } }
 };
 
 export function fieldLabel(path: string): string {
@@ -93,5 +112,29 @@ export function fieldLabel(path: string): string {
     const what = m[2] === "h" ? "chiều dày h" : m[2] === "E" ? "mô đun E" : "vật liệu";
     return `Móng dưới lớp ${n}: ${what}`;
   }
+  const row = /^(axleSpectrum|vehicleMix|userLines|items)\.(\d+)\.(\w+)$/.exec(path);
+  const group = row?.[1] === undefined ? undefined : ROW_LABEL[row[1]];
+  if (row !== null && group !== undefined) return `${group.row} ${Number(row[2]) + 1}: ${group.fields[row[3] ?? ""] ?? row[3]}`;
   return path;
 }
+
+export const AXLE_SOURCE_LABEL: Record<TrafficInput["axleSource"], string> = {
+  "vehicle-mix": "Suy từ thành phần xe (đếm xe theo loại)",
+  "axle-spectrum": "Phổ trục cân xe (p, P và n/3000)"
+};
+
+export const PRICE_UNIT_LABEL: Record<PriceUnit, string> = { m3: "m³", m2: "m²", m: "m", kg: "kg", t: "tấn", cái: "cái" };
+
+/** Loại nguồn cho đơn giá công tác nhập tay; giá công bố của Sở Xây dựng là giá vật liệu nên không có ở đây. */
+export const PRICE_SOURCE_LABEL: Record<Exclude<PriceSource["kind"], "department-of-construction">, string> = {
+  "estimate-g8": "Dự toán G8",
+  supplier: "Báo giá nhà cung cấp",
+  other: "Nguồn khác"
+};
+
+export const PRICE_STATUS_LABEL: Record<PriceStatus, string> = {
+  valid: "Còn hiệu lực",
+  assumption: "Giả định",
+  expired: "Quá kỳ hiệu lực",
+  "not-yet-effective": "Chưa đến ngày hiệu lực"
+};

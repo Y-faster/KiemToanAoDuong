@@ -1,7 +1,7 @@
 import { coefficient, concreteModulusFromTable, frMinOf, trafficClassOf, type Tccs39Data, type TrafficClass } from "@kiemtoan/tccs39";
 import { formatNumber } from "@kiemtoan/ui";
 import { BASE_TYPE_LABEL, ROAD_CLASS_LABEL, TRAFFIC_CLASS_LABEL } from "./labels";
-import type { AlternativeDraft } from "./model";
+import { newAlternative, type AlternativeDraft } from "./model";
 
 /*
  * Gợi ý nhập hiển thị ngay dưới ô (góp ý của kỹ sư 19/12/2026: không phải mở tiêu chuẩn ra tra).
@@ -263,5 +263,32 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
     fills: []
   };
 
+  return out;
+}
+
+/** Gợi ý cho màn quy đổi trục xe: t, η dùng chung với phương án; k_ch, f_L, P_i, n/3000 tra từ Phụ lục A. */
+export function trafficSuggestions(data: Tccs39Data, road: Pick<AlternativeDraft, "roadClass" | "carriagewayWidth">): SuggestionMap {
+  const shared = fieldSuggestions(data, { ...newAlternative("", "suggest"), ...road });
+  const dir = data.laneDistribution.directionFactor;
+  const type = road.roadClass === "expressway" ? "expressway" : "other";
+  const lanes = data.laneDistribution.records
+    .filter((r) => r.roadType === type)
+    .map((r) => `${"lanesIsMinimum" in r && r.lanesIsMinimum === true ? "≥ " : ""}${r.lanesPerDirection} làn: ${r.fL === null ? "không quy định" : range(r.fL.min, r.fL.max)}`)
+    .join("; ");
+  const out: SuggestionMap = {
+    kch: {
+      text: `${range(dir.min, dir.max)}; giá trị khác chỉ dùng khi có số liệu riêng của tuyến.`,
+      source: dir.source,
+      fills: [dir.min, dir.max].map((v) => ({ label: num(v), value: v }))
+    },
+    fL: {
+      text: `Theo số làn một chiều${type === "expressway" ? " của đường cao tốc" : ""} – ${lanes}. Nhiều phương tiện không phải ô tô thì lấy trị số nhỏ.`,
+      source: "Bảng A.1",
+      fills: []
+    },
+    nPer3000: { text: "Lấy từ số liệu cân xe của tuyến; không có giá trị mặc định (U-11).", source: "BT (A.2)", fills: [] }
+  };
+  if (shared.designLife !== undefined) out.designLife = shared.designLife;
+  if (shared.eta !== undefined) out.eta = shared.eta;
   return out;
 }

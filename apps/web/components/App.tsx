@@ -9,9 +9,11 @@ import { formatRoute, type Route } from "../lib/route";
 import { WORKSPACE_STORAGE_KEY, backupKey, readWorkspace, reduce, type Action, type Workspace } from "../lib/workspace";
 import { AlternativeView } from "./views/AlternativeView";
 import { NoticeBanner, type Notice } from "./views/NoticeBanner";
+import { PriceBookView } from "./views/PriceBookView";
 import { ProjectView } from "./views/ProjectView";
 import { ProjectsView } from "./views/ProjectsView";
 import { SegmentView } from "./views/SegmentView";
+import { TrafficView } from "./views/TrafficView";
 
 /** Vỏ ứng dụng: chỉ dựng trên trình duyệt vì dữ liệu nằm trong localStorage và file của người dùng. */
 export function App() {
@@ -120,9 +122,11 @@ function view(route: Route, ctx: AppContext): ReactNode {
   const project = workspace.projects.find((p) => p.id === route.projectId);
   if (project === undefined) return <NotFound what="dự án" />;
   if (route.view === "project") return <ProjectView ctx={ctx} project={project} />;
+  if (route.view === "prices") return <PriceBookView key={project.id} ctx={ctx} project={project} />;
   const segment = project.segments.find((s) => s.id === route.segmentId);
   if (segment === undefined) return <NotFound what="đoạn tuyến" />;
   if (route.view === "segment") return <SegmentView ctx={ctx} project={project} segment={segment} />;
+  if (route.view === "traffic") return <TrafficView key={segment.id} ctx={ctx} project={project} segment={segment} />;
   const alternative = segment.alternatives.find((a) => a.id === route.alternativeId);
   if (alternative === undefined) return <NotFound what="phương án" />;
   return <AlternativeView key={alternative.id} ctx={ctx} project={project} segment={segment} alternative={alternative} />;
@@ -145,9 +149,11 @@ function breadcrumbs(ws: Workspace, r: Route): Array<{ label: string; route: Rou
   const p = ws.projects.find((x) => x.id === r.projectId);
   out.push({ label: p?.name || "Dự án chưa đặt tên", route: { view: "project", projectId: r.projectId } });
   if (r.view === "project") return out;
+  if (r.view === "prices") return [...out, { label: "Sổ đơn giá", route: r }];
   const s = p?.segments.find((x) => x.id === r.segmentId);
   out.push({ label: s?.name || "Đoạn chưa đặt tên", route: { view: "segment", projectId: r.projectId, segmentId: r.segmentId } });
   if (r.view === "segment") return out;
+  if (r.view === "traffic") return [...out, { label: "Quy đổi trục xe", route: r }];
   const a = s?.alternatives.find((x) => x.id === r.alternativeId);
   out.push({ label: a?.name || "Phương án chưa đặt tên", route: r });
   return out;

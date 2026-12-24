@@ -39,9 +39,11 @@ export interface ResultsPanelProps {
   evaluation: Evaluation;
   /** Ô đang gõ sai (đường dẫn → thông báo): chưa đưa vào lõi, kết quả tạm ẩn. */
   invalid: ReadonlyArray<{ path: string; message: string }>;
+  /** Cảnh báo quy đổi N_e của đoạn làm sai lệch kết luận (Σ tỷ lệ khác 100 %…): hiện ngay dưới kết luận. */
+  alerts?: readonly CalcWarning[];
 }
 
-export function ResultsPanel({ evaluation: ev, invalid }: ResultsPanelProps) {
+export function ResultsPanel({ evaluation: ev, invalid, alerts = [] }: ResultsPanelProps) {
   if (invalid.length > 0) {
     return (
       <Panel title="Kết luận" data-testid="results" data-overall="error">
@@ -56,6 +58,11 @@ export function ResultsPanel({ evaluation: ev, invalid }: ResultsPanelProps) {
     <div className="grid grid-cols-1 gap-4" data-testid="results" data-overall={verdict}>
       <Panel title="Kết luận">
         <Banner verdict={verdict} />
+        {alerts.map((w) => (
+          <p key={w.code} role="status" className="mb-3 flex flex-wrap items-center gap-2 text-dense text-ink" data-testid="traffic-alert">
+            <StatusBadge status="near" label="LƯU Ý" /> {w.message}
+          </p>
+        ))}
         {!b.ok && b.missing.length > 0 && <IssueList title="Còn thiếu" items={b.missing.map((p) => ({ label: fieldLabel(p) }))} />}
         {!b.ok && b.issues.length > 0 && (
           <IssueList title="Giá trị không hợp lệ theo schema của lõi" items={b.issues.map((i) => ({ label: fieldLabel(i.path), message: i.message }))} />
@@ -114,7 +121,7 @@ function Banner({ verdict }: { verdict: OverallVerdict }) {
   );
 }
 
-function IssueList({ title, items }: { title: string; items: ReadonlyArray<{ label: string; message?: string }> }) {
+export function IssueList({ title, items }: { title: string; items: ReadonlyArray<{ label: string; message?: string }> }) {
   return (
     <div className="mt-2 grid gap-1 text-dense" role="status">
       <p className="font-semibold text-ink">{title}</p>
@@ -191,7 +198,7 @@ function StrengthSummary({ v, input }: { v: RigidValues; input: PavementInput })
   );
 }
 
-function KV({ k, v, testId }: { k: ReactNode; v: ReactNode; testId?: string }) {
+export function KV({ k, v, testId }: { k: ReactNode; v: ReactNode; testId?: string }) {
   return (
     <div className="grid">
       <dt className="text-caption text-ink-2">{k}</dt>
@@ -320,7 +327,7 @@ function JointsTable({ v, trace }: { v: JointValues; trace: readonly TraceEntry[
   );
 }
 
-function WarningList({ warnings }: { warnings: readonly CalcWarning[] }) {
+export function WarningList({ warnings }: { warnings: readonly CalcWarning[] }) {
   if (warnings.length === 0) return <p className="text-dense text-ink-2">Không có cảnh báo.</p>;
   return (
     <ul className="grid gap-2" data-testid="warnings">
@@ -344,7 +351,7 @@ function traceValue(e: TraceEntry): string {
   return e.value;
 }
 
-function TraceTable({ entries }: { entries: readonly TraceEntry[] }) {
+export function TraceTable({ entries }: { entries: readonly TraceEntry[] }) {
   return (
     <div className="plate max-h-[32rem] overflow-auto rounded-control">
       <table className="w-full text-dense" data-testid="trace">

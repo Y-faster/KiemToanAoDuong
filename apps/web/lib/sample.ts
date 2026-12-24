@@ -1,4 +1,5 @@
-import { draftFromInput, newProject, newSegment, type Project } from "./model";
+import { draftFromInput, newId, newProject, newSegment, type Project, type TrafficDraft, type VehicleDraft } from "./model";
+import { linkAlternative } from "./traffic";
 
 /*
  * Dự án mẫu để làm quen giao diện: số liệu ví dụ của bảng tính hiện hành (golden G3 – đường cấp III,
@@ -24,6 +25,43 @@ export const SAMPLE_G3 = {
   traffic: { designLife: 20, eta: 0.35, maxAxleLoad: 140 }
 } as const;
 
+/**
+ * Loại xe và tải trục của bảng tính gốc (golden G6, cách "thành phần xe"). Tải trục là giả định của bảng tính, không phải
+ * số của TCCS 39 (U-09); test/sample.test.ts giữ trùng golden.
+ */
+export const SAMPLE_VEHICLES: ReadonlyArray<{ name: string; q: number; axles: readonly number[] }> = [
+  { name: "Xe tải nhẹ 2 trục 6 bánh (≈ 3,5–5 t hàng), đầy tải", q: 0.35, axles: [30, 65] },
+  { name: "Xe tải trung 2 trục (tổng ≤ 16 t), đầy tải đúng giới hạn", q: 0.25, axles: [60, 100] },
+  { name: "Xe khách lớn 2 trục, chở đầy", q: 0, axles: [60, 100] },
+  { name: "Xe tải 3 trục (trục trước + cụm trục kép sau), đầy tải", q: 0.1, axles: [60, 90, 90] },
+  { name: "Xe tải 4 trục (2 trục trước + cụm trục kép sau), đầy tải", q: 0.1, axles: [60, 60, 90, 90] },
+  { name: "Đầu kéo + sơ mi rơ moóc 5 trục (container 40'), đầy tải", q: 0.05, axles: [60, 90, 90, 90, 90] },
+  { name: "Đầu kéo + sơ mi rơ moóc 6 trục (SMRM cụm trục ba), đầy tải", q: 0.08, axles: [60, 90, 90, 80, 80, 80] },
+  { name: "Xe ben 4 trục / xe chở vật liệu, vượt tải ≈ 40% (kịch bản)", q: 0.02, axles: [70, 70, 140, 140] },
+  { name: "Đầu kéo + SMRM 5 trục chở container rỗng (chiều về)", q: 0.05, axles: [55, 45, 45, 25, 25] }
+];
+
+/** Danh mục xe của bảng tính gốc với tỷ lệ để trống: người dùng nhập tỷ lệ theo số liệu đếm xe của tuyến. */
+export function vehicleTemplate(): VehicleDraft[] {
+  return SAMPLE_VEHICLES.map((v) => ({ id: newId(), name: v.name, q: null, axles: [...v.axles] }));
+}
+
+export function sampleTraffic(): TrafficDraft {
+  return {
+    ADTT: 300,
+    designLife: 20,
+    gr: 0.05,
+    kch: 0.55,
+    fL: 1,
+    nPer3000: null,
+    eta: 0.35,
+    axleSource: "vehicle-mix",
+    axleSpectrum: [],
+    vehicleMix: SAMPLE_VEHICLES.map((v) => ({ id: newId(), name: v.name, q: v.q, axles: [...v.axles] })),
+    sourceNote: "Ví dụ của bảng tính gốc, tải trục giả định"
+  };
+}
+
 export function sampleProject(now: Date = new Date()): Project {
   const p = newProject("Dự án mẫu – đường KCN mẫu", now);
   const { input, traffic } = SAMPLE_G3;
@@ -40,6 +78,6 @@ export function sampleProject(now: Date = new Date()): Project {
   return {
     ...p,
     owner: "CĐT",
-    segments: [{ ...newSegment("Đoạn 1"), chainage: "Km0+000 – Km0+500", alternatives: [alt] }]
+    segments: [{ ...newSegment("Đoạn 1"), chainage: "Km0+000 – Km0+500", traffic: sampleTraffic(), alternatives: [linkAlternative(alt)] }]
   };
 }

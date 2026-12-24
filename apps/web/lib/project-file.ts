@@ -8,7 +8,12 @@ import { projectSchema, type Project } from "./model";
  */
 
 export const PROJECT_FILE_FORMAT = "kiemtoan-aoduong/project";
-export const PROJECT_FILE_VERSION = 1;
+/**
+ * 2 (24/12/2026): thêm bảng quy đổi trục xe của đoạn, sổ đơn giá và tùy chọn chi phí. File phiên bản 1 vẫn mở được:
+ * các mục mới nhận giá trị rỗng (default trong lib/model.ts), số liệu cũ giữ nguyên.
+ */
+export const PROJECT_FILE_VERSION = 2;
+const READABLE_VERSIONS: readonly number[] = [1, PROJECT_FILE_VERSION];
 
 const dataEntrySchema = z.strictObject({
   id: z.string(),
@@ -26,7 +31,7 @@ export const engineInfoSchema = z.strictObject({
 
 export const projectFileSchema = z.strictObject({
   format: z.literal(PROJECT_FILE_FORMAT),
-  formatVersion: z.literal(PROJECT_FILE_VERSION),
+  formatVersion: z.union([z.literal(1), z.literal(PROJECT_FILE_VERSION)]),
   savedAt: z.string(),
   engine: engineInfoSchema,
   project: projectSchema
@@ -96,8 +101,8 @@ export function parseProjectFile(text: string, engine: EngineInfo = currentEngin
   if (!head.success || head.data.format !== PROJECT_FILE_FORMAT) {
     return { ok: false, message: "File không phải file dự án của app kiểm toán áo đường." };
   }
-  if (head.data.formatVersion !== PROJECT_FILE_VERSION) {
-    return { ok: false, message: `File dự án phiên bản định dạng ${head.data.formatVersion}, app này đọc phiên bản ${PROJECT_FILE_VERSION}.` };
+  if (!READABLE_VERSIONS.includes(head.data.formatVersion)) {
+    return { ok: false, message: `File dự án phiên bản định dạng ${head.data.formatVersion}, app này đọc phiên bản ${READABLE_VERSIONS.join(", ")}.` };
   }
   const parsed = projectFileSchema.safeParse(json);
   if (!parsed.success) {

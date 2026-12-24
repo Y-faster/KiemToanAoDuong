@@ -1,4 +1,5 @@
-import { aggregateSchema, baseTypeSchema, roadClassSchema, shoulderSchema, subbaseMaterialSchema, type PavementInput } from "@kiemtoan/tccs39";
+import { aggregateSchema, axleSourceSchema, baseTypeSchema, roadClassSchema, shoulderSchema, subbaseMaterialSchema, type PavementInput } from "@kiemtoan/tccs39";
+import { priceSourceSchema, priceUnitSchema } from "@kiemtoan/pave-common";
 import { z } from "zod";
 
 /*
@@ -18,6 +19,47 @@ export const subbaseLayerDraftSchema = z.strictObject({
   E: num,
   /** Vật liệu (Điều 5.2.6), chỉ để kiểm tra chiều dày; null = chưa khai báo. */
   material: subbaseMaterialSchema.nullable()
+});
+
+/** Quy đổi trục xe ra N_e (Phụ lục A), khai báo một lần cho cả đoạn tuyến. */
+export const axleGroupDraftSchema = z.strictObject({ id: z.string().min(1), p: num, P: num });
+export const vehicleDraftSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string(),
+  q: num,
+  /** Tải từng trục đơn (kN); rỗng = chưa nhập. */
+  axles: z.array(z.number().finite())
+});
+export const trafficDraftSchema = z.strictObject({
+  ADTT: num,
+  designLife: num,
+  gr: num,
+  kch: num,
+  fL: num,
+  nPer3000: num,
+  eta: num,
+  axleSource: axleSourceSchema.nullable(),
+  axleSpectrum: z.array(axleGroupDraftSchema),
+  vehicleMix: z.array(vehicleDraftSchema),
+  /** Nguồn số liệu đếm xe, cân trục, tải trục giả định (phải ghi trong thuyết minh, U-09). */
+  sourceNote: z.string()
+});
+
+/** Hạng mục người dùng nhập thêm vào chi phí (lu nền, vải địa…, U-15). */
+export const userLineDraftSchema = z.strictObject({
+  id: z.string().min(1),
+  description: z.string(),
+  unit: priceUnitSchema.nullable(),
+  quantity: num
+});
+export const costOptionsDraftSchema = z.strictObject({
+  /** Kỹ sư chốt 11/12/2026: mặc định theo h_c; h_tk chỉ khi người dùng chọn. */
+  basis: z.enum(["calc-thickness", "design-thickness"]),
+  /** null = lõi tự suy từ bề rộng phần xe chạy và B. */
+  formEdgeLengthPerM2: num,
+  /** null = mặc định U-15 trong data của lõi. */
+  pourLengthPerDay: num,
+  userLines: z.array(userLineDraftSchema)
 });
 
 export const alternativeDraftSchema = z.strictObject({
@@ -59,7 +101,10 @@ export const alternativeDraftSchema = z.strictObject({
   subbaseLayers: z.array(subbaseLayerDraftSchema),
   E0: num,
   /** null = không khai báo (lõi tự xét thanh truyền lực theo quy mô giao thông). */
-  joints: z.strictObject({ tieBars: z.boolean(), dowels: z.boolean() }).nullable()
+  joints: z.strictObject({ tieBars: z.boolean(), dowels: z.boolean() }).nullable(),
+  /** true: N_e, t, η, trục đơn nặng nhất lấy từ bảng quy đổi của đoạn (các ô đó để null, xem lib/traffic.ts). */
+  trafficLinked: z.boolean().default(false),
+  cost: costOptionsDraftSchema.default(newCostOptions)
 });
 
 export const segmentSchema = z.strictObject({
@@ -67,7 +112,38 @@ export const segmentSchema = z.strictObject({
   name: z.string(),
   /** Lý trình, ghi tự do (ví dụ Km0+000 – Km0+850). */
   chainage: z.string(),
+  /** null = đoạn chưa lập bảng quy đổi trục xe. */
+  traffic: trafficDraftSchema.nullable().default(null),
   alternatives: z.array(alternativeDraftSchema)
+});
+
+/** Một đơn giá công tác đang nhập; hợp lệ hay không do priceItemSchema của pave-common quyết định (lib/cost.ts). */
+export const priceItemDraftSchema = z.strictObject({
+  id: z.string().min(1),
+  name: z.string(),
+  unit: priceUnitSchema.nullable(),
+  unitPrice: num,
+  assumption: z.boolean(),
+  sourceKind: priceSourceSchema.shape.kind.nullable(),
+  issuer: z.string(),
+  documentNo: z.string(),
+  period: z.string(),
+  issuedOn: z.string(),
+  effectiveFrom: z.string(),
+  effectiveTo: z.string(),
+  normCode: z.string(),
+  normDocument: z.string(),
+  enteredBy: z.string(),
+  note: z.string()
+});
+export const pricingSchema = z.strictObject({
+  /** Địa bàn áp dụng giá. */
+  region: z.string(),
+  /** Ngày tính chi phí (yyyy-mm-dd), để xét hiệu lực đơn giá; "" = chưa nhập. */
+  costDate: z.string(),
+  items: z.array(priceItemDraftSchema),
+  /** Khóa công tác kèm đặc trưng vật liệu (lib/cost.ts, priceKey) → mã đơn giá. Dùng chung cho cả dự án. */
+  map: z.record(z.string(), z.string())
 });
 
 export const projectSchema = z.strictObject({
@@ -79,16 +155,75 @@ export const projectSchema = z.strictObject({
   checkedBy: z.string(),
   createdAt: z.string(),
   updatedAt: z.string(),
-  segments: z.array(segmentSchema)
+  segments: z.array(segmentSchema),
+  pricing: pricingSchema.default(() => newPricing(""))
 });
 
 export type SubbaseLayerDraft = z.infer<typeof subbaseLayerDraftSchema>;
 export type AlternativeDraft = z.infer<typeof alternativeDraftSchema>;
+export type AxleGroupDraft = z.infer<typeof axleGroupDraftSchema>;
+export type VehicleDraft = z.infer<typeof vehicleDraftSchema>;
+export type TrafficDraft = z.infer<typeof trafficDraftSchema>;
+export type UserLineDraft = z.infer<typeof userLineDraftSchema>;
+export type CostOptionsDraft = z.infer<typeof costOptionsDraftSchema>;
+export type PriceItemDraft = z.infer<typeof priceItemDraftSchema>;
+export type Pricing = z.infer<typeof pricingSchema>;
 export type Segment = z.infer<typeof segmentSchema>;
 export type Project = z.infer<typeof projectSchema>;
 
 export function newId(): string {
   return globalThis.crypto.randomUUID();
+}
+
+export function newTraffic(): TrafficDraft {
+  return {
+    ADTT: null,
+    designLife: null,
+    gr: null,
+    kch: null,
+    fL: null,
+    nPer3000: null,
+    eta: null,
+    axleSource: null,
+    axleSpectrum: [],
+    vehicleMix: [],
+    sourceNote: ""
+  };
+}
+
+export function newCostOptions(): CostOptionsDraft {
+  return { basis: "calc-thickness", formEdgeLengthPerM2: null, pourLengthPerDay: null, userLines: [] };
+}
+
+export function newPricing(costDate: string): Pricing {
+  return { region: "", costDate, items: [], map: {} };
+}
+
+export function newPriceItem(name = "", unit: PriceItemDraft["unit"] = null, id: string = newId()): PriceItemDraft {
+  return {
+    id,
+    name,
+    unit,
+    unitPrice: null,
+    assumption: false,
+    sourceKind: null,
+    issuer: "",
+    documentNo: "",
+    period: "",
+    issuedOn: "",
+    effectiveFrom: "",
+    effectiveTo: "",
+    normCode: "",
+    normDocument: "",
+    enteredBy: "",
+    note: ""
+  };
+}
+
+/** Ngày theo giờ máy người dùng, dạng yyyy-mm-dd (không dùng toISOString vì lệch ngày theo UTC). */
+export function localDate(d: Date = new Date()): string {
+  const two = (x: number) => String(x).padStart(2, "0");
+  return `${d.getFullYear()}-${two(d.getMonth() + 1)}-${two(d.getDate())}`;
 }
 
 export function newAlternative(name: string, id: string = newId()): AlternativeDraft {
@@ -114,17 +249,19 @@ export function newAlternative(name: string, id: string = newId()): AlternativeD
     base: { type: null, hb: null, Eb: null, muB: null, fbr: null, asphaltInterlayer: false },
     subbaseLayers: [],
     E0: null,
-    joints: null
+    joints: null,
+    trafficLinked: false,
+    cost: newCostOptions()
   };
 }
 
 export function newSegment(name: string, id: string = newId()): Segment {
-  return { id, name, chainage: "", alternatives: [] };
+  return { id, name, chainage: "", traffic: null, alternatives: [] };
 }
 
 export function newProject(name: string, now: Date = new Date(), id: string = newId()): Project {
   const t = now.toISOString();
-  return { id, name, owner: "", location: "", preparedBy: "", checkedBy: "", createdAt: t, updatedAt: t, segments: [] };
+  return { id, name, owner: "", location: "", preparedBy: "", checkedBy: "", createdAt: t, updatedAt: t, segments: [], pricing: newPricing(localDate(now)) };
 }
 
 /** Bản sao phương án với id mới (nhân bản để thử phương án khác). */
