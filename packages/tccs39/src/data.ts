@@ -3,6 +3,7 @@ import { CalcError } from "@kiemtoan/pave-common";
 import baseRequirementsJson from "../data/base-requirements.json" with { type: "json" };
 import coefficientsJson from "../data/coefficients.json" with { type: "json" };
 import concreteModulusJson from "../data/concrete-modulus.json" with { type: "json" };
+import constructionLiftsJson from "../data/construction-lifts.json" with { type: "json" };
 import dowelsJson from "../data/dowels.json" with { type: "json" };
 import laneDistributionJson from "../data/lane-distribution.json" with { type: "json" };
 import lateralDistributionJson from "../data/lateral-distribution.json" with { type: "json" };
@@ -122,6 +123,13 @@ export const baseRequirementsSchema = dataFile(
     })
   }
 );
+
+/** Chiều dày một lớp thi công của lớp móng: ngoài TCCS 39 (TCVN 8858, TCVN 8859), chỉ để thông tin và lọc theo lựa chọn của kỹ sư. */
+export const constructionLiftsSchema = dataFile(
+  "construction-lifts",
+  z.strictObject({ material: z.enum(["granular", "cement-treated"]), maxLiftM: z.number().positive(), source: src }),
+  { outsideStandard: z.literal(true) }
+).extend({ standard: z.literal("TCVN 8858:2023; TCVN 8859:2023") });
 
 export const tieBarsSchema = dataFile(
   "tie-bars",
@@ -364,6 +372,7 @@ export const tccs39DataSchema = z.strictObject({
   baseRequirements: baseRequirementsSchema,
   coefficients: coefficientsSchema,
   concreteModulus: concreteModulusSchema,
+  constructionLifts: constructionLiftsSchema,
   dowels: dowelsSchema,
   laneDistribution: laneDistributionSchema,
   lateralDistribution: lateralDistributionSchema,
@@ -386,6 +395,7 @@ export const rawTccs39Data: Readonly<Record<keyof Tccs39Data, unknown>> = {
   baseRequirements: baseRequirementsJson,
   coefficients: coefficientsJson,
   concreteModulus: concreteModulusJson,
+  constructionLifts: constructionLiftsJson,
   dowels: dowelsJson,
   laneDistribution: laneDistributionJson,
   lateralDistribution: lateralDistributionJson,

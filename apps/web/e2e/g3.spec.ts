@@ -179,14 +179,14 @@ test.describe("P3: nhập G3 qua giao diện ra đúng kết quả", () => {
     const path = await download.path();
     const saved = JSON.parse(readFileSync(path, "utf8")) as { engine: { coreVersion: string; data: Array<{ id: string; dataVersion: string }> } };
     expect(saved.engine.coreVersion).toMatch(/^\d+\.\d+\.\d+\+/);
-    expect(saved.engine.data.length).toBe(11);
+    expect(saved.engine.data.length).toBe(12);
 
     // Mở lại trong trình duyệt khác (không còn dữ liệu cũ).
     const fresh = await page.context().browser()?.newPage();
     if (fresh === undefined) throw new Error("không mở được trang mới");
     await fresh.goto("/");
     await fresh.getByTestId("open-file").setInputFiles(path);
-    await expect(fresh.getByTestId("notice")).toContainText("Cùng phiên bản lõi và bảng tra");
+    await expect(fresh.getByTestId("notice").filter({ hasText: "Đã mở" })).toContainText("Cùng phiên bản lõi và bảng tra");
     await fresh.getByRole("link", { name: /Đoạn 1/ }).click();
     await expect(fresh.getByTestId("alternative-list").locator('[data-alternative="Phương án 1"]')).toContainText("97,9%");
     await fresh.close();

@@ -1,0 +1,16 @@
+{
+  "id": "construction-lifts",
+  "title": "Chiều dày lớn nhất thông thường của một lớp thi công (sau lu lèn) theo vật liệu móng",
+  "standard": "TCVN 8858:2023; TCVN 8859:2023",
+  "dataVersion": "0.1.0",
+  "source": "TCVN 8858:2023 mục 7.2.3.1.3; TCVN 8859:2023 mục 7.3.3",
+  "extractedAt": "2026-12-25",
+  "verifiedAgainst": "Trang web đăng lại tiêu chuẩn; chưa đối chiếu bản gốc",
+  "reviewedByEngineer": false,
+  "note": "Ngoài TCCS 39. Cả hai tiêu chuẩn ghi 'thông thường', tùy thiết bị lu và kết quả thi công thử, nên chỉ dùng để hiện số lớp thi công và lọc theo lựa chọn của kỹ sư, không dùng để kết luận đạt hay không đạt. CPĐD thông thường 15 cm một lớp; dày hơn, đến 20 cm, cần thiết bị lu hiện đại.",
+  "outsideStandard": true,
+  "records": [
+    { "material": "cement-treated", "maxLiftM": 0.18, "source": "TCVN 8858:2023 mục 7.2.3.1.3" },
+    { "material": "granular", "maxLiftM": 0.2, "source": "TCVN 8859:2023 mục 7.3.3" }
+  ]
+}
