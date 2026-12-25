@@ -21,7 +21,7 @@ bền vững, so sánh 2–6 phương án, độ nhạy. Tiêu chí: tìm lại 
 7. **Ngưỡng tỷ lệ sử dụng để trống** mặc định (chỉ cần lõi kết luận đạt); nút điền 95%, 90%. Đây là lựa chọn của kỹ sư, không thuộc TCCS.
 8. **Bền vững** (10 phương án rẻ nhất): tính lại ĐK1–3 với N_e bằng cận trên quy mô (Bảng 1) và, riêng biệt, với P_m tăng một bậc.
    Hai tình huống tách rời cho cùng kết luận như gộp, vì N_e chỉ vào ĐK1, ĐK3 còn P_m chỉ vào ĐK2. Thiếu một tình huống thì ghi "Chưa xét đủ".
-9. **Độ nhạy**: đổi từng tham số ±biên người dùng nhập. Đổi f_r thì E_c tra lại Bảng 11; ra ngoài Bảng 11 thì ghi không tra được.
+9. **Độ nhạy**: đổi từng tham số ±biên người dùng nhập. Đổi f_r thì E_c tra lại Bảng 11 (có E_c thí nghiệm thì giữ E_c đó); ra ngoài Bảng 11 thì ghi không tra được.
 10. **Kết quả cũ bị đánh dấu** khi khoảng tìm, phương án gốc, giao thông hoặc đơn giá đổi; phải chạy lại mới lưu được phương án.
 11. **Biểu đồ SVG viết tay** thay cho Recharts dự kiến ở ADR 0003: gộp hàng nghìn điểm thành vài path, không thêm thư viện.
     `theme.css` ánh xạ thêm bốn màu `--opt-*` đã duyệt trong tokens.
@@ -30,6 +30,9 @@ bền vững, so sánh 2–6 phương án, độ nhạy. Tiêu chí: tìm lại 
 - **"P_m tăng một bậc"**: TCCS 39 không định nghĩa bậc. App để trống, gợi ý các trị số điển hình Điều A.5 (150, 180, 240 kN) lớn hơn P_m.
 - **Bền vững chỉ xét cường độ**, không xét lại cấu tạo (N_e hoặc P_m tăng có thể kéo theo f_r,min hay loại móng khác).
 - **Bước chiều dày móng** 1–2 cm là bước tìm kiếm, chưa xét chiều dày tối đa một lượt lu (kế hoạch dẫn TCVN 8858:2023, chưa có trong data).
+
+- **Chiều dày ngoài khoảng sơ bộ chỉ cảnh báo**: kế hoạch KB5 ghi giới hạn cấu tạo là ràng buộc cứng; bộ tối ưu theo đúng mức của lõi
+  (Điều 5.2.2, 5.2.6 là khoảng sơ bộ, U-07), nên không loại phương án mà hiện số cảnh báo.
 
 ## Hoãn lại
 Lưu khoảng tìm vào file dự án (hiện chỉ giữ khi đang mở màn hình), duyệt loại móng và kích thước tấm, chi phí vòng đời, đề xuất hướng chỉnh

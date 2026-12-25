@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { compareColumns, delta, sensitivityOf } from "../lib/compare";
+import { compareColumns, delta, otherDifferences, sensitivityOf } from "../lib/compare";
 import { draftFromInput, newAlternative, newPricing, newSegment, type AlternativeDraft } from "../lib/model";
 import { g3Expected, g3Input, g3Traffic } from "./g3";
 
@@ -14,6 +14,13 @@ describe("so sánh phương án", () => {
     expect(cols.map((c) => c.verdict)).toEqual(["pass", "pass", "incomplete"]);
     expect(cols[1]?.maxRatio).toBeCloseTo(Number(g3Expected("dk1Ratio")), 3);
     expect(cols[2]).toMatchObject({ maxRatio: null, total: null });
+  });
+  it("nêu các ô khác nhau mà bảng không có dòng riêng; ô đã có dòng thì không lặp", () => {
+    const line = { id: "u1", description: "Vải địa", unit: "m2" as const, quantity: 1 };
+    expect(otherDifferences(b, a)).toEqual([]);
+    expect(otherDifferences({ ...a, id: "x", eta: 0.4, slab: { ...a.slab, muC: 0.2 }, cost: { ...a.cost, userLines: [line] } }, a)).toEqual(["Hệ số phân bố ngang η", "Hệ số Poisson μ_c", "Hạng mục chi phí thêm"]);
+    const withLine = { ...a, cost: { ...a.cost, userLines: [line] } };
+    expect(otherDifferences({ ...withLine, cost: { ...a.cost, userLines: [{ ...line, id: "u2" }] } }, withLine)).toEqual([]);
   });
   it("chênh lệch", () => {
     expect(delta(3, 5)).toBe(-2);

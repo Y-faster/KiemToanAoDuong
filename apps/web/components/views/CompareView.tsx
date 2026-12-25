@@ -3,9 +3,9 @@
 import type { VariantOutcome } from "@kiemtoan/optimizer";
 import { NumberField, Panel, StatusBadge, UtilizationBar, displayStatus, formatNumber, formatRatio, type CoreVerdict } from "@kiemtoan/ui";
 import { useMemo, useState, type ReactNode } from "react";
-import { MAX_COMPARE, MIN_COMPARE, compareColumns, delta, sensitivityOf, type CompareColumn } from "../../lib/compare";
+import { MAX_COMPARE, MIN_COMPARE, compareColumns, delta, otherDifferences, sensitivityOf, type CompareColumn } from "../../lib/compare";
 import type { OverallVerdict } from "../../lib/evaluate";
-import { AGGREGATE_LABEL, BASE_TYPE_LABEL, fieldLabel } from "../../lib/labels";
+import { AGGREGATE_LABEL, BASE_TYPE_LABEL, ROAD_CLASS_LABEL, SHOULDER_LABEL, fieldLabel } from "../../lib/labels";
 import type { Project, Segment } from "../../lib/model";
 import { formatRoute } from "../../lib/route";
 import type { SuggestionMap } from "../../lib/suggestions";
@@ -160,14 +160,24 @@ function CompareTable({ columns, baseline, href }: { columns: readonly CompareCo
             </Row>
             {plain("f_r (MPa)", (c) => num(c.resolved.slab.fr))}
             {plain("Chiều dày tấm h_c (m)", (c) => num(c.resolved.slab.hc))}
+            {plain("E_c (MPa)", (c) => (c.resolved.slab.EcTest === null ? "tra Bảng 11" : `thí nghiệm ${vnd(c.resolved.slab.EcTest)}`))}
             {plain("Cốt liệu", (c) => (c.resolved.slab.aggregate === null ? "—" : AGGREGATE_LABEL[c.resolved.slab.aggregate]))}
             {plain("Móng trên", (c) => (c.resolved.base.type === null ? "—" : BASE_TYPE_LABEL[c.resolved.base.type]))}
             {plain("h_b (m) · E_b (MPa)", (c) => `${num(c.resolved.base.hb)} · ${num(c.resolved.base.Eb)}`)}
+            {plain("Lớp BTN cách ly", (c) => (c.resolved.base.asphaltInterlayer ? "có" : "không"))}
             {plain("Móng dưới (m)", subbaseText)}
             {plain("Tấm L × B (m)", (c) => `${num(c.resolved.L)} × ${num(c.resolved.B)}`)}
+            {plain("Lề", (c) => (c.resolved.shoulder === null ? "—" : SHOULDER_LABEL[c.resolved.shoulder]))}
+            {plain("Cấp đường", (c) => (c.resolved.roadClass === null ? "—" : ROAD_CLASS_LABEL[c.resolved.roadClass]))}
+            {plain("Hệ số độ tin cậy γ_r", (c) => num(c.resolved.gammaR))}
+            {plain("T_g (°C/cm)", (c) => num(c.resolved.Tg === null ? null : c.resolved.Tg / 100))}
             {plain("N_e (lần/làn)", (c) => (c.resolved.Ne === null ? "—" : vnd(c.resolved.Ne)))}
             {plain("P_m (kN)", (c) => num(c.resolved.Pm))}
             {plain("E_0 (MPa)", (c) => num(c.resolved.E0))}
+            {plain("Khối lượng BTXM tính theo", (c) => (c.resolved.cost.basis === "calc-thickness" ? "h_c" : "h_tk"))}
+            <Row label="Còn khác phương án gốc ở" columns={columns} testId="compare-other">
+              {(c) => (c === baseline ? "—" : otherDifferences(c.resolved, baseline.resolved).join("; ") || <span className="text-ink-2">không có</span>)}
+            </Row>
           </tbody>
         </table>
       </div>
@@ -290,7 +300,7 @@ function Sensitivity({ columns }: { columns: readonly CompareColumn[] }) {
                 </tbody>
               </table>
             </div>
-            <p className="text-caption text-ink-2">Tỷ lệ sử dụng lớn nhất của ĐK1–3 do lõi tính lại, mỗi lần đổi một tham số. Đổi f_r thì E_c tra lại Bảng 11. Không xét lại cấu tạo.</p>
+            <p className="text-caption text-ink-2">Tỷ lệ sử dụng lớn nhất của ĐK1–3 do lõi tính lại, mỗi lần đổi một tham số. Đổi f_r thì E_c tra lại Bảng 11, trừ phương án dùng E_c thí nghiệm (giữ nguyên E_c). Không xét lại cấu tạo.</p>
           </>
         )}
       </div>

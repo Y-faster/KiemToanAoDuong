@@ -8,7 +8,7 @@ import { navigate } from "../../lib/browser";
 import { createMissingPrices, evaluateCost } from "../../lib/cost";
 import { SUBBASE_MATERIAL_LABEL, fieldLabel } from "../../lib/labels";
 import { cloneAlternative, localDate, type AlternativeDraft, type Pricing, type Project, type Segment } from "../../lib/model";
-import { applyPlan, buildGrid, frLevels, maxRatioOf, planName, planNote, pmSteps, suggestSpace, type OptimizeOutcome, type OptimizeResult, type RangeDraft, type SearchSpace, type TopPlan } from "../../lib/optimize";
+import { applyPlan, buildGrid, frLevels, maxRatioOf, planName, planNote, pmSteps, subbaseThicknesses, suggestSpace, type OptimizeOutcome, type OptimizeResult, type RangeDraft, type SearchSpace, type TopPlan } from "../../lib/optimize";
 import { startOptimize } from "../../lib/optimize-client";
 import { formatRoute } from "../../lib/route";
 import type { SuggestionMap } from "../../lib/suggestions";
@@ -16,7 +16,7 @@ import { evaluateInSegment, evaluateTraffic } from "../../lib/traffic";
 import { nextName } from "../../lib/workspace";
 import type { AppContext } from "../App";
 import { CheckboxField, SelectField } from "../fields";
-import { useFieldErrors, useNumberBinding } from "../number-binding";
+import { useFieldErrors, useNumberBinding, type FieldErrorHandler } from "../number-binding";
 import { IssueList } from "../ResultsPanel";
 import { ScatterChart } from "../ScatterChart";
 
@@ -88,9 +88,9 @@ function Workbench({ ctx, project, segment, alternative }: { ctx: AppContext; pr
 
   const save = (index: number) => {
     const row = run?.outcome?.ok === true ? run.outcome.result.rows[index] : undefined;
-    if (run === null || row === undefined) return;
+    if (run?.outcome?.ok !== true || row === undefined) return;
     // Dựng từ bản nháp chưa điền số giao thông: phương án nối vẫn nối với bảng quy đổi của đoạn.
-    const name = nextName(planName(row.plan), segment.alternatives.map((a) => a.name));
+    const name = nextName(planName(row.plan, run.outcome.result.lowerLayers), segment.alternatives.map((a) => a.name));
     const alt = { ...cloneAlternative(applyPlan(alternative, run.space, row.plan), name), note: planNote(alternative.name, localDate()) };
     ctx.dispatch({ type: "add-alternative", projectId: project.id, segmentId: segment.id, alternative: alt });
     setSaved((s) => ({ ...s, [index]: alt.id }));
@@ -118,7 +118,7 @@ function Workbench({ ctx, project, segment, alternative }: { ctx: AppContext; pr
           </Button>
         }
       >
-        <SpaceForm key={seed} space={space} base={resolved} onChange={setSpace} onFieldError={onFieldError} />
+        <SpaceForm key={seed} space={space} base={resolved} onChange={setSpace} onFieldError={onFieldError} onRemapErrors={onRemapErrors} />
         <div className="mt-4 grid gap-3 border-t border-line pt-4">
           {errors.length > 0 ? (
             <IssueList title="Sửa ô nhập có lỗi" items={errors.map(([p, message]) => ({ label: SPACE_LABEL[p] ?? fieldLabel(p), message }))} />
@@ -180,7 +180,15 @@ const SPACE_LABEL: Record<string, string> = {
   stressPm: "P_m tăng một bậc"
 };
 
-function SpaceForm({ space, base, onChange, onFieldError }: { space: SearchSpace; base: AlternativeDraft; onChange: (s: SearchSpace) => void; onFieldError: (path: string, message: string | null) => void }) {
+interface SpaceFormProps {
+  space: SearchSpace;
+  base: AlternativeDraft;
+  onChange: (s: SearchSpace) => void;
+  onFieldError: FieldErrorHandler;
+  onRemapErrors: ReturnType<typeof useFieldErrors>["onRemapErrors"];
+}
+
+function SpaceForm({ space, base, onChange, onFieldError, onRemapErrors }: SpaceFormProps) {
   const data = useMemo(() => loadTccs39Data(), []);
   const levels = useMemo(() => [...new Set([...frLevels(data, base), ...space.fr])].sort((a, b) => a - b), [data, base, space.fr]);
   const suggestions: SuggestionMap = {
@@ -193,6 +201,11 @@ function SpaceForm({ space, base, onChange, onFieldError }: { space: SearchSpace
   };
   const { bind, field } = useNumberBinding<SearchSpace>(suggestions, onChange, onFieldError);
   const sub = space.subbase;
+  const onVary = (vary: boolean) => {
+    // Các ô của lớp này ẩn hoặc dựng lại: bỏ lỗi gõ dở của chúng, nếu không nút chạy bị khóa bởi ô không còn thấy.
+    onRemapErrors((path) => (path.startsWith("hsb.") ? null : path));
+    onChange({ ...space, subbase: { ...sub, vary } });
+  };
   const range = (id: "hc" | "hb" | "hsb", title: string, clause: string, note: string, value: RangeDraft, set: (r: RangeDraft) => SearchSpace) => (
     <fieldset className="grid min-w-0 content-start gap-2">
       <legend className="mb-1 flex items-center gap-1.5 text-body font-semibold text-ink">
@@ -215,7 +228,7 @@ function SpaceForm({ space, base, onChange, onFieldError }: { space: SearchSpace
           {levels.map((fr) => (
             <CheckboxField
               key={fr}
-              label={`${formatNumber(fr)} (E_c ${vnd(concreteModulusFromTable(data, fr).Ec)})`}
+              label={`${formatNumber(fr)} (E_c ${base.slab.EcTest === null ? vnd(concreteModulusFromTable(data, fr).Ec) : `thí nghiệm ${vnd(base.slab.EcTest)}`})`}
               checked={space.fr.includes(fr)}
               onChange={(on) => onChange({ ...space, fr: on ? [...space.fr, fr].sort((a, b) => a - b) : space.fr.filter((x) => x !== fr) })}
             />
@@ -226,7 +239,7 @@ function SpaceForm({ space, base, onChange, onFieldError }: { space: SearchSpace
         {range("hc", "Chiều dày tấm h_c", "Bảng 2, Điều 5.1.4", "Gợi ý từ trị số nhỏ của Bảng 2 đến 0,35 m. Bảng 2 chỉ để tham khảo; h_c chính thức theo kiểm toán.", space.hc, (hc) => ({ ...space, hc }))}
         {range("hb", "Chiều dày móng trên h_b", "Điều 5.2.2", "Khoảng sơ bộ theo loại móng của phương án gốc. Ngoài khoảng thì lõi cảnh báo, không chặn. Chọn bước theo chiều dày lớp thi công được.", space.hb, (hb) => ({ ...space, hb }))}
         <div className="grid content-start gap-3">
-          <CheckboxField label="Duyệt chiều dày móng dưới" checked={sub.vary} onChange={(vary) => onChange({ ...space, subbase: { ...sub, vary } })} description={base.subbaseLayers.length > 1 ? "Chỉ đổi lớp thứ nhất; các lớp dưới giữ nguyên." : undefined} />
+          <CheckboxField label="Duyệt chiều dày móng dưới" checked={sub.vary} onChange={onVary} description={base.subbaseLayers.length > 1 ? "Chỉ đổi lớp thứ nhất; các lớp dưới giữ nguyên." : undefined} />
           {sub.vary && (
             <>
               {range("hsb", "Chiều dày móng dưới", "Điều 5.2.6", "Khoảng theo vật liệu: CPĐD hoặc CPĐD gia cố xi măng.", sub.range, (r) => ({ ...space, subbase: { ...sub, range: r } }))}
@@ -262,7 +275,7 @@ interface ResultsProps {
 }
 
 function Results({ result, space, stale, picked, saved, segmentRoute, base, onPick, onSave, onCreatePrices, pricesHref }: ResultsProps) {
-  const { counts, rows, top } = result;
+  const { counts, rows, top, lowerLayers } = result;
   const provisional = rows.some((r) => r.status === "accepted" && r.assessment?.provisional === true);
   const pickedRow = picked === null ? undefined : rows[picked];
   const cheapest = rows[top[0]?.index ?? -1]?.assessment?.cost ?? null;
@@ -326,11 +339,11 @@ function Results({ result, space, stale, picked, saved, segmentRoute, base, onPi
         ) : (
           <>
             <div className="plate rounded-control p-4">
-              <ScatterChart rows={rows} pareto={result.pareto} maxRatio={space.maxRatio} picked={picked} onPick={onPick} />
+              <ScatterChart rows={rows} lowerLayers={lowerLayers} pareto={result.pareto} maxRatio={space.maxRatio} picked={picked} onPick={onPick} />
             </div>
             {pickedRow?.assessment != null && picked !== null && (
               <div className="flex flex-wrap items-center gap-x-4 gap-y-2 rounded-control border border-line-2 p-3 text-dense" data-testid="picked-plan">
-                <span className="text-body font-semibold text-ink">{planName(pickedRow.plan)}</span>
+                <span className="text-body font-semibold text-ink">{planName(pickedRow.plan, lowerLayers)}</span>
                 <span className="tabular text-ink">{pickedRow.assessment.cost === null ? "—" : `${vnd(pickedRow.assessment.cost)} đ/m²`}</span>
                 <span className="text-ink-2">
                   ĐK1 {formatRatio(pickedRow.assessment.dk1Ratio)} · ĐK2 {formatRatio(pickedRow.assessment.dk2Ratio)}
@@ -340,7 +353,7 @@ function Results({ result, space, stale, picked, saved, segmentRoute, base, onPi
                 {pickedRow.status === "infeasible" ? <StatusBadge status="fail" /> : saveButton(picked)}
               </div>
             )}
-            <TopTable rows={rows} top={top} cheapest={cheapest} picked={picked} onPick={onPick} saveButton={saveButton} />
+            <TopTable rows={rows} lowerLayers={lowerLayers} top={top} cheapest={cheapest} picked={picked} onPick={onPick} saveButton={saveButton} />
             <p className="text-caption text-ink-2">
               Bền vững: tính lại ĐK1–3 với N_e bằng cận trên quy mô giao thông (Bảng 1) và với P_m tăng một bậc; không xét lại cấu tạo. Cảnh báo cấu tạo là ngoài khoảng sơ bộ của tiêu chuẩn, không chặn.
             </p>
@@ -377,7 +390,7 @@ function StressCell({ stress }: { stress: TopPlan["stress"] }) {
   );
 }
 
-function TopTable({ rows, top, cheapest, picked, onPick, saveButton }: { rows: OptimizeResult["rows"]; top: readonly TopPlan[]; cheapest: number | null; picked: number | null; onPick: (i: number) => void; saveButton: (i: number) => ReactNode }) {
+function TopTable({ rows, lowerLayers, top, cheapest, picked, onPick, saveButton }: { rows: OptimizeResult["rows"]; lowerLayers: readonly number[]; top: readonly TopPlan[]; cheapest: number | null; picked: number | null; onPick: (i: number) => void; saveButton: (i: number) => ReactNode }) {
   return (
     <div className="plate overflow-x-auto rounded-control">
       <table className="w-full text-dense" data-testid="top-plans">
@@ -397,16 +410,16 @@ function TopTable({ rows, top, cheapest, picked, onPick, saveButton }: { rows: O
             const a = row?.assessment;
             if (row === undefined || a == null || a.cost === null) return null;
             return (
-              <tr key={index} className={`border-b border-line align-top last:border-b-0 ${picked === index ? "bg-selection" : ""}`} data-plan={planName(row.plan)}>
+              <tr key={index} className={`border-b border-line align-top last:border-b-0 ${picked === index ? "bg-selection" : ""}`} data-plan={planName(row.plan, lowerLayers)}>
                 <td className="px-3 py-2">
-                  <button type="button" className="tabular rounded-pill border border-line-2 px-2 text-ink hover:border-selection-ring" aria-pressed={picked === index} aria-label={`Chọn phương án hạng ${i + 1}: ${planName(row.plan)}`} onClick={() => onPick(index)}>
+                  <button type="button" className="tabular rounded-pill border border-line-2 px-2 text-ink hover:border-selection-ring" aria-pressed={picked === index} aria-label={`Chọn phương án hạng ${i + 1}: ${planName(row.plan, lowerLayers)}`} onClick={() => onPick(index)}>
                     {i + 1}
                   </button>
                 </td>
                 <td className="tabular px-3 py-2 text-right text-ink">{formatNumber(row.plan.fr)}</td>
                 <td className="tabular px-3 py-2 text-right text-ink">{metres(row.plan.hc)}</td>
                 <td className="tabular px-3 py-2 text-right text-ink">{metres(row.plan.hb)}</td>
-                <td className="tabular px-3 py-2 text-right text-ink">{row.plan.hsb === 0 ? "không" : metres(row.plan.hsb)}</td>
+                <td className="tabular px-3 py-2 text-right text-ink">{subbaseThicknesses(row.plan, lowerLayers).map(metres).join(" + ") || "không"}</td>
                 <td className="px-3 py-2">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="tabular text-ink">{formatRatio(a.ratio)}</span>

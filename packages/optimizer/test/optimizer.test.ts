@@ -34,6 +34,11 @@ describe("tìm phương án", () => {
     expect(r.counts).toEqual({ accepted: 3, "over-limit": 1, infeasible: 1, unpriced: 1, error: 0 });
     expect(r.pareto).toEqual([2, 0]);
   });
+  it("đồng giá sai khác ở mức dấu phẩy động vẫn là đồng hạng", () => {
+    const r = run([a(0.3, 0.9), a(0.1 + 0.2, 0.7)]);
+    expect(r.ranked).toEqual([1, 0]);
+    expect(r.pareto).toEqual([1]);
+  });
   it("tỷ lệ đúng bằng ngưỡng thì nhận", () => expect(run([a(1, 0.1 + 0.2)], 0.3).counts.accepted).toBe(1));
   it("không đặt ngưỡng: kết luận của lõi quyết định, không so tỷ lệ với 1", () => expect(run([a(1, 1.0000001)]).counts.accepted).toBe(1));
   it("CalcError thành trạng thái error; lỗi khác nổi lên; số không hữu hạn không được xếp hạng", () => {

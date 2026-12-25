@@ -5,7 +5,7 @@ import { buildInput } from "../lib/build-input";
 import { createMissingPrices, evaluateCost } from "../lib/cost";
 import { evaluateAlternative, overallVerdict } from "../lib/evaluate";
 import { draftFromInput, newAlternative, newPricing, type AlternativeDraft, type Pricing } from "../lib/model";
-import { applyPlan, buildGrid, frLevels, optimize, planName, pmSteps, stressScenarios, suggestSpace, type OptimizeResult, type SearchSpace } from "../lib/optimize";
+import { applyPlan, buildGrid, frLevels, optimize, planName, pmSteps, stressScenarios, suggestSpace, type OptimizeResult, type Plan, type SearchSpace } from "../lib/optimize";
 import { g3Input, g3Traffic } from "./g3";
 import { readGolden } from "./golden";
 
@@ -178,6 +178,17 @@ describe("khoảng tìm", () => {
     const g = buildGrid(tested, space);
     expect(g.ok ? "" : g.problems.join()).toContain("E_c thí nghiệm");
   });
+  it("E_c thí nghiệm với f_r không trùng cột Bảng 11: vẫn chạy được với đúng f_r đó", () => {
+    const tested = { ...g3, slab: { ...g3.slab, fr: 5.2, EcTest: 32000 } };
+    const s = suggestSpace(data, tested);
+    expect(s.fr).toEqual([5.2]);
+    const r = solve(s, newPricing(DATE), tested);
+    expect(r.counts.error).toBe(0);
+    expect(r.counts.unpriced).toBeGreaterThan(0);
+  });
+  it("mô đun móng dưới sai bị chặn trước khi chạy, kể cả khi lưới có phương án bỏ lớp", () => {
+    expect(buildGrid(base, { ...space, subbase: { ...space.subbase, E: -5 } }).ok).toBe(false);
+  });
   it("thiếu số liệu kiểm tra cấu tạo, lưới quá lớn, P_m bền vững nhỏ hơn P_m: báo lý do", () => {
     const text = (alt: AlternativeDraft, s: SearchSpace) => {
       const g = buildGrid(alt, s);
@@ -197,5 +208,11 @@ describe("khoảng tìm", () => {
     expect(at(0.2)).toEqual([{ id: "L1", h: 0.2, E: 260, material: "granular" }, l2]);
     expect(at(0.15, false)).toEqual(two.subbaseLayers);
   });
-  it("tên phương án", () => expect(planName({ fr: 5, hc: 0.22, hb: 0.15, hsb: 0 })).toBe("f_r 5 · 22/15 cm"));
+  it("tên phương án", () => {
+    const p: Plan = { fr: 5, hc: 0.22, hb: 0.15, hsb: 0 };
+    expect(planName(p, [])).toBe("f_r 5 · 22/15 cm");
+    expect(planName({ ...p, hsb: 0.18 }, [0.2])).toBe("f_r 5 · 22/15/18/20 cm");
+    // Bỏ lớp thứ nhất thì lớp giữ nguyên bên dưới vẫn phải có trong tên.
+    expect(planName(p, [0.2])).toBe("f_r 5 · 22/15/20 cm");
+  });
 });

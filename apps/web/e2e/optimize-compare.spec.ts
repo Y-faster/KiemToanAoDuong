@@ -91,6 +91,13 @@ test("gõ sai khoảng tìm thì không chạy; điện thoại không tràn nga
   await expect(page.getByRole("button", { name: "Chạy tối ưu" })).toBeDisabled();
   await page.getByRole("button", { name: "Lấy lại khoảng gợi ý" }).click();
   await expect(field(page, "hc.from")).toHaveValue("0,24");
+  // Lỗi của ô đã ẩn không được khóa nút chạy.
+  const vary = page.getByLabel("Duyệt chiều dày móng dưới");
+  await vary.check();
+  await field(page, "hsb.E").fill("26x");
+  await expect(page.getByRole("button", { name: "Chạy tối ưu" })).toBeDisabled();
+  await vary.uncheck();
+  await expect(page.getByRole("button", { name: "Chạy tối ưu" })).toBeEnabled();
   await field(page, "hc.to").fill("0,2");
   await expect(page.getByTestId("search-space")).toContainText("từ ≤ đến");
   const overflow = await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);

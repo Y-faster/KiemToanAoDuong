@@ -84,7 +84,9 @@ interface Point {
   ratio: number;
 }
 
-const byCost = (a: Point, b: Point): number => a.cost - b.cost || a.ratio - b.ratio || a.index - b.index;
+/** Khóa so chi phí: bỏ sai số dấu phẩy động để đồng giá thật sự là đồng hạng (compareClose không bắc cầu nên không dùng để sắp xếp). */
+const costKey = (p: Point): number => Number(p.cost.toPrecision(12));
+const byCost = (a: Point, b: Point): number => costKey(a) - costKey(b) || a.ratio - b.ratio || a.index - b.index;
 
 /** Phương án không bị phương án nào khác vừa rẻ hơn (hoặc bằng) vừa có tỷ lệ sử dụng nhỏ hơn (hoặc bằng) lấn át. */
 export function paretoFront(points: readonly Point[]): number[] {

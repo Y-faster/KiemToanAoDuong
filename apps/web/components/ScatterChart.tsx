@@ -25,6 +25,7 @@ interface Point {
 
 export interface ScatterChartProps {
   rows: readonly PlanRow[];
+  lowerLayers: readonly number[];
   pareto: readonly number[];
   /** Ngưỡng tỷ lệ người dùng đặt (đã chạy). */
   maxRatio: number | null;
@@ -58,7 +59,7 @@ function useWidth() {
 
 const STATUS_TEXT = { accepted: "Đạt", "over-limit": "Đạt, vượt ngưỡng đặt", infeasible: "Không đạt", unpriced: "Thiếu đơn giá", error: "Không tính được" } as const;
 
-export function ScatterChart({ rows, pareto, maxRatio, picked, onPick }: ScatterChartProps) {
+export function ScatterChart({ rows, lowerLayers, pareto, maxRatio, picked, onPick }: ScatterChartProps) {
   const { ref, width } = useWidth();
   const [hover, setHover] = useState<number | null>(null);
 
@@ -184,7 +185,7 @@ export function ScatterChart({ rows, pareto, maxRatio, picked, onPick }: Scatter
             <p>
               <span className="tabular text-ink">{formatRatio(h.ratio)}</span> · {STATUS_TEXT[h.row.status]}
             </p>
-            <p>{planName(h.row.plan)}</p>
+            <p>{planName(h.row.plan, lowerLayers)}</p>
           </div>
         )}
       </div>

@@ -1,6 +1,7 @@
 import { sensitivity, type SensitivityParameter, type SensitivityRow } from "@kiemtoan/optimizer";
 import type { PavementInput } from "@kiemtoan/tccs39";
 import { evaluateCost, type CostEvaluation } from "./cost";
+import { fieldLabel } from "./labels";
 import { overallVerdict, type OverallVerdict } from "./evaluate";
 import type { AlternativeDraft, Pricing, Segment } from "./model";
 import { maxRatioOf, strengthCheck } from "./optimize";
@@ -43,6 +44,34 @@ export function compareColumns(segment: Segment, ids: readonly string[], pricing
 /** Chênh lệch so với phương án gốc; null khi thiếu một trong hai số. */
 export function delta(value: number | null, baseline: number | null): number | null {
   return value === null || baseline === null ? null : value - baseline;
+}
+
+/** Những ô đã có dòng riêng trong bảng so sánh, hoặc không ảnh hưởng kết quả (mã, tên, ghi chú, cách nối số giao thông). */
+const SHOWN = new Set([
+  ...["id", "name", "note", "trafficLinked"],
+  ...["roadClass", "gammaR", "Tg", "shoulder", "L", "B", "Ne", "Pm", "E0"],
+  ...["slab.fr", "slab.hc", "slab.EcTest", "slab.aggregate", "base.type", "base.hb", "base.Eb", "base.asphaltInterlayer", "cost.basis"]
+]);
+
+/** Mọi ô của phương án theo đường dẫn; mảng và khai báo khe nối so cả cụm. */
+function leaves(d: AlternativeDraft): Map<string, unknown> {
+  const { slab, base, cost, subbaseLayers, ...top } = d;
+  const group = (prefix: string, o: object): Array<[string, unknown]> => Object.entries(o).map(([k, v]) => [`${prefix}.${k}`, v]);
+  return new Map<string, unknown>([
+    ...Object.entries(top),
+    ...group("slab", slab),
+    ...group("base", base),
+    ...group("cost", { ...cost, userLines: cost.userLines.map(({ description, unit, quantity }) => ({ description, unit, quantity })) }),
+    // Chiều dày và mô đun có dòng riêng; vật liệu chỉ dùng cho kiểm tra cấu tạo và đơn giá.
+    ...subbaseLayers.map((l, i): [string, unknown] => [`subbaseLayers.${i}.material`, l.material])
+  ]);
+}
+
+/** Nhãn các ô khác phương án gốc mà bảng không có dòng riêng, để chênh lệch kết quả không bị hiểu là chỉ do kết cấu. */
+export function otherDifferences(d: AlternativeDraft, baseline: AlternativeDraft): string[] {
+  const a = leaves(d);
+  const b = leaves(baseline);
+  return [...new Set([...a.keys(), ...b.keys()])].filter((k) => !SHOWN.has(k) && JSON.stringify(a.get(k)) !== JSON.stringify(b.get(k))).map(fieldLabel);
 }
 
 const SENSITIVITY_PARAMETERS: ReadonlyArray<SensitivityParameter<PavementInput>> = [

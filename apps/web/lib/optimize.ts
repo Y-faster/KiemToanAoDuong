@@ -1,4 +1,4 @@
-import { CalcError } from "@kiemtoan/pave-common";
+import { CalcError, compareClose } from "@kiemtoan/pave-common";
 import { gridAxis, gridProduct, search, stressTest, type Assessment, type CandidateStatus, type StressResult, type StressScenario, type VariantCheck } from "@kiemtoan/optimizer";
 import { checkRigidPavement, coefficient, frMinOf, loadTccs39Data, trafficClassOf, type PavementInput, type RigidValues, type Tccs39Data } from "@kiemtoan/tccs39";
 import { formatNumber } from "@kiemtoan/ui";
@@ -57,8 +57,12 @@ export const MAX_PLANS = 10_000;
 /** Cận trên h_c của lưới đề xuất trong docs/plan.md (KB5) và bảng quét h_c của bảng tính (m): phạm vi tìm, sửa được. */
 const HC_SEARCH_MAX = 0.35;
 
-/** Các mức f_r của Bảng 11 từ f_r,min (Điều 8.2.3) trở lên; chưa đủ số liệu xét f_r,min thì mọi mức. */
+/**
+ * Các mức f_r của Bảng 11 từ f_r,min (Điều 8.2.3) trở lên; chưa đủ số liệu xét f_r,min thì mọi mức.
+ * Có E_c thí nghiệm thì chỉ còn f_r của phương án gốc (kể cả không trùng cột Bảng 11): E_c đo được chỉ đúng cho bê tông đó.
+ */
 export function frLevels(data: Tccs39Data, d: AlternativeDraft): number[] {
+  if (d.slab.EcTest !== null) return d.slab.fr === null ? [] : [d.slab.fr];
   const all = data.concreteModulus.records.map((r) => r.frMPa);
   const axle = Math.max(d.Pm ?? 0, d.maxAxleLoad ?? 0);
   if (d.roadClass === null || d.Ne === null || !(d.Ne > 0) || !(axle > 0)) return all;
@@ -78,9 +82,8 @@ export function suggestSpace(data: Tccs39Data, d: AlternativeDraft): SearchSpace
   const hcRef = tc === null ? null : (slabRow?.[tc] ?? null);
   const hcFrom = hcRef === null ? d.slab.hc : hcRef.min / 100;
   const layer = d.subbaseLayers[0];
-  const levels = frLevels(data, d);
   return {
-    fr: d.slab.EcTest === null ? levels : levels.filter((x) => x === d.slab.fr),
+    fr: frLevels(data, d),
     hc: { from: hcFrom, to: hcFrom === null ? null : Math.max(HC_SEARCH_MAX, hcFrom), step: 0.01 },
     hb: rangeOf(data.baseRequirements.baseThicknessRangesM.find((r) => r.baseType === d.base.type)),
     subbase: {
@@ -121,8 +124,9 @@ export function buildGrid(base: AlternativeDraft, s: SearchSpace): GridBuild {
   const problems: string[] = [];
   const first = s.fr[0];
   if (first === undefined) problems.push("Chọn ít nhất một mức f_r");
-  if (base.slab.EcTest !== null && s.fr.some((x) => x !== base.slab.fr)) {
-    problems.push(`Phương án gốc dùng E_c thí nghiệm, chỉ đúng cho f_r = ${formatNumber(base.slab.fr ?? Number.NaN)} MPa: bỏ các mức f_r khác hoặc để trống E_c thí nghiệm`);
+  const testedFr = base.slab.EcTest === null ? null : base.slab.fr;
+  if (testedFr !== null && s.fr.some((x) => !compareClose(x, testedFr, { rel: 1e-9 }).ok)) {
+    problems.push(`Phương án gốc dùng E_c thí nghiệm, chỉ đúng cho f_r = ${formatNumber(testedFr)} MPa: bỏ các mức f_r khác hoặc để trống E_c thí nghiệm`);
   }
   const hc = axis("h_c", s.hc, problems);
   const hb = axis("h_b", s.hb, problems);
@@ -145,8 +149,8 @@ export function buildGrid(base: AlternativeDraft, s: SearchSpace): GridBuild {
     };
     return { fr: at("fr"), hc: at("hc"), hb: at("hb"), hsb: at("hsb") };
   });
-  // Các ô khác của phương án gốc phải đủ: thử dựng đầu vào với phương án đầu của lưới.
-  const sample = plans[0];
+  // Các ô khác của phương án gốc phải đủ: thử dựng đầu vào với một phương án có lớp móng dưới đang duyệt (nếu có).
+  const sample = plans.find((p) => p.hsb > 0) ?? plans[0];
   if (sample !== undefined) {
     const b = buildInput(applyPlan(base, s, sample));
     if (!b.ok) return { ok: false, problems: [...b.missing.map((p) => `Phương án gốc còn thiếu: ${fieldLabel(p)}`), ...b.issues.map((i) => `${fieldLabel(i.path)}: ${i.message}`)] };
@@ -205,6 +209,8 @@ export interface OptimizeResult {
   rows: PlanRow[];
   top: TopPlan[];
   pareto: number[];
+  /** Chiều dày các lớp móng dưới giữ nguyên bên dưới lớp thứ nhất (m). */
+  lowerLayers: number[];
   counts: Record<CandidateStatus, number>;
   /** Công tác chưa có đơn giá dùng được trong các phương án đạt, mỗi khóa đơn giá một dòng. */
   unpriced: CostRow[];
@@ -281,6 +287,7 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
       rows: found.evaluated.map(({ candidate, status, assessment }) => ({ plan: candidate, status, assessment })),
       top,
       pareto: found.pareto,
+      lowerLayers: base.subbaseLayers.slice(1).flatMap((l) => (l.h === null ? [] : [l.h])),
       counts: found.counts,
       unpriced: [...unpriced.values()],
       costIssues: [...costIssues],
@@ -290,9 +297,12 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
 }
 
 const cm = (m: number): string => formatNumber(m * 100, { maximumFractionDigits: 1 });
-/** "f_r 5 · 22/15/18 cm": f_r (MPa) và chiều dày tấm / móng trên / móng dưới. */
-export function planName(p: Plan): string {
-  return `f_r ${formatNumber(p.fr)} · ${[p.hc, p.hb, ...(p.hsb === 0 ? [] : [p.hsb])].map(cm).join("/")} cm`;
+/** Chiều dày mọi lớp móng dưới của một phương án: lớp đang duyệt (nếu có) rồi các lớp giữ nguyên. */
+export const subbaseThicknesses = (p: Plan, lowerLayers: readonly number[]): number[] => [...(p.hsb === 0 ? [] : [p.hsb]), ...lowerLayers];
+
+/** "f_r 5 · 22/15/18 cm": f_r (MPa) và chiều dày tấm / móng trên / các lớp móng dưới. */
+export function planName(p: Plan, lowerLayers: readonly number[]): string {
+  return `f_r ${formatNumber(p.fr)} · ${[p.hc, p.hb, ...subbaseThicknesses(p, lowerLayers)].map(cm).join("/")} cm`;
 }
 
 /** Ghi chú nguồn của phương án lưu từ kết quả tối ưu. */
