@@ -26,8 +26,11 @@ bền vững, so sánh 2–6 phương án, độ nhạy. Tiêu chí: tìm lại 
 11. **Biểu đồ SVG viết tay** thay cho Recharts dự kiến ở ADR 0003: gộp hàng nghìn điểm thành vài path, không thêm thư viện.
     `theme.css` ánh xạ thêm bốn màu `--opt-*` đã duyệt trong tokens.
 
+## Kỹ sư đã xác nhận
+- **"P_m tăng một bậc"** (25/12/2026, anh Yan): TCCS 39 không định nghĩa bậc. App để trống, gợi ý các trị số điển hình Điều A.5
+  (150, 180, 240 kN) lớn hơn P_m.
+
 ## Cần kỹ sư xác nhận
-- **"P_m tăng một bậc"**: TCCS 39 không định nghĩa bậc. App để trống, gợi ý các trị số điển hình Điều A.5 (150, 180, 240 kN) lớn hơn P_m.
 - **Bền vững chỉ xét cường độ**, không xét lại cấu tạo (N_e hoặc P_m tăng có thể kéo theo f_r,min hay loại móng khác).
 - **Bước chiều dày móng** 1–2 cm là bước tìm kiếm, chưa xét chiều dày tối đa một lượt lu (kế hoạch dẫn TCVN 8858:2023, chưa có trong data).
 
