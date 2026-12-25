@@ -31,8 +31,13 @@ describe("tìm phương án", () => {
   it("xếp theo chi phí, bằng nhau thì tỷ lệ nhỏ hơn trước; phân loại phương án bị loại", () => {
     const r = run([a(300, 0.7), a(200, 0.9), a(200, 0.8), a(100, 1.1, false), a(150, 0.97), a(null, 0.5)], 0.95);
     expect(r.ranked).toEqual([2, 1, 0]);
-    expect(r.counts).toEqual({ accepted: 3, "over-limit": 1, infeasible: 1, unpriced: 1, error: 0 });
+    expect(r.counts).toEqual({ accepted: 3, excluded: 0, "over-limit": 1, infeasible: 1, unpriced: 1, error: 0 });
     expect(r.pareto).toEqual([2, 0]);
+  });
+  it("phương án đạt bị người dùng loại: không xếp hạng, không vào Pareto; không đạt vẫn ghi không đạt", () => {
+    const r = run([{ ...a(1, 0.5), excluded: true }, { ...a(1, 1.2, false), excluded: true }, a(2, 0.6)]);
+    expect(r.evaluated.map((e) => e.status)).toEqual(["excluded", "infeasible", "accepted"]);
+    expect([r.ranked, r.pareto]).toEqual([[2], [2]]);
   });
   it("đồng giá sai khác ở mức dấu phẩy động vẫn là đồng hạng", () => {
     const r = run([a(0.3, 0.9), a(0.1 + 0.2, 0.7)]);

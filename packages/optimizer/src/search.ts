@@ -10,15 +10,17 @@ export interface Assessment {
   feasible: boolean;
   /** Tỷ lệ sử dụng lớn nhất của các điều kiện giới hạn. */
   ratio: number;
+  /** Đạt nhưng người dùng chọn không xét (ngoài khoảng khuyến nghị, khó thi công…): không xếp hạng. */
+  excluded?: boolean;
   /** Chi phí trực tiếp /m²; null khi thiếu đơn giá – phương án đó không được xếp hạng. */
   cost: number | null;
 }
 
 /**
  * accepted: đạt, trong ngưỡng tỷ lệ, có chi phí · over-limit: đạt nhưng vượt ngưỡng tỷ lệ người dùng đặt ·
- * infeasible: không đạt · unpriced: đạt, trong ngưỡng nhưng thiếu đơn giá · error: lõi không tính được.
+ * excluded: đạt nhưng bị loại theo lựa chọn của người dùng · infeasible: không đạt · unpriced: đạt, trong ngưỡng nhưng thiếu đơn giá · error: lõi không tính được.
  */
-export type CandidateStatus = "accepted" | "over-limit" | "infeasible" | "unpriced" | "error";
+export type CandidateStatus = "accepted" | "excluded" | "over-limit" | "infeasible" | "unpriced" | "error";
 
 export interface Evaluated<C, A extends Assessment> {
   /** Vị trí trong danh sách đầu vào. */
@@ -47,6 +49,7 @@ export interface SearchResult<C, A extends Assessment> {
 
 function statusOf(a: Assessment, maxRatio: number | undefined): CandidateStatus {
   if (!a.feasible) return "infeasible";
+  if (a.excluded === true) return "excluded";
   if (maxRatio !== undefined && a.ratio > maxRatio && !compareClose(a.ratio, maxRatio, { rel: 1e-9 }).ok) return "over-limit";
   return a.cost === null ? "unpriced" : "accepted";
 }
@@ -54,7 +57,7 @@ function statusOf(a: Assessment, maxRatio: number | undefined): CandidateStatus 
 export function search<C, A extends Assessment>(candidates: readonly C[], evaluate: (candidate: C) => A, options: SearchOptions = {}): SearchResult<C, A> {
   const { maxRatio } = options;
   if (maxRatio !== undefined && !(maxRatio > 0)) throw new CalcError("INVALID_INPUT", "Ngưỡng tỷ lệ sử dụng phải > 0", { maxRatio });
-  const counts: Record<CandidateStatus, number> = { accepted: 0, "over-limit": 0, infeasible: 0, unpriced: 0, error: 0 };
+  const counts: Record<CandidateStatus, number> = { accepted: 0, excluded: 0, "over-limit": 0, infeasible: 0, unpriced: 0, error: 0 };
   const points: Point[] = [];
   const evaluated = candidates.map((candidate, index): Evaluated<C, A> => {
     let assessment: A;

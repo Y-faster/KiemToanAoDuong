@@ -1,6 +1,6 @@
 import { CalcError, compareClose } from "@kiemtoan/pave-common";
 import { gridAxis, gridProduct, search, stressTest, type Assessment, type CandidateStatus, type StressResult, type StressScenario, type VariantCheck } from "@kiemtoan/optimizer";
-import { checkRigidPavement, coefficient, frMinOf, loadTccs39Data, trafficClassOf, type PavementInput, type RigidValues, type Tccs39Data } from "@kiemtoan/tccs39";
+import { checkConstructive, checkRigidPavement, coefficient, constructionLifts, frMinOf, loadTccs39Data, trafficClassOf, type ConstructiveTraffic, type ConstructiveValues, type PavementInput, type RigidValues, type Tccs39Data } from "@kiemtoan/tccs39";
 import { formatNumber } from "@kiemtoan/ui";
 import { buildInput } from "./build-input";
 import { evaluateCost, type CostRow } from "./cost";
@@ -36,6 +36,10 @@ export interface SearchSpace {
     E: Num;
     material: SubbaseMaterial;
   };
+  /** Xét cả chiều dày móng ngoài khoảng sơ bộ Điều 5.2.2, 5.2.6 (kỹ sư chốt 25/12/2026: mặc định loại). */
+  allowOutsideRange: boolean;
+  /** Chỉ xét phương án mà mỗi lớp móng rải, lu được trong một lớp thi công. */
+  singleLiftOnly: boolean;
   /** Ngưỡng tỷ lệ sử dụng tối đa; null = chỉ cần lõi kết luận đạt. */
   maxRatio: Num;
   /** P_m tăng một bậc (kN) dùng kiểm tra bền vững; null = chưa xét. */
@@ -85,7 +89,8 @@ export function suggestSpace(data: Tccs39Data, d: AlternativeDraft): SearchSpace
   return {
     fr: frLevels(data, d),
     hc: { from: hcFrom, to: hcFrom === null ? null : Math.max(HC_SEARCH_MAX, hcFrom), step: 0.01 },
-    hb: rangeOf(data.baseRequirements.baseThicknessRangesM.find((r) => r.baseType === d.base.type)),
+    // Bước 1 cm: không bỏ qua chiều dày tận dụng hết một lớp thi công (18 cm với CPĐD gia cố xi măng).
+    hb: { ...rangeOf(data.baseRequirements.baseThicknessRangesM.find((r) => r.baseType === d.base.type)), step: 0.01 },
     subbase: {
       vary: layer !== undefined,
       // Điều 5.2.5: quy mô nặng trở lên phải có móng dưới, nên không xét bỏ lớp duy nhất.
@@ -94,6 +99,8 @@ export function suggestSpace(data: Tccs39Data, d: AlternativeDraft): SearchSpace
       E: layer?.E ?? null,
       material: layer?.material ?? null
     },
+    allowOutsideRange: false,
+    singleLiftOnly: false,
     maxRatio: null,
     stressPm: null
   };
@@ -133,6 +140,8 @@ export function buildGrid(base: AlternativeDraft, s: SearchSpace): GridBuild {
   let hsb: number[];
   if (s.subbase.vary) {
     if (s.subbase.E === null) problems.push("Móng dưới: nhập mô đun E");
+    // Thiếu vật liệu thì không kiểm tra được chiều dày, phương án ngoài khoảng sẽ lọt.
+    if (s.subbase.material === null && !s.allowOutsideRange) problems.push("Móng dưới: chọn vật liệu để kiểm tra chiều dày theo Điều 5.2.6 (khai báo ở phương án gốc thì không phải chọn lại)");
     hsb = [...(s.subbase.allowNone ? [0] : []), ...axis("Móng dưới", s.subbase.range, problems)];
   } else {
     hsb = [base.subbaseLayers[0]?.h ?? 0];
@@ -177,11 +186,21 @@ export interface PlanAssessment extends Assessment {
   dk3Ratio: number | null;
   /** Số kiểm tra cấu tạo ở mức cảnh báo (ngoài khoảng sơ bộ, không chặn). */
   constructiveWarnings: number;
+  /** Chiều dày móng trên hoặc móng dưới ngoài khoảng sơ bộ (Điều 5.2.2, 5.2.6). */
+  outsideRange: boolean;
+  /** h_c mỏng hơn trị số tham khảo Bảng 2. */
+  hcBelowReference: boolean;
+  /** Số lớp thi công của móng trên và từng lớp móng dưới; null = chưa có căn cứ (vật liệu khác hoặc chưa khai báo). */
+  baseLifts: number | null;
+  subbaseLifts: Array<number | null>;
   /** Có đơn giá giả định hoặc ngoài hiệu lực. */
   provisional: boolean;
 }
 
 export const maxRatioOf = (v: Pick<RigidValues, "dk1Ratio" | "dk2Ratio" | "dk3Ratio">): number => Math.max(v.dk1Ratio, v.dk2Ratio, v.dk3Ratio ?? Number.NEGATIVE_INFINITY);
+
+/** Có lớp móng phải chia từ hai lớp thi công trở lên. */
+export const multiLift = (a: Pick<PlanAssessment, "baseLifts" | "subbaseLifts">): boolean => [a.baseLifts, ...a.subbaseLifts].some((n) => n !== null && n > 1);
 
 /** Kết luận cường độ ĐK1–3 của lõi cho một bộ đầu vào đã đổi N_e, P_m, E_0 hoặc f_r. */
 export function strengthCheck(input: PavementInput): VariantCheck {
@@ -212,6 +231,8 @@ export interface OptimizeResult {
   /** Chiều dày các lớp móng dưới giữ nguyên bên dưới lớp thứ nhất (m). */
   lowerLayers: number[];
   counts: Record<CandidateStatus, number>;
+  /** Số phương án đạt bị loại theo lựa chọn, theo lý do (một phương án có thể thuộc cả hai). */
+  exclusions: { outsideRange: number; multiLift: number };
   /** Công tác chưa có đơn giá dùng được trong các phương án đạt, mỗi khóa đơn giá một dòng. */
   unpriced: CostRow[];
   /** Lý do chung làm chi phí không tính được (thiếu ngày tính, hạng mục thêm chưa đủ). */
@@ -221,18 +242,39 @@ export interface OptimizeResult {
 }
 export type OptimizeOutcome = { ok: true; result: OptimizeResult } | { ok: false; problems: string[] };
 
-export function stressScenarios(data: Tccs39Data, stressPm: Num): Array<StressScenario<PavementInput>> {
+/** Phương án khi kiểm tra bền vững: đầu vào lõi, số liệu giao thông cho cấu tạo và N_e dùng xếp quy mô. */
+export interface StressCase {
+  input: PavementInput;
+  traffic: ConstructiveTraffic;
+  /**
+   * Quy mô giao thông giữ theo N_e thiết kế: tình huống N_e chỉ đi đến cận trên của chính quy mô đó. Trị số 3·10⁴ được quy ước
+   * thuộc quy mô Trung bình (U-01), nếu xếp lại quy mô thì móng CPĐD của đường quy mô Nhẹ sẽ không đạt chỉ vì quy ước này.
+   */
+  classNe: number;
+}
+
+/** Kết luận cường độ và cấu tạo của lõi cho một tình huống bất lợi (kỹ sư chốt 25/12/2026: xét lại cả cấu tạo). */
+export function stressCheck(c: StressCase): VariantCheck {
+  const strength = strengthCheck(c.input);
+  const v = checkConstructive({ ...c.input, Ne: c.classNe }, c.traffic).values;
+  if (v.constructiveOk === "pass") return strength;
+  return { ...strength, pass: false, reason: constructiveReason(v) };
+}
+
+const constructiveReason = (v: ConstructiveValues): string => (v.frCheck === "fail" ? `cấu tạo: f_r nhỏ hơn f_r,min ${formatNumber(v.frMin)} MPa` : "cấu tạo");
+
+export function stressScenarios(data: Tccs39Data, stressPm: Num): Array<StressScenario<StressCase>> {
   return [
     {
       id: "Ne",
-      apply: (i) => {
-        const key = trafficClassOf(data, i.Ne);
+      apply: (c) => {
+        const key = trafficClassOf(data, c.classNe);
         const NeMax = data.trafficClasses.records.find((r) => r.key === key)?.NeMax ?? null;
         if (NeMax === null) return { ok: false, reason: `Bảng 1 không có cận trên cho quy mô ${TRAFFIC_CLASS_LABEL[key]}` };
-        return { ok: true, candidate: { ...i, Ne: NeMax } };
+        return { ok: true, candidate: { ...c, input: { ...c.input, Ne: NeMax } } };
       }
     },
-    { id: "Pm", apply: (i) => (stressPm === null ? { ok: false, reason: "Chưa nhập P_m tăng một bậc" } : { ok: true, candidate: { ...i, Pm: stressPm } }) }
+    { id: "Pm", apply: (c) => (stressPm === null ? { ok: false, reason: "Chưa nhập P_m tăng một bậc" } : { ok: true, candidate: { ...c, input: { ...c.input, Pm: stressPm } } }) }
   ];
 }
 
@@ -242,6 +284,7 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
   const data = loadTccs39Data();
   const unpriced = new Map<string, CostRow>();
   const costIssues = new Set<string>();
+  const exclusions = { outsideRange: 0, multiLift: 0 };
 
   const found = search(
     grid.plans,
@@ -254,21 +297,37 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
       if (!constructive.ok) throw new CalcError("INVALID_INPUT", constructive.message, { code: constructive.code });
       const v = strength.result.values;
       const feasible = overallVerdict(ev) === "pass";
+      const k = constructive.result.values;
+      const outsideRange = k.hbCheck === "warning" || k.subbaseThicknessCheck === "warning";
+      const lifts = {
+        baseLifts: draft.base.type === null || draft.base.hb === null ? null : constructionLifts(draft.base.type, draft.base.hb, data),
+        subbaseLifts: draft.subbaseLayers.map((l) => (l.material === null || l.h === null ? null : constructionLifts(l.material, l.h, data)))
+      };
+      const dropRange = outsideRange && !space.allowOutsideRange;
+      const dropLift = space.singleLiftOnly && multiLift(lifts);
+      if (feasible && dropRange) exclusions.outsideRange += 1;
+      if (feasible && dropLift) exclusions.multiLift += 1;
+      const excluded = dropRange || dropLift;
+      const wanted = feasible && !excluded;
       const cost = evaluateCost(pricing, draft, ev.build);
-      if (feasible && cost.state === "ok" && cost.result === null) {
+      if (wanted && cost.state === "ok" && cost.result === null) {
         cost.issues.forEach((i) => costIssues.add(i));
         for (const r of cost.rows) if (r.line.quantity > 0 && r.cost === null && r.problem !== null) unpriced.set(r.key.key, r);
       }
-      if (feasible && cost.state === "error") costIssues.add(cost.message);
+      if (wanted && cost.state === "error") costIssues.add(cost.message);
       const total = cost.state === "ok" ? cost.result : null;
       return {
         feasible,
+        excluded,
         ratio: maxRatioOf(v),
         cost: total?.total ?? null,
         dk1Ratio: v.dk1Ratio,
         dk2Ratio: v.dk2Ratio,
         dk3Ratio: v.dk3Ratio,
-        constructiveWarnings: constructive.result.values.warningCount,
+        constructiveWarnings: k.warningCount,
+        outsideRange,
+        hcBelowReference: k.hcReferenceCheck === "warning",
+        ...lifts,
         provisional: total?.provisional ?? false
       };
     },
@@ -279,7 +338,9 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
   const top = found.ranked.slice(0, TOP_N).flatMap((index): TopPlan[] => {
     const plan = grid.plans[index];
     const build = plan === undefined ? null : buildInput(applyPlan(base, space, plan));
-    return build?.ok === true ? [{ index, stress: stressTest(build.input, scenarios, strengthCheck) }] : [];
+    if (build?.ok !== true || build.traffic === null) return [];
+    const candidate: StressCase = { input: build.input, traffic: build.traffic, classNe: build.input.Ne };
+    return [{ index, stress: stressTest(candidate, scenarios, stressCheck) }];
   });
   return {
     ok: true,
@@ -289,6 +350,7 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
       pareto: found.pareto,
       lowerLayers: base.subbaseLayers.slice(1).flatMap((l) => (l.h === null ? [] : [l.h])),
       counts: found.counts,
+      exclusions,
       unpriced: [...unpriced.values()],
       costIssues: [...costIssues],
       errors: [...new Set(found.evaluated.flatMap((e) => (e.error === null ? [] : [e.error])))]

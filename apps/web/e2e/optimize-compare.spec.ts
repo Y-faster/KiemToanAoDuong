@@ -11,11 +11,14 @@ test("tối ưu: thiếu giá thì báo, đủ giá thì xếp hạng, lưu phư
   await page.getByRole("button", { name: "Mở dự án mẫu" }).click();
   await page.getByRole("link", { name: /Đoạn 1/ }).click();
   await page.getByRole("link", { name: "Tối ưu" }).click();
+  // Dự án mẫu chưa khai báo vật liệu móng dưới: phải chọn thì mới kiểm tra được chiều dày theo Điều 5.2.6.
+  await expect(page.getByTestId("search-space")).toContainText("chọn vật liệu");
+  await page.getByTestId("search-space").getByLabel("Vật liệu").selectOption({ label: "Vật liệu hạt" });
   // f_r,min = 5 MPa (Nặng): chỉ gợi ý 5 và 5,5; móng dưới bắt buộc nên không xét bỏ lớp.
   await expect(page.getByLabel(/^4,5 \(E_c/)).toHaveCount(0);
   await expect(page.getByLabel(/^5 \(E_c/)).toBeChecked();
   await expect(page.getByLabel("Xét cả phương án bỏ lớp này")).not.toBeChecked();
-  await expect(page.getByTestId("grid-size")).toContainText("576");
+  await expect(page.getByTestId("grid-size")).toContainText("1.056");
 
   await page.getByRole("button", { name: "Chạy tối ưu" }).click();
   await expect(page.getByTestId("unpriced")).toContainText("THIẾU ĐƠN GIÁ");
@@ -34,6 +37,8 @@ test("tối ưu: thiếu giá thì báo, đủ giá thì xếp hạng, lưu phư
   }
   await page.goBack();
 
+  // Khoảng tìm chưa lưu vào dự án nên quay lại phải chọn lại vật liệu.
+  await page.getByTestId("search-space").getByLabel("Vật liệu").selectOption({ label: "Vật liệu hạt" });
   await field(page, "maxRatio").fill("95");
   await page.getByTestId("suggest-stressPm").getByRole("button", { name: "Điền 240 kN" }).click();
   await page.getByRole("button", { name: "Chạy tối ưu" }).click();
@@ -94,6 +99,7 @@ test("gõ sai khoảng tìm thì không chạy; điện thoại không tràn nga
   // Lỗi của ô đã ẩn không được khóa nút chạy.
   const vary = page.getByLabel("Duyệt chiều dày móng dưới");
   await vary.check();
+  await page.getByTestId("search-space").getByLabel("Vật liệu").selectOption({ label: "Vật liệu hạt" });
   await field(page, "hsb.E").fill("26x");
   await expect(page.getByRole("button", { name: "Chạy tối ưu" })).toBeDisabled();
   await vary.uncheck();

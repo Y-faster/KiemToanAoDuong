@@ -1,11 +1,12 @@
-import { pavementInputSchema, loadTccs39Data } from "@kiemtoan/tccs39";
+import { stressTest } from "@kiemtoan/optimizer";
+import { checkConstructive, pavementInputSchema, loadTccs39Data } from "@kiemtoan/tccs39";
 import { describe, expect, it } from "vitest";
 import { z } from "zod";
 import { buildInput } from "../lib/build-input";
 import { createMissingPrices, evaluateCost } from "../lib/cost";
 import { evaluateAlternative, overallVerdict } from "../lib/evaluate";
 import { draftFromInput, newAlternative, newPricing, type AlternativeDraft, type Pricing } from "../lib/model";
-import { applyPlan, buildGrid, frLevels, optimize, planName, pmSteps, stressScenarios, suggestSpace, type OptimizeResult, type Plan, type SearchSpace } from "../lib/optimize";
+import { applyPlan, buildGrid, frLevels, optimize, planName, pmSteps, stressCheck, stressScenarios, suggestSpace, type OptimizeResult, type Plan, type SearchSpace, type StressCase } from "../lib/optimize";
 import { g3Input, g3Traffic } from "./g3";
 import { readGolden } from "./golden";
 
@@ -35,11 +36,14 @@ const base: AlternativeDraft = {
   ...draftFromInput(pavementInputSchema.parse(g4.input), { designLife: 20, eta: 0.35, maxAxleLoad: 140 }, "PA-KT", "a"),
   cost: { basis: "design-thickness", formEdgeLengthPerM2: 1, pourLengthPerDay: null, userLines: [{ id: "fixed", description: "Hạng mục cố định", unit: "m2", quantity: 1 }] }
 };
+const traffic = { designLife: 20, eta: 0.35, maxAxleLoad: 140 };
 const space: SearchSpace = {
   fr: [4.5, 5, 5.5],
   hc: { from: 0.22, to: 0.35, step: 0.01 },
   hb: { from: 0.15, to: 0.25, step: 0.02 },
   subbase: { vary: true, allowNone: true, range: { from: 0.18, to: 0.24, step: 0.02 }, E: 260, material: "granular" },
+  allowOutsideRange: false,
+  singleLiftOnly: false,
   maxRatio: null,
   stressPm: null
 };
@@ -138,9 +142,24 @@ describe("kiểm tra bền vững", () => {
   it("N_e lấy cận trên quy mô Bảng 1, P_m theo số người dùng nhập", () => {
     const [ne, pm] = stressScenarios(data, 180);
     const input = pavementInputSchema.parse(g4.input);
-    expect(ne?.apply(input)).toMatchObject({ ok: true, candidate: { Ne: 1_000_000, Pm: 150 } });
-    expect(pm?.apply(input)).toMatchObject({ ok: true, candidate: { Ne: input.Ne, Pm: 180 } });
-    expect(ne?.apply({ ...input, Ne: 2e10 }).ok).toBe(false);
+    const c: StressCase = { input, traffic, classNe: input.Ne };
+    expect(ne?.apply(c)).toMatchObject({ ok: true, candidate: { input: { Ne: 1_000_000, Pm: 150 }, classNe: input.Ne } });
+    expect(pm?.apply(c)).toMatchObject({ ok: true, candidate: { input: { Ne: input.Ne, Pm: 180 }, classNe: input.Ne } });
+    expect(ne?.apply({ ...c, classNe: 2e10 }).ok).toBe(false);
+  });
+  it("xét lại cấu tạo: quy mô Nhẹ, P_m vượt 100 kN thì f_r 4,0 không còn đạt Điều 8.2.3 dù cường độ đạt", () => {
+    const g4Input = pavementInputSchema.parse(g4.input);
+    // Đường cấp IV quy mô Nhẹ, móng CPĐD, tấm đủ dày để cường độ không khống chế.
+    const input = pavementInputSchema.parse({ ...g4Input, roadClass: "IV", gammaR: 1.05, Ne: 20_000, Pm: 100, slab: { ...g4Input.slab, fr: 4, hc: 0.3 }, base: { type: "granular", hb: 0.18, Eb: 300 }, subbaseLayers: [] });
+    const c: StressCase = { input, traffic: { ...traffic, maxAxleLoad: 100 }, classNe: input.Ne };
+    expect(checkConstructive(input, c.traffic).values.constructiveOk).toBe("pass");
+    const r = stressTest(c, stressScenarios(data, 120), stressCheck);
+    const [ne, pm] = r.outcomes.map((o) => o.outcome);
+    // N_e lên 3·10⁴ vẫn xét theo quy mô Nhẹ: móng CPĐD không bị loại vì quy ước ranh giới U-01.
+    expect(ne).toMatchObject({ state: "ok", pass: true });
+    expect(pm).toMatchObject({ state: "ok", pass: false, reason: "cấu tạo: f_r nhỏ hơn f_r,min 4,5 MPa" });
+    expect(pm?.state === "ok" ? pm.ratio : 2).toBeLessThan(1);
+    expect(r.verdict).toBe("sensitive");
   });
   it("chưa nhập P_m tăng một bậc thì không gắn nhãn bền vững", () => {
     expect(solve(space).top.some((t) => t.stress.verdict === "robust")).toBe(false);
@@ -153,6 +172,49 @@ describe("kiểm tra bền vững", () => {
   });
 });
 
+describe("lựa chọn của kỹ sư (chốt 25/12/2026)", () => {
+  const wide: SearchSpace = { ...space, hb: { from: 0.1, to: 0.2, step: 0.01 } };
+  const best = (s: SearchSpace) => {
+    const r = solve(s);
+    const row = r.rows[r.top[0]?.index ?? -1];
+    if (row === undefined) throw new Error("không có phương án");
+    return { r, row };
+  };
+  it("chiều dày móng ngoài khoảng Điều 5.2.2 mặc định bị loại; bật cho phép thì được xếp hạng kèm cảnh báo", () => {
+    const { r, row } = best(wide);
+    expect(row.plan).toEqual({ fr: 5, hc: 0.22, hb: 0.15, hsb: 0 });
+    expect(r.exclusions.outsideRange).toBeGreaterThan(0);
+    expect(r.counts.excluded).toBe(r.exclusions.outsideRange);
+    expect(r.rows.every((x) => x.status !== "accepted" || (x.plan.hb >= 0.15 && x.assessment?.outsideRange === false))).toBe(true);
+    const open = best({ ...wide, allowOutsideRange: true });
+    expect(open.row.plan.hb).toBe(0.1);
+    expect(open.row.assessment).toMatchObject({ outsideRange: true, constructiveWarnings: 1 });
+    expect(open.r.counts.excluded).toBe(0);
+  });
+  it("chiều dày móng dưới ngoài khoảng Điều 5.2.6 cũng bị loại; thiếu vật liệu thì không chạy", () => {
+    const thin: SearchSpace = { ...space, subbase: { ...space.subbase, allowNone: false, range: { from: 0.1, to: 0.2, step: 0.02 } } };
+    expect(best(thin).row.plan.hsb).toBeGreaterThanOrEqual(0.18);
+    const g = buildGrid(base, { ...thin, subbase: { ...thin.subbase, material: null } });
+    expect(g.ok ? "" : g.problems.join()).toContain("chọn vật liệu");
+  });
+  it("số lớp thi công: CPĐD gia cố xi măng trên 18 cm là hai lớp; chọn chỉ một lớp thì loại", () => {
+    const s: SearchSpace = { ...space, hb: { from: 0.18, to: 0.19, step: 0.01 } };
+    const all = solve(s);
+    const lifts = (hb: number, hsb: number) => all.rows.find((x) => x.plan.hb === hb && x.plan.hsb === hsb)?.assessment;
+    expect(lifts(0.18, 0.2)).toMatchObject({ baseLifts: 1, subbaseLifts: [1] });
+    expect(lifts(0.19, 0.22)).toMatchObject({ baseLifts: 2, subbaseLifts: [2] });
+    expect(all.counts.excluded).toBe(0);
+    const one = solve({ ...s, singleLiftOnly: true });
+    expect(one.exclusions.multiLift).toBe(one.counts.excluded);
+    expect(one.rows.filter((x) => x.status === "accepted").every((x) => x.plan.hb === 0.18 && x.plan.hsb <= 0.2)).toBe(true);
+  });
+  it("h_c dưới Bảng 2 chỉ được nhắc, không loại", () => {
+    const { row } = best({ ...space, hc: { from: 0.18, to: 0.25, step: 0.01 } });
+    expect(row.plan.hc).toBe(0.21);
+    expect(row.assessment?.hcBelowReference).toBe(true);
+  });
+});
+
 describe("khoảng tìm", () => {
   const g3 = draftFromInput(g3Input, g3Traffic, "PA", "a");
   it("gợi ý từ bảng tra theo quy mô và loại móng", () => {
@@ -161,7 +223,8 @@ describe("khoảng tìm", () => {
     expect(s.fr).toEqual([5, 5.5]);
     expect(suggestSpace(data, base).fr).toEqual([4.5, 5, 5.5]);
     expect(s.hc).toEqual({ from: 0.24, to: 0.35, step: 0.01 });
-    expect(s.hb).toEqual({ from: 0.15, to: 0.25, step: 0.02 });
+    expect(s.hb).toEqual({ from: 0.15, to: 0.25, step: 0.01 });
+    expect(s).toMatchObject({ allowOutsideRange: false, singleLiftOnly: false });
     expect(s.subbase).toMatchObject({ vary: true, allowNone: false, range: { from: 0.18, to: 0.24, step: 0.02 }, E: 260 });
     expect(s.maxRatio).toBeNull();
     expect(suggestSpace(data, base).subbase).toMatchObject({ vary: false, allowNone: true });
@@ -180,7 +243,8 @@ describe("khoảng tìm", () => {
   });
   it("E_c thí nghiệm với f_r không trùng cột Bảng 11: vẫn chạy được với đúng f_r đó", () => {
     const tested = { ...g3, slab: { ...g3.slab, fr: 5.2, EcTest: 32000 } };
-    const s = suggestSpace(data, tested);
+    const suggested = suggestSpace(data, tested);
+    const s: SearchSpace = { ...suggested, subbase: { ...suggested.subbase, material: "granular" } };
     expect(s.fr).toEqual([5.2]);
     const r = solve(s, newPricing(DATE), tested);
     expect(r.counts.error).toBe(0);

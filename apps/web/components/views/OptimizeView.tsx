@@ -1,6 +1,6 @@
 "use client";
 
-import { concreteModulusFromTable, loadTccs39Data } from "@kiemtoan/tccs39";
+import { concreteModulusFromTable, loadTccs39Data, type Tccs39Data } from "@kiemtoan/tccs39";
 import { Button, ClauseHint, NumberField, Panel, StatusBadge, displayStatus, formatNumber, formatRatio } from "@kiemtoan/ui";
 import { ListPlus, Play, RotateCcw, Save } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type ReactNode } from "react";
@@ -22,6 +22,7 @@ import { ScatterChart } from "../ScatterChart";
 
 const vnd = (x: number): string => formatNumber(x, { maximumFractionDigits: 0 });
 const metres = (x: number): string => formatNumber(x, { maximumFractionDigits: 3 });
+const liftText = (data: Tccs39Data): string => data.constructionLifts.records.map((r) => `${SUBBASE_MATERIAL_LABEL[r.material].toLowerCase()} ≤ ${formatNumber(r.maxLiftM * 100)} cm (${r.source})`).join("; ");
 const MATERIALS = (["granular", "cement-treated"] as const).map((value) => ({ value, label: SUBBASE_MATERIAL_LABEL[value] }));
 
 /** Những thứ quyết định kết quả; đổi một trong số này thì kết quả đang hiện là của lần chạy cũ. */
@@ -237,7 +238,7 @@ function SpaceForm({ space, base, onChange, onFieldError, onRemapErrors }: Space
       </fieldset>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {range("hc", "Chiều dày tấm h_c", "Bảng 2, Điều 5.1.4", "Gợi ý từ trị số nhỏ của Bảng 2 đến 0,35 m. Bảng 2 chỉ để tham khảo; h_c chính thức theo kiểm toán.", space.hc, (hc) => ({ ...space, hc }))}
-        {range("hb", "Chiều dày móng trên h_b", "Điều 5.2.2", "Khoảng sơ bộ theo loại móng của phương án gốc. Ngoài khoảng thì lõi cảnh báo, không chặn. Chọn bước theo chiều dày lớp thi công được.", space.hb, (hb) => ({ ...space, hb }))}
+        {range("hb", "Chiều dày móng trên h_b", "Điều 5.2.2", "Khoảng sơ bộ theo loại móng của phương án gốc. Ngoài khoảng thì bộ tối ưu loại, trừ khi bật cho phép.", space.hb, (hb) => ({ ...space, hb }))}
         <div className="grid content-start gap-3">
           <CheckboxField label="Duyệt chiều dày móng dưới" checked={sub.vary} onChange={onVary} description={base.subbaseLayers.length > 1 ? "Chỉ đổi lớp thứ nhất; các lớp dưới giữ nguyên." : undefined} />
           {sub.vary && (
@@ -254,6 +255,8 @@ function SpaceForm({ space, base, onChange, onFieldError, onRemapErrors }: Space
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <NumberField label="Tỷ lệ sử dụng tối đa cho phép" unit="%" factor={100} range={{ min: 0.01, max: 1 }} {...field("maxRatio", space.maxRatio, (maxRatio) => ({ ...space, maxRatio }))} />
+        <CheckboxField label="Cho phép chiều dày móng ngoài khoảng sơ bộ" checked={space.allowOutsideRange} onChange={(allowOutsideRange) => onChange({ ...space, allowOutsideRange })} description="Mặc định loại phương án ngoài khoảng Điều 5.2.2, 5.2.6. Chỉ bật khi có căn cứ riêng." />
+        <CheckboxField label="Chỉ xét móng rải, lu một lớp" checked={space.singleLiftOnly} onChange={(singleLiftOnly) => onChange({ ...space, singleLiftOnly })} description={`Mỗi lớp thi công thông thường: ${liftText(data)}.`} />
         <NumberField label="P_m tăng một bậc (kiểm tra bền vững)" unit="kN" {...field("stressPm", space.stressPm, (stressPm) => ({ ...space, stressPm }))} />
       </div>
     </div>
@@ -292,6 +295,8 @@ function Results({ result, space, stale, picked, saved, segmentRoute, base, onPi
     );
   };
   const excluded = [
+    result.exclusions.outsideRange > 0 ? `${formatNumber(result.exclusions.outsideRange)} đạt nhưng chiều dày móng ngoài khoảng` : null,
+    result.exclusions.multiLift > 0 ? `${formatNumber(result.exclusions.multiLift)} đạt nhưng phải chia lớp thi công` : null,
     counts["over-limit"] > 0 ? `${formatNumber(counts["over-limit"])} đạt nhưng vượt ngưỡng tỷ lệ` : null,
     `${formatNumber(counts.infeasible)} không đạt`,
     counts.error > 0 ? `${formatNumber(counts.error)} không tính được` : null
@@ -335,7 +340,7 @@ function Results({ result, space, stale, picked, saved, segmentRoute, base, onPi
         )}
         {result.errors.length > 0 && <IssueList title="Phương án không tính được" items={result.errors.map((label) => ({ label }))} />}
         {top.length === 0 ? (
-          <p className="text-ink-2">{counts.unpriced > 0 ? "Nhập đơn giá để xếp hạng." : "Không có phương án nào đạt trong khoảng tìm. Tăng h_c, f_r hoặc nới ngưỡng tỷ lệ."}</p>
+          <p className="text-ink-2">{counts.unpriced > 0 ? "Nhập đơn giá để xếp hạng." : counts.excluded > 0 ? "Các phương án đạt đều bị loại theo lựa chọn. Xem lại khoảng chiều dày móng, vật liệu và hai ô chọn ở Khoảng tìm." : "Không có phương án nào đạt trong khoảng tìm. Tăng h_c, f_r hoặc nới ngưỡng tỷ lệ."}</p>
         ) : (
           <>
             <div className="plate rounded-control p-4">
@@ -355,7 +360,7 @@ function Results({ result, space, stale, picked, saved, segmentRoute, base, onPi
             )}
             <TopTable rows={rows} lowerLayers={lowerLayers} top={top} cheapest={cheapest} picked={picked} onPick={onPick} saveButton={saveButton} />
             <p className="text-caption text-ink-2">
-              Bền vững: tính lại ĐK1–3 với N_e bằng cận trên quy mô giao thông (Bảng 1) và với P_m tăng một bậc; không xét lại cấu tạo. Cảnh báo cấu tạo là ngoài khoảng sơ bộ của tiêu chuẩn, không chặn.
+              Bền vững: tính lại ĐK1–3 với N_e bằng cận trên quy mô giao thông (Bảng 1) và với P_m tăng một bậc, xét lại cả cấu tạo, giữ nguyên quy mô giao thông. Số lớp thi công chỉ để tham khảo, tùy thiết bị lu; đơn giá theo m³ chưa gồm chi phí thêm khi phải chia lớp.
             </p>
           </>
         )}
@@ -375,6 +380,11 @@ function Versus({ cost, base }: { cost: number | null; base: ResultsProps["base"
   );
 }
 
+/** Chỉ nhắc khi phải chia từ hai lớp thi công trở lên. */
+function Lifts({ lifts }: { lifts: number | null }) {
+  return lifts === null || lifts < 2 ? null : <span className="block text-caption whitespace-nowrap text-near">{lifts} lớp thi công</span>;
+}
+
 function StressCell({ stress }: { stress: TopPlan["stress"] }) {
   const badge = { robust: ["pass", "Bền vững"], sensitive: ["near", "Nhạy cảm"], "not-evaluated": ["na", "Chưa xét đủ"] } as const;
   const [status, label] = badge[stress.verdict];
@@ -383,7 +393,7 @@ function StressCell({ stress }: { stress: TopPlan["stress"] }) {
       <StatusBadge status={status} label={label} className="justify-self-start" />
       {stress.outcomes.map(({ id, outcome }) => (
         <span key={id} className="text-caption whitespace-nowrap text-ink-2">
-          {id === "Ne" ? "N_e cận trên" : "P_m tăng"}: {outcome.state === "ok" ? `${formatRatio(outcome.ratio)}${outcome.pass ? "" : ", không đạt"}` : outcome.reason}
+          {id === "Ne" ? "N_e cận trên" : "P_m tăng"}: {outcome.state === "ok" ? `${formatRatio(outcome.ratio)}${outcome.pass ? "" : `, không đạt${outcome.reason === undefined ? "" : ` ${outcome.reason}`}`}` : outcome.reason}
         </span>
       ))}
     </div>
@@ -417,9 +427,17 @@ function TopTable({ rows, lowerLayers, top, cheapest, picked, onPick, saveButton
                   </button>
                 </td>
                 <td className="tabular px-3 py-2 text-right text-ink">{formatNumber(row.plan.fr)}</td>
-                <td className="tabular px-3 py-2 text-right text-ink">{metres(row.plan.hc)}</td>
-                <td className="tabular px-3 py-2 text-right text-ink">{metres(row.plan.hb)}</td>
-                <td className="tabular px-3 py-2 text-right text-ink">{subbaseThicknesses(row.plan, lowerLayers).map(metres).join(" + ") || "không"}</td>
+                <td className="tabular px-3 py-2 text-right text-ink">
+                  {metres(row.plan.hc)}
+                  {a.hcBelowReference && <span className="block text-caption text-near">dưới Bảng 2</span>}
+                </td>
+                <td className="tabular px-3 py-2 text-right text-ink">
+                  {metres(row.plan.hb)}
+                  <Lifts lifts={a.baseLifts} />
+                </td>
+                <td className="tabular px-3 py-2 text-right text-ink">{subbaseThicknesses(row.plan, lowerLayers).map(metres).join(" + ") || "không"}
+                  <Lifts lifts={a.subbaseLifts.some((n) => n !== null && n > 1) ? a.subbaseLifts.reduce<number>((sum, n) => sum + (n ?? 1), 0) : null} />
+                </td>
                 <td className="px-3 py-2">
                   <span className="flex flex-wrap items-center gap-2">
                     <span className="tabular text-ink">{formatRatio(a.ratio)}</span>

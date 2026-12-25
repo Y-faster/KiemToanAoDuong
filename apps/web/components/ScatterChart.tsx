@@ -57,7 +57,7 @@ function useWidth() {
   return { ref, width };
 }
 
-const STATUS_TEXT = { accepted: "Đạt", "over-limit": "Đạt, vượt ngưỡng đặt", infeasible: "Không đạt", unpriced: "Thiếu đơn giá", error: "Không tính được" } as const;
+const STATUS_TEXT = { accepted: "Đạt", excluded: "Đạt, không xét theo lựa chọn", "over-limit": "Đạt, vượt ngưỡng đặt", infeasible: "Không đạt", unpriced: "Thiếu đơn giá", error: "Không tính được" } as const;
 
 export function ScatterChart({ rows, lowerLayers, pareto, maxRatio, picked, onPick }: ScatterChartProps) {
   const { ref, width } = useWidth();
@@ -93,7 +93,7 @@ export function ScatterChart({ rows, lowerLayers, pareto, maxRatio, picked, onPi
       x,
       y,
       accepted: dots("accepted"),
-      over: dots("over-limit"),
+      over: dots("over-limit") + dots("excluded"),
       crosses,
       xTicks: niceTicks(x0, x1, Math.max(2, Math.floor(width / 140))),
       yTicks: niceTicks(y0, RATIO_TOP, 5)
@@ -122,7 +122,7 @@ export function ScatterChart({ rows, lowerLayers, pareto, maxRatio, picked, onPi
     <div>
       <ul className="mb-2 flex flex-wrap gap-x-5 gap-y-1 text-dense text-ink-2" aria-label="Chú giải">
         <Key label="Đạt"><circle cx="8" cy="8" r="4" className="fill-opt-feasible" /></Key>
-        {maxRatio !== null && <Key label="Đạt, vượt ngưỡng đặt"><circle cx="8" cy="8" r="4" className="fill-opt-infeasible" /></Key>}
+        {rows.some((r) => r.status === "over-limit" || r.status === "excluded") && <Key label="Đạt, bị loại theo lựa chọn (ngưỡng tỷ lệ, khoảng chiều dày, số lớp thi công)"><circle cx="8" cy="8" r="4" className="fill-opt-infeasible" /></Key>}
         <Key label="Không đạt"><path d="M4 4l8 8m0 -8l-8 8" className="stroke-opt-infeasible" strokeWidth="1.5" /></Key>
         <Key label="Đường Pareto (không phương án nào vừa rẻ hơn vừa dư cường độ hơn)"><path d="M0 8h16" className="stroke-opt-pareto" strokeWidth="2" /><circle cx="8" cy="8" r="4" className="fill-opt-pareto" /></Key>
       </ul>

@@ -6,6 +6,8 @@ export interface VariantCheck {
   /** Kết luận của lõi. */
   pass: boolean;
   ratio: number;
+  /** Lý do không đạt ngoài tỷ lệ sử dụng (ví dụ cấu tạo), để hiển thị. */
+  reason?: string;
 }
 export type VariantOutcome = ({ state: "ok" } & VariantCheck) | { state: "not-evaluated"; reason: string };
 
