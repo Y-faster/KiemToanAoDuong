@@ -144,7 +144,7 @@ export function buildGrid(base: AlternativeDraft, s: SearchSpace): GridBuild {
   const needMaterial = !s.allowOutsideRange || s.singleLiftOnly;
   if (needMaterial) {
     base.subbaseLayers.forEach((l, i) => {
-      if (l.material === null && !(s.subbase.vary && i === 0)) problems.push(`Lớp móng dưới thứ ${i + 1} giữ nguyên nhưng chưa khai báo vật liệu nên không kiểm tra được chiều dày: khai báo ở phương án gốc`);
+      if (l.material === null && !(s.subbase.vary && i === 0)) problems.push(`Lớp móng dưới thứ ${i + 1} giữ nguyên nhưng chưa khai báo vật liệu nên không kiểm tra được chiều dày và số lớp thi công: khai báo ở phương án gốc`);
     });
   }
   let hsb: number[];

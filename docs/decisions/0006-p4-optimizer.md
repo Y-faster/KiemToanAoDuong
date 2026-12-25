@@ -34,7 +34,7 @@ bền vững, so sánh 2–6 phương án, độ nhạy. Tiêu chí: tìm lại 
 - **Chiều dày móng ngoài khoảng Điều 5.2.2, 5.2.6** (25/12/2026, anh Yan): bộ tối ưu mặc định loại, kỹ sư bật "Cho phép chiều dày móng ngoài
   khoảng sơ bộ" khi có căn cứ. Lý do: ĐK1–3 hầu như không đổi theo h_b nên bộ tối ưu luôn chọn móng mỏng nhất (G4, nới h_b xuống 0,10 m:
   770.366 đ/m² so với 826.602 đ/m² ở 0,15 m). Lõi và màn phương án vẫn chỉ cảnh báo. Mọi lớp móng dưới,
-  kể cả lớp giữ nguyên, phải khai báo vật liệu.
+  kể cả lớp giữ nguyên, phải khai báo vật liệu, trừ khi cho phép ngoài khoảng và không lọc một lớp thi công.
 - **h_c mỏng hơn Bảng 2** (25/12/2026, anh Yan): chỉ cảnh báo (HC-TABLE2), không loại, vì Bảng 2 là tham khảo (Điều 5.1.4). Không cộng vào
   `warningCount` để giữ cách đếm của bảng tính.
 - **Bền vững xét lại cả cấu tạo** (25/12/2026, anh Yan), giữ nguyên quy mô giao thông.
