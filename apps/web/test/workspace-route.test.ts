@@ -7,7 +7,9 @@ describe("điều hướng bằng hash", () => {
   const routes: Route[] = [
     { view: "projects" },
     { view: "project", projectId: "p 1" },
+    { view: "prices", projectId: "p/1" },
     { view: "segment", projectId: "p", segmentId: "s/1" },
+    { view: "traffic", projectId: "p", segmentId: "s/1" },
     { view: "alternative", projectId: "p", segmentId: "s", alternativeId: "a" }
   ];
   it.each(routes)("ghi rồi đọc lại: %o", (r) => expect(parseRoute(formatRoute(r))).toEqual(r));

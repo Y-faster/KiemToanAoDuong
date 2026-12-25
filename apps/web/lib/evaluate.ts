@@ -28,7 +28,7 @@ export interface Evaluation {
   warnings: CalcWarning[];
 }
 
-function run<T>(f: () => T): Outcome<T> {
+export function run<T>(f: () => T): Outcome<T> {
   try {
     return { ok: true, result: f() };
   } catch (e) {
@@ -37,7 +37,8 @@ function run<T>(f: () => T): Outcome<T> {
   }
 }
 
-export function evaluateAlternative(draft: AlternativeDraft, data?: Tccs39Data): Evaluation {
+/** `upstream`: cảnh báo của phần tính trước đó (quy đổi N_e của đoạn), đứng đầu danh sách cảnh báo. */
+export function evaluateAlternative(draft: AlternativeDraft, data?: Tccs39Data, upstream: readonly CalcWarning[] = []): Evaluation {
   const build = buildInput(draft);
   if (!build.ok) return { build, strength: null, constructive: null, joints: null, warnings: [] };
   const strength = run(() => checkRigidPavement(build.input, data));
@@ -47,9 +48,9 @@ export function evaluateAlternative(draft: AlternativeDraft, data?: Tccs39Data):
 
   const seen = new Set<string>();
   const warnings: CalcWarning[] = [];
-  for (const o of [strength, constructive, joints]) {
-    if (o === null || !o.ok) continue;
-    for (const w of o.result.warnings) {
+  const sources = [strength, constructive, joints].map((o) => (o !== null && o.ok ? o.result.warnings : []));
+  for (const list of [upstream, ...sources]) {
+    for (const w of list) {
       const key = `${w.code}\u0000${w.message}`;
       if (seen.has(key)) continue;
       seen.add(key);

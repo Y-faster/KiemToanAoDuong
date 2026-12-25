@@ -6,6 +6,19 @@
 
 export type ParseResult = { ok: true; value: number } | { ok: false; reason: "empty" | "invalid" };
 
+export interface ParseOptions {
+  /**
+   * Ô mà số có nhóm hàng nghìn là cách gõ thường gặp (đơn giá, lưu lượng xe): "170.000" và "170,000" đọc là 170000,
+   * không phải 170. Mặc định false: một dấu duy nhất luôn là dấu thập phân.
+   */
+  thousands?: boolean;
+}
+
+/** Một dấu chấm/phẩy, đúng 3 chữ số sau, không bắt đầu bằng 0 (0,125 vẫn là số thập phân). */
+export function isThousandsGroup(text: string): boolean {
+  return /^[1-9]\d{0,2}[.,]\d{3}$/.test(text.trim());
+}
+
 const WHITESPACE = /[\s\u00a0\u202f]/g;
 const SPACE_GROUPED = /^[+\-\u2212]?\d{1,3}(?:[\s\u00a0\u202f]\d{3})+(?:[.,]\d*)?(?:[eE][+-]?\d+)?$/;
 const SHAPE = /^([+-]?)([0-9.,]*)(?:[eE]([+-]?\d+))?$/;
@@ -35,8 +48,9 @@ function normalizeMantissa(m: string): string | null {
  * Đọc số người dùng gõ. Một dấu chấm hoặc một dấu phẩy duy nhất luôn là dấu thập phân
  * (30.000 → 30, không đoán là ba mươi nghìn); ô nhập hiển thị lại giá trị đã hiểu để người dùng thấy.
  */
-export function parseNumber(text: string): ParseResult {
+export function parseNumber(text: string, options: ParseOptions = {}): ParseResult {
   const trimmed = text.trim();
+  if (options.thousands === true && isThousandsGroup(trimmed)) return { ok: true, value: Number(trimmed.replace(/[.,]/, "")) };
   // Khoảng trắng bên trong chỉ được là dấu phân nhóm hàng nghìn (30 000), không gộp "1 5" thành 15.
   if (/[\s\u00a0\u202f]/.test(trimmed) && !SPACE_GROUPED.test(trimmed)) return { ok: false, reason: "invalid" };
   const compact = trimmed.replace(/\u2212/g, "-").replace(WHITESPACE, "");
@@ -76,6 +90,17 @@ export function formatInput(value: number): string {
     if (back.ok && back.value === value) return text;
   }
   return String(value).replace(".", ",").replace(/-/g, "\u2212");
+}
+
+/** Chuỗi cho ô đọc nhóm hàng nghìn: 170000 → "170.000", đọc lại (thousands: true) ra đúng giá trị. */
+export function formatThousandsInput(value: number): string {
+  const plain = formatInput(value);
+  const digits = plain.split(",")[1]?.length ?? 0;
+  const grouped = formatNumber(value, { minimumFractionDigits: digits, maximumFractionDigits: digits });
+  const back = parseNumber(grouped, { thousands: true });
+  if (back.ok && back.value === value) return grouped;
+  // 1,234 sẽ bị đọc lại thành 1234: thêm số 0 để giữ phần thập phân.
+  return isThousandsGroup(plain) ? `${plain}0` : plain;
 }
 
 /**

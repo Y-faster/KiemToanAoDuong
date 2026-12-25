@@ -1,13 +1,14 @@
 "use client";
 
 import { coefficient, loadTccs39Data } from "@kiemtoan/tccs39";
-import { Button, ClauseHint, FieldGroup, NumberField, Sym, formatNumber, type FieldState } from "@kiemtoan/ui";
+import { Button, ClauseHint, FieldGroup, NumberField, Sym, formatNumber, type NumberFieldProps } from "@kiemtoan/ui";
 import { Plus, Trash2 } from "lucide-react";
-import { useMemo, useState } from "react";
+import { useMemo, type ReactNode } from "react";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL } from "../lib/labels";
 import { newId, type AlternativeDraft, type SubbaseLayerDraft } from "../lib/model";
 import { fieldSuggestions } from "../lib/suggestions";
-import { CheckboxField, SelectField, Suggest } from "./fields";
+import { CheckboxField, SelectField } from "./fields";
+import { useNumberBinding, withoutRow, type FieldErrorHandler } from "./number-binding";
 
 /*
  * Form nhập một phương án, chia nhóm theo plan.md (Đường & giao thông, Tấm BTXM, Móng trên, Móng dưới, Nền đất, Khe nối).
@@ -17,9 +18,13 @@ import { CheckboxField, SelectField, Suggest } from "./fields";
 
 export interface AlternativeFormProps {
   draft: AlternativeDraft;
+  /** Bản nháp đã điền bốn ô giao thông từ bảng quy đổi của đoạn (bằng `draft` khi không nối). */
+  resolved: AlternativeDraft;
+  /** Phần nối với bảng quy đổi N_e của đoạn, đứng đầu nhóm Đường & giao thông. */
+  trafficLink?: ReactNode;
   onChange: (next: AlternativeDraft) => void;
   /** Báo ô đang lỗi (message) hoặc hết lỗi (null). */
-  onFieldError: (path: string, message: string | null) => void;
+  onFieldError: FieldErrorHandler;
   /** Đổi đường dẫn các ô lỗi (null = bỏ lỗi) khi cấu trúc form đổi: xóa lớp, đổi loại móng. */
   onRemapErrors: (map: (path: string) => string | null) => void;
 }
@@ -37,7 +42,7 @@ const SUBBASE_MATERIAL_OPTIONS = options(SUBBASE_MATERIAL_LABEL);
 /** Chặn ở ô nhập, trùng khoảng của pavementInputSchema (μ trong [0; 0,5]); schema lõi vẫn là nơi quyết định. */
 const POISSON = { min: 0, max: 0.5 };
 
-export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapErrors }: AlternativeFormProps) {
+export function AlternativeForm({ draft: d, resolved: r, trafficLink, onChange, onFieldError, onRemapErrors }: AlternativeFormProps) {
   const data = useMemo(() => loadTccs39Data(), []);
   const muBNote = useMemo(() => {
     const c = coefficient(data, "muBClause");
@@ -49,53 +54,8 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
     return rec === undefined ? undefined : { min: rec.gammaR.min, max: rec.gammaR.max };
   }, [d.roadClass, data]);
 
-  const suggestions = useMemo(() => fieldSuggestions(data, d), [data, d]);
-  /** Số lần bấm điền nhanh theo ô: buộc ô hiển thị lại giá trị kể cả khi giá trị không đổi mà ô đang có chữ gõ sai. */
-  const [fillRevision, setFillRevision] = useState<Partial<Record<string, number>>>({});
-
-  /** Dòng gợi ý dưới ô; có `set` thì kèm nút điền nhanh (đi qua cùng đường với gõ tay, bỏ lỗi đang hiện). */
-  const suggest = (path: string, set?: (v: number) => AlternativeDraft) => (
-    <Suggest
-      suggestion={suggestions[path]}
-      testId={`suggest-${path}`}
-      {...(set === undefined
-        ? {}
-        : {
-            onFill: (v: number) => {
-              onFieldError(path, null);
-              setFillRevision((r) => ({ ...r, [path]: (r[path] ?? 0) + 1 }));
-              onChange(set(v));
-            }
-          })}
-    />
-  );
-
-  /** bind + gợi ý dưới ô cho các ô có trong lib/suggestions. */
-  const field = (path: string, value: number | null, set: (v: number | null) => AlternativeDraft) => ({
-    ...bind(path, value, set),
-    revision: fillRevision[path] ?? 0,
-    below: suggest(path, (v) => set(v))
-  });
-
-  /** Nối một ô số với bản nháp theo quy tắc không đưa giá trị lỗi vào lõi. */
-  const bind = (path: string, value: number | null, set: (v: number | null) => AlternativeDraft) => ({
-    value,
-    name: path,
-    onValueChange: (v: number | null, state: FieldState) => {
-      if (state.empty === true) {
-        // Ô trống: ghi null để bản nháp, file JSON và panel kết luận đều thấy "còn thiếu", không giữ số cũ.
-        onFieldError(path, null);
-        onChange(set(null));
-        return;
-      }
-      if (state.level === "error") {
-        onFieldError(path, state.message ?? "Giá trị không hợp lệ");
-        return;
-      }
-      onFieldError(path, null);
-      onChange(set(v));
-    }
-  });
+  const suggestions = useMemo(() => fieldSuggestions(data, r), [data, r]);
+  const { bind, field, suggest } = useNumberBinding<AlternativeDraft>(suggestions, onChange, onFieldError);
 
   const setLayer = (i: number, patch: Partial<SubbaseLayerDraft>): AlternativeDraft => ({
     ...d,
@@ -108,7 +68,8 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
 
   return (
     <div className="grid min-w-0 grid-cols-1" data-testid="alternative-form">
-      <FieldGroup title="Đường & giao thông" summary={`${d.roadClass === null ? "—" : ROAD_CLASS_LABEL[d.roadClass]} · N_e = ${fmt(d.Ne, "")}`}>
+      <FieldGroup title="Đường & giao thông" summary={`${d.roadClass === null ? "—" : ROAD_CLASS_LABEL[d.roadClass]} · N_e = ${fmt(r.Ne, "")}`}>
+        {trafficLink}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <SelectField
             label="Cấp đường"
@@ -126,7 +87,9 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
             onChange={(v) => onChange({ ...d, shoulder: v })}
             hint={<ClauseHint clause="Điều 8.3.1, 5.4.1">Quyết định hệ số k_r.</ClauseHint>}
           />
-          <NumberField
+          <TrafficField
+            linked={d.trafficLinked}
+            linkedValue={r.Ne}
             label={<>Số trục tiêu chuẩn tích lũy <Sym sub="e">N</Sym></>}
             unit="lần/làn"
             required
@@ -158,19 +121,25 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
             {...field("Ps", d.Ps, (v) => ({ ...d, Ps: v }))}
             hint={<ClauseHint clause="Điều 8.2.6">Để trống: lõi lấy trục tiêu chuẩn theo Điều 8.2.6.</ClauseHint>}
           />
-          <NumberField
+          <TrafficField
+            linked={d.trafficLinked}
+            linkedValue={r.designLife}
             label="Thời hạn phục vụ t"
             unit="năm"
             {...field("designLife", d.designLife, (v) => ({ ...d, designLife: v }))}
             hint={<ClauseHint clause="Bảng 9">Dùng cho kiểm tra cấu tạo.</ClauseHint>}
           />
-          <NumberField
+          <TrafficField
+            linked={d.trafficLinked}
+            linkedValue={r.eta}
             label={<>Hệ số phân bố ngang <Sym>η</Sym></>}
             range={{ min: 0, max: 1 }}
             {...field("eta", d.eta, (v) => ({ ...d, eta: v }))}
             hint={<ClauseHint clause="Bảng A.2">Hệ số đã dùng khi tính N_e; dùng cho kiểm tra cấu tạo.</ClauseHint>}
           />
-          <NumberField
+          <TrafficField
+            linked={d.trafficLinked}
+            linkedValue={r.maxAxleLoad}
             label="Trục đơn nặng nhất của phổ trục"
             unit="kN"
             {...field("maxAxleLoad", d.maxAxleLoad, (v) => ({ ...d, maxAxleLoad: v }))}
@@ -315,13 +284,7 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
                 <Button
                   variant="ghost"
                   onClick={() => {
-                    // Bỏ lỗi của lớp bị xóa, dời số thứ tự lỗi của các lớp phía sau.
-                    onRemapErrors((path) => {
-                      const m = /^subbaseLayers\.(\d+)\.(.+)$/.exec(path);
-                      if (m === null) return path;
-                      const k = Number(m[1]);
-                      return k === i ? null : k > i ? `subbaseLayers.${k - 1}.${m[2]}` : path;
-                    });
+                    onRemapErrors(withoutRow("subbaseLayers", i));
                     onChange({ ...d, subbaseLayers: d.subbaseLayers.filter((_, k) => k !== i) });
                   }}
                 >
@@ -372,6 +335,24 @@ export function AlternativeForm({ draft: d, onChange, onFieldError, onRemapError
           </div>
         </div>
       </FieldGroup>
+    </div>
+  );
+}
+
+/** Ô giao thông: phương án nối với bảng quy đổi của đoạn thì chỉ hiện giá trị, sửa ở bảng của đoạn. */
+function TrafficField({ linked, linkedValue, ...field }: NumberFieldProps & { linked: boolean; linkedValue: number | null }) {
+  if (!linked) return <NumberField {...field} />;
+  return (
+    <div className="grid content-start gap-1" data-linked={field.name}>
+      <div className="flex items-center gap-1.5 text-dense text-ink-2">
+        <span>{field.label}</span>
+        {field.hint}
+      </div>
+      <p className="flex h-row items-center rounded-control border border-dashed border-line-2 px-2.5 text-body">
+        <span className="tabular min-w-0 flex-1 truncate text-ink">{linkedValue === null ? "—" : formatNumber(linkedValue, { maximumFractionDigits: 3 })}</span>
+        <span className="ml-2 shrink-0 text-dense text-ink-2">{field.unit}</span>
+      </p>
+      <p className="text-caption text-ink-2">Lấy từ bảng quy đổi trục xe của đoạn</p>
     </div>
   );
 }

@@ -1,11 +1,15 @@
 "use client";
 
-import { Button, Panel, StatusBadge, displayStatus, formatRatio, type CoreVerdict } from "@kiemtoan/ui";
+import { Button, Panel, StatusBadge, displayStatus, formatNumber, formatRatio, type CoreVerdict } from "@kiemtoan/ui";
 import { Copy, Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { navigate } from "../../lib/browser";
-import { evaluateAlternative, overallVerdict, type OverallVerdict } from "../../lib/evaluate";
+import { evaluateCost, type CostEvaluation } from "../../lib/cost";
+import { overallVerdict, type OverallVerdict } from "../../lib/evaluate";
 import { cloneAlternative, newAlternative, type Project, type Segment } from "../../lib/model";
+import { TRAFFIC_CLASS_LABEL } from "../../lib/labels";
+import { formatRoute } from "../../lib/route";
+import { evaluateInSegment, evaluateTraffic, linkAlternative } from "../../lib/traffic";
 import { nextName, type SegmentPatch } from "../../lib/workspace";
 import type { AppContext } from "../App";
 import { TextField } from "../fields";
@@ -28,9 +32,34 @@ function Ratio({ verdict, ratio }: { verdict: CoreVerdict; ratio: number | null 
   );
 }
 
+function Cost({ cost }: { cost: CostEvaluation }) {
+  if (cost.state !== "ok") return <span className="text-ink-2">—</span>;
+  if (cost.result === null) {
+    return (
+      <span className="text-ink-2">
+        Có giá {cost.priced}/{cost.needed} công tác
+      </span>
+    );
+  }
+  return (
+    <span className="whitespace-nowrap text-ink">
+      <span className="tabular">{formatNumber(cost.result.total, { maximumFractionDigits: 0 })} đ</span>
+      {cost.result.provisional && <span className="text-near"> · sơ bộ</span>}
+    </span>
+  );
+}
+
 export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; project: Project; segment: Segment }) {
   const update = (patch: SegmentPatch) => ctx.dispatch({ type: "update-segment", projectId: p.id, segmentId: s.id, patch });
-  const rows = useMemo(() => s.alternatives.map((a) => ({ a, ev: evaluateAlternative(a) })), [s.alternatives]);
+  const traffic = useMemo(() => evaluateTraffic(s.traffic), [s.traffic]);
+  const rows = useMemo(
+    () =>
+      s.alternatives.map((a) => {
+        const { resolved, evaluation: ev, trafficAlerts } = evaluateInSegment(a, traffic);
+        return { a, ev, alerts: trafficAlerts, cost: evaluateCost(p.pricing, resolved, ev.build) };
+      }),
+    [s.alternatives, traffic, p.pricing]
+  );
   const names = s.alternatives.map((x) => x.name);
   const open = (id: string) => navigate({ view: "alternative", projectId: p.id, segmentId: s.id, alternativeId: id });
 
@@ -42,13 +71,34 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
           <TextField label="Lý trình" value={s.chainage} placeholder="Km0+000 – Km0+500" onChange={(chainage) => update({ chainage })} />
         </div>
       </Panel>
+      <Panel title="Giao thông">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-dense" data-testid="segment-traffic">
+          <span className="text-ink-2">
+            {traffic.outcome?.ok === true ? (
+              <>
+                N_e = <span className="tabular text-ink">{formatNumber(traffic.outcome.result.values.Ne, { maximumFractionDigits: 0 })}</span> lần/làn · quy mô{" "}
+                {TRAFFIC_CLASS_LABEL[traffic.outcome.result.values.trafficClass]} · trục đơn nặng nhất {formatNumber(traffic.outcome.result.values.maxAxleLoad)} kN
+              </>
+            ) : s.traffic === null ? (
+              "Chưa lập bảng quy đổi trục xe. Lập một lần cho cả đoạn, các phương án tự lấy N_e và trục đơn nặng nhất."
+            ) : (
+              "Bảng quy đổi trục xe chưa đủ số liệu."
+            )}
+          </span>
+          <a href={formatRoute({ view: "traffic", projectId: p.id, segmentId: s.id })} className="text-primary-text underline-offset-4 hover:underline">
+            {s.traffic === null ? "Lập bảng quy đổi" : "Mở bảng quy đổi"}
+          </a>
+        </div>
+      </Panel>
       <Panel
         title="Phương án kết cấu"
         actions={
           <Button
             variant="primary"
             onClick={() => {
-              const a = newAlternative(nextName("Phương án", names));
+              const blank = newAlternative(nextName("Phương án", names));
+              // Đoạn đã lập bảng quy đổi trục xe thì phương án mới lấy số giao thông từ bảng đó.
+              const a = s.traffic === null ? blank : linkAlternative(blank);
               ctx.dispatch({ type: "add-alternative", projectId: p.id, segmentId: s.id, alternative: a });
               open(a.id);
             }}
@@ -70,11 +120,12 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
                   <th className="px-3 py-2 font-medium">ĐK3</th>
                   <th className="px-3 py-2 font-medium">Cấu tạo</th>
                   <th className="px-3 py-2 font-medium">Kết luận</th>
+                  <th className="px-3 py-2 text-right font-medium">Chi phí /m²</th>
                   <th className="px-3 py-2" />
                 </tr>
               </thead>
               <tbody>
-                {rows.map(({ a, ev }) => {
+                {rows.map(({ a, ev, alerts, cost }) => {
                   const v = ev.strength?.ok ? ev.strength.result.values : null;
                   const c = ev.constructive === null ? null : ev.constructive.ok ? ev.constructive.result.values.constructiveOk : "error";
                   const o = OVERALL_BADGE[overallVerdict(ev)];
@@ -97,6 +148,10 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
                       </td>
                       <td className="px-3 py-1.5">
                         <StatusBadge status={o.status} label={o.label} />
+                        {alerts.length > 0 && <p className="mt-1 text-caption text-near">{alerts.map((w) => w.message).join(" ")}</p>}
+                      </td>
+                      <td className="px-3 py-1.5 text-right" data-testid="alternative-cost">
+                        <Cost cost={cost} />
                       </td>
                       <td className="px-3 py-1.5 whitespace-nowrap">
                         <Button

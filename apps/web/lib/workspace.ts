@@ -13,8 +13,8 @@ export type Workspace = z.infer<typeof workspaceSchema>;
 
 export const emptyWorkspace: Workspace = { projects: [] };
 
-export type ProjectPatch = Partial<Pick<Project, "name" | "owner" | "location" | "preparedBy" | "checkedBy">>;
-export type SegmentPatch = Partial<Pick<Segment, "name" | "chainage">>;
+export type ProjectPatch = Partial<Pick<Project, "name" | "owner" | "location" | "preparedBy" | "checkedBy" | "pricing">>;
+export type SegmentPatch = Partial<Pick<Segment, "name" | "chainage" | "traffic">>;
 
 export type Action =
   | { type: "replace"; workspace: Workspace }

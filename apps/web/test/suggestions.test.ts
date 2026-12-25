@@ -2,14 +2,16 @@ import { loadTccs39Data } from "@kiemtoan/tccs39";
 import { describe, expect, it } from "vitest";
 import { newAlternative } from "../lib/model";
 import { sampleProject } from "../lib/sample";
-import { fieldSuggestions, sci } from "../lib/suggestions";
+import { fieldSuggestions, sci, trafficSuggestions } from "../lib/suggestions";
+import { evaluateTraffic, resolveAlternative } from "../lib/traffic";
 
 const data = loadTccs39Data();
 
 function g3Draft() {
-  const alt = sampleProject().segments[0]?.alternatives[0];
-  if (alt === undefined) throw new Error("thiếu phương án");
-  return alt;
+  const segment = sampleProject().segments[0];
+  const alt = segment?.alternatives[0];
+  if (segment === undefined || alt === undefined) throw new Error("thiếu phương án");
+  return resolveAlternative(alt, evaluateTraffic(segment.traffic));
 }
 
 describe("gợi ý nhập", () => {
@@ -73,5 +75,16 @@ describe("gợi ý nhập", () => {
     const d = g3Draft();
     const s = fieldSuggestions(data, { ...d, base: { ...d.base, type: "asphalt" } });
     expect(s["base.Eb"]?.text).toContain("10–15 °C");
+  });
+
+  it("màn quy đổi trục xe: f_L theo Bảng A.1, k_ch theo Điều A.2, η và t theo cấp đường chung của đoạn", () => {
+    const s = trafficSuggestions(data, { roadClass: "III", carriagewayWidth: 12 });
+    expect(s.kch?.fills.map((f) => f.value)).toEqual([0.5, 0.6]);
+    expect(s.fL?.text).toContain("2 làn: 0,5 – 0,75");
+    expect(s.eta?.fills.map((f) => f.value)).toEqual([0.34, 0.39]);
+    expect(trafficSuggestions(data, { roadClass: "expressway", carriagewayWidth: null }).fL?.text).toContain("2 làn: 0,7 – 0,85");
+    const unknown = trafficSuggestions(data, { roadClass: null, carriagewayWidth: null });
+    expect(unknown.fL?.text).toMatch(/Đường cao tốc – .*2 làn: 0,7 – 0,85.*Đường khác – .*2 làn: 0,5 – 0,75/);
+    expect(unknown.eta?.fills).toEqual([]);
   });
 });

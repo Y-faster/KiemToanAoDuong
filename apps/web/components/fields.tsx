@@ -60,20 +60,23 @@ export interface TextFieldProps {
   label: ReactNode;
   value: string;
   onChange: (value: string) => void;
+  /** "date": giá trị dạng yyyy-mm-dd, trống là "". */
+  type?: "text" | "date";
   placeholder?: string;
   className?: string;
 }
 
-export function TextField({ label, value, onChange, placeholder, className }: TextFieldProps) {
+export function TextField({ label, value, onChange, type = "text", placeholder, className }: TextFieldProps) {
   const id = useId();
   return (
-    <div className={cn("grid gap-1", className)}>
+    <div className={cn("grid min-w-0 content-start gap-1", className)}>
       <label htmlFor={id} className="text-dense text-ink-2">
         {label}
       </label>
       <div className={FRAME}>
         <input
           id={id}
+          type={type}
           className="min-w-0 flex-1 bg-transparent text-body text-ink outline-none"
           value={value}
           placeholder={placeholder}

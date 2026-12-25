@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { evaluateField } from "../src/field-state.js";
+import { formatThousandsInput } from "../src/number.js";
 
 describe("evaluateField: trạng thái ô nhập số", () => {
   it("chưa nhập: không lỗi nếu không bắt buộc, lỗi nếu bắt buộc", () => {
@@ -69,5 +70,31 @@ describe("ô trống", () => {
     expect(evaluateField("", { required: true })).toEqual({ value: null, level: "error", message: "Chưa nhập giá trị", empty: true });
     expect(evaluateField("  ", {})).toEqual({ value: null, level: "ok", empty: true });
     expect(evaluateField("4a", { required: true }).empty).toBeUndefined();
+  });
+});
+
+describe("ô đọc nhóm hàng nghìn (đơn giá, lưu lượng xe)", () => {
+  const rules = { thousands: true };
+  it("170.000 và 170,000 là 170000", () => {
+    expect(evaluateField("170.000", rules)).toEqual({ value: 170000, level: "ok" });
+    expect(evaluateField("170,000", rules).value).toBe(170000);
+    expect(evaluateField("2.285.556", rules).value).toBe(2285556);
+  });
+  it("số thập phân khác vẫn đọc như thường", () => {
+    expect(evaluateField("0,125", rules).value).toBe(0.125);
+    expect(evaluateField("12,5", rules).value).toBe(12.5);
+    expect(evaluateField("1,2340", rules).value).toBe(1.234);
+  });
+  it.each([
+    [170000, "170.000"],
+    [2285556, "2.285.556"],
+    [1234.567, "1.234,567"],
+    [1.234, "1,2340"],
+    [0.125, "0,125"],
+    [300, "300"],
+    [0, "0"]
+  ])("rời ô: %d hiện %s và đọc lại đúng", (value, text) => {
+    expect(formatThousandsInput(value)).toBe(text);
+    expect(evaluateField(text, rules).value).toBe(value);
   });
 });

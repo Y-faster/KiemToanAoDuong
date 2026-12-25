@@ -1,5 +1,5 @@
 export { cn } from "./cn.js";
-export { formatInput, formatNumber, parseNumber, scaleBy, shiftDecimal, unscaleBy, type ParseResult } from "./number.js";
+export { formatInput, formatNumber, formatThousandsInput, parseNumber, scaleBy, shiftDecimal, unscaleBy, type ParseOptions, type ParseResult } from "./number.js";
 export { evaluateField, type Bounds, type FieldRules, type FieldState } from "./field-state.js";
 export {
   CONSTRUCTIVE_STATUS,

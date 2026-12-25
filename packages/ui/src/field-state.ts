@@ -13,6 +13,8 @@ export interface FieldRules {
   advisory?: Bounds;
   /** Giá trị hiển thị = giá trị nội bộ × factor (quy đổi đơn vị chỉ ở UI), factor > 0. Mặc định 1. */
   factor?: number;
+  /** Đọc "170.000" là 170000 (ô tiền, lưu lượng xe), xem ParseOptions.thousands. */
+  thousands?: boolean;
 }
 
 export interface FieldState {
@@ -42,7 +44,7 @@ function describe(b: Bounds, factor: number): string {
 export function evaluateField(text: string, rules: FieldRules): FieldState {
   const factor = rules.factor ?? 1;
   if (!(factor > 0) || !Number.isFinite(factor)) throw new RangeError(`factor phải là số dương hữu hạn, nhận ${factor}`);
-  const parsed = parseNumber(text);
+  const parsed = parseNumber(text, { thousands: rules.thousands === true });
   if (!parsed.ok) {
     if (parsed.reason === "empty") {
       return rules.required ? { value: null, level: "error", message: "Chưa nhập giá trị", empty: true } : { value: null, level: "ok", empty: true };
@@ -52,8 +54,9 @@ export function evaluateField(text: string, rules: FieldRules): FieldState {
   const value = unscaleBy(parsed.value, factor);
   // Một dấu chấm/phẩy và đúng 3 chữ số sau (30.000, 30,000 dán từ Excel): nhắc cách hiểu.
   const sep = /^[+\-\u2212]?\d{1,3}([.,])\d{3}$/.exec(text.trim())?.[1];
+  // Ô đọc nhóm hàng nghìn không cần nhắc: rời ô thì số hiện lại có nhóm (170.000).
   const note =
-    sep === undefined
+    sep === undefined || rules.thousands === true
       ? undefined
       : `Hiểu là ${formatNumber(parsed.value, { maximumFractionDigits: 6 })} (dấu ${sep === "." ? "chấm" : "phẩy"} là dấu thập phân)`;
   const base = note === undefined ? {} : { note };

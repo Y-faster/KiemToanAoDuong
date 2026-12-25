@@ -4,6 +4,7 @@ import { Button, Panel, formatNumber } from "@kiemtoan/ui";
 import { Download, Plus, Trash2 } from "lucide-react";
 import { downloadText, navigate } from "../../lib/browser";
 import { newSegment, type Project } from "../../lib/model";
+import { formatRoute } from "../../lib/route";
 import { serializeProject, suggestedFileName } from "../../lib/project-file";
 import { nextName, type ProjectPatch } from "../../lib/workspace";
 import type { AppContext } from "../App";
@@ -39,6 +40,16 @@ export function ProjectView({ ctx, project: p }: { ctx: AppContext; project: Pro
         <p className="mt-3 text-caption text-ink-2">
           File JSON ghi kèm phiên bản lõi tính và phiên bản từng bảng tra; mở lại sẽ tính lại bằng phiên bản hiện hành và báo nếu khác.
         </p>
+      </Panel>
+      <Panel title="Sổ đơn giá">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-dense">
+          <span className="text-ink-2">
+            {p.pricing.items.length === 0 ? "Chưa có đơn giá. Nhập đơn giá công tác từ dự toán G8 để tính chi phí /m² của từng phương án." : `${formatNumber(p.pricing.items.length)} đơn giá công tác, dùng chung cho mọi phương án.`}
+          </span>
+          <a href={formatRoute({ view: "prices", projectId: p.id })} className="text-primary-text underline-offset-4 hover:underline">
+            Mở sổ đơn giá
+          </a>
+        </div>
       </Panel>
       <Panel
         title="Đoạn tuyến"

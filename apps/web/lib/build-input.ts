@@ -29,7 +29,7 @@ type Num = number | null;
 type ZodIssue = { path: PropertyKey[]; message: string; code?: string; minimum?: unknown; maximum?: unknown; inclusive?: boolean };
 
 /** Thông báo tiếng Việt cho lỗi khoảng giá trị; các lỗi khác giữ thông báo của schema lõi. */
-function toIssue(i: ZodIssue): InputIssue {
+export function toIssue(i: ZodIssue): InputIssue {
   const path = i.path.map(String).join(".");
   const fmt = (x: unknown) => String(x).replace(".", ",");
   if (i.code === "too_small" && (typeof i.minimum === "number" || typeof i.minimum === "bigint")) {

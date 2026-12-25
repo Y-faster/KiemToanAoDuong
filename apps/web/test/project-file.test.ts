@@ -2,6 +2,7 @@ import { loadTccs39Data } from "@kiemtoan/tccs39";
 import { describe, expect, it } from "vitest";
 import { draftFromInput, newProject, newSegment } from "../lib/model";
 import { currentEngine, parseProjectFile, serializeProject, suggestedFileName } from "../lib/project-file";
+import { readWorkspace } from "../lib/workspace";
 import { g3Input, g3Traffic } from "./g3";
 
 function sample() {
@@ -58,6 +59,25 @@ describe("file dự án JSON", () => {
     expect(parseProjectFile(JSON.stringify({ ...json, formatVersion: 99 }), engine)).toMatchObject({ ok: false, message: expect.stringContaining("99") });
     json.project.segments[0].alternatives[0].slab.hc = "0,24";
     expect(parseProjectFile(JSON.stringify(json), engine)).toMatchObject({ ok: false, message: expect.stringContaining("slab.hc") });
+  });
+
+  it("file phiên bản 1 (trước 24/12/2026) vẫn mở được, số liệu cũ giữ nguyên, mục mới để trống", () => {
+    const json = JSON.parse(serializeProject(sample(), engine));
+    json.formatVersion = 1;
+    delete json.project.pricing;
+    for (const s of json.project.segments) {
+      delete s.traffic;
+      for (const a of s.alternatives) {
+        delete a.trafficLinked;
+        delete a.cost;
+      }
+    }
+    const r = parseProjectFile(JSON.stringify(json), engine);
+    if (!r.ok) throw new Error(r.message);
+    expect(r.project).toEqual({ ...sample(), pricing: { region: "", costDate: "", items: [], map: {} } });
+    expect(JSON.parse(serializeProject(r.project, engine)).formatVersion).toBe(2);
+    // Dự án lưu trên trình duyệt trước bản này đọc qua cùng schema.
+    expect(readWorkspace(JSON.stringify({ projects: [json.project] }))).toMatchObject({ dropped: 0, broken: false });
   });
 
   it("tên file gợi ý không dấu", () => {

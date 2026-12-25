@@ -1,7 +1,7 @@
 import { coefficient, concreteModulusFromTable, frMinOf, trafficClassOf, type Tccs39Data, type TrafficClass } from "@kiemtoan/tccs39";
 import { formatNumber } from "@kiemtoan/ui";
 import { BASE_TYPE_LABEL, ROAD_CLASS_LABEL, TRAFFIC_CLASS_LABEL } from "./labels";
-import type { AlternativeDraft } from "./model";
+import { newAlternative, type AlternativeDraft } from "./model";
 
 /*
  * Gợi ý nhập hiển thị ngay dưới ô (góp ý của kỹ sư 19/12/2026: không phải mở tiêu chuẩn ra tra).
@@ -134,7 +134,7 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
             fills: [...new Set([etaRow.eta.min, etaRow.eta.max])].map((v) => ({ label: num(v), value: v }))
           }
         : {
-            text: `${rcLabel}: ${etaRows.map((r) => `η = ${range(r.eta.min, r.eta.max)}${widthText(r)}`).join("; ")}. Nhập bề rộng phần xe chạy để chọn dòng.`,
+            text: `${rcLabel}: ${etaRows.map((r) => `η = ${range(r.eta.min, r.eta.max)}${widthText(r)}`).join("; ")}. Nhập bề rộng phần xe chạy ở phương án để chọn dòng.`,
             source: "Bảng A.2",
             fills: []
           };
@@ -263,5 +263,40 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
     fills: []
   };
 
+  return out;
+}
+
+/** Gợi ý cho màn quy đổi trục xe: t, η dùng chung với phương án; k_ch, f_L, P_i, n/3000 tra từ Phụ lục A. */
+export function trafficSuggestions(data: Tccs39Data, road: Pick<AlternativeDraft, "roadClass" | "carriagewayWidth">): SuggestionMap {
+  const shared = fieldSuggestions(data, { ...newAlternative("", "suggest"), ...road });
+  const dir = data.laneDistribution.directionFactor;
+  const lanes = (type: "expressway" | "other"): string =>
+    data.laneDistribution.records
+      .filter((r) => r.roadType === type)
+      .map((r) => `${"lanesIsMinimum" in r && r.lanesIsMinimum === true ? "≥ " : ""}${r.lanesPerDirection} làn: ${r.fL === null ? "không quy định" : range(r.fL.min, r.fL.max)}`)
+      .join("; ");
+  const expressway = `Đường cao tốc – ${lanes("expressway")}.`;
+  const other = `Đường khác – ${lanes("other")}; nhiều phương tiện không phải ô tô thì lấy trị số nhỏ.`;
+  // Chưa biết cấp đường: hiện cả hai loại, vì f_L của cao tốc lớn hơn (lấy nhầm dòng làm N_e nhỏ đi).
+  const fL = road.roadClass === null ? `${expressway} ${other}` : road.roadClass === "expressway" ? expressway : other;
+  const out: SuggestionMap = {
+    kch: {
+      text: `${range(dir.min, dir.max)}; giá trị khác chỉ dùng khi có số liệu riêng của tuyến.`,
+      source: dir.source,
+      fills: [dir.min, dir.max].map((v) => ({ label: num(v), value: v }))
+    },
+    fL: {
+      text: `Theo số làn một chiều. ${fL}`,
+      source: "Bảng A.1",
+      fills: []
+    },
+    nPer3000: { text: "Lấy từ số liệu cân xe của tuyến; không có giá trị mặc định (U-11).", source: "BT (A.2)", fills: [] }
+  };
+  // Màn này không có ô cấp đường: cấp đường lấy từ các phương án của đoạn.
+  for (const key of ["designLife", "eta"] as const) {
+    const g = shared[key];
+    if (g === undefined) continue;
+    out[key] = road.roadClass === null ? { ...g, text: "Chọn cùng một cấp đường ở các phương án của đoạn để xem giá trị tra bảng." } : g;
+  }
   return out;
 }
