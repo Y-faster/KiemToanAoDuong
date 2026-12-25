@@ -38,6 +38,9 @@ describe("tìm phương án", () => {
     const r = run([{ ...a(1, 0.5), excluded: true }, { ...a(1, 1.2, false), excluded: true }, a(2, 0.6)]);
     expect(r.evaluated.map((e) => e.status)).toEqual(["excluded", "infeasible", "accepted"]);
     expect([r.ranked, r.pareto]).toEqual([[2], [2]]);
+    // Bị loại theo lựa chọn được ghi trước vượt ngưỡng và thiếu giá.
+    const both = run([{ ...a(1, 0.95), excluded: true }, { ...a(1, 0.5), cost: null, excluded: true }], 0.9);
+    expect(both.evaluated.map((e) => e.status)).toEqual(["excluded", "excluded"]);
   });
   it("đồng giá sai khác ở mức dấu phẩy động vẫn là đồng hạng", () => {
     const r = run([a(0.3, 0.9), a(0.1 + 0.2, 0.7)]);

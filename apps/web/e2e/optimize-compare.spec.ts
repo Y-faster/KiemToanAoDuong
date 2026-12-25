@@ -102,7 +102,14 @@ test("gõ sai khoảng tìm thì không chạy; điện thoại không tràn nga
   await page.getByTestId("search-space").getByLabel("Vật liệu").selectOption({ label: "Vật liệu hạt" });
   await field(page, "hsb.E").fill("26x");
   await expect(page.getByRole("button", { name: "Chạy tối ưu" })).toBeDisabled();
+  // Đổi vật liệu thì khoảng tìm đổi theo Điều 5.2.6.
+  await page.getByTestId("search-space").getByLabel("Vật liệu").selectOption({ label: "Gia cố xi măng" });
+  await expect(field(page, "hsb.from")).toHaveValue("0,15");
+  await expect(field(page, "hsb.to")).toHaveValue("0,2");
   await vary.uncheck();
+  // Lớp giữ nguyên của dự án mẫu chưa khai báo vật liệu: phải khai báo hoặc cho phép ngoài khoảng.
+  await expect(page.getByTestId("search-space")).toContainText("Lớp móng dưới thứ 1");
+  await page.getByLabel("Cho phép chiều dày móng ngoài khoảng sơ bộ").check();
   await expect(page.getByRole("button", { name: "Chạy tối ưu" })).toBeEnabled();
   await field(page, "hc.to").fill("0,2");
   await expect(page.getByTestId("search-space")).toContainText("từ ≤ đến");

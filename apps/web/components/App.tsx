@@ -108,7 +108,7 @@ function WorkspaceApp() {
           notice={{
             tone: "fail",
             title: "Bảng tra chưa được kỹ sư soát",
-            lines: unreviewed.map((f) => `${f.title} (phiên bản ${f.dataVersion})`).concat("Không dùng kết quả cho hồ sơ phát hành.")
+            lines: unreviewed.map((f) => `${f.title} (phiên bản ${f.dataVersion})${f.id === "construction-lifts" ? ": chỉ dùng để đếm lớp thi công ở màn Tối ưu, không ảnh hưởng ĐK1–3 và kiểm tra cấu tạo" : ""}`).concat("Không dùng kết quả cho hồ sơ phát hành.")
           }}
         />
       )}

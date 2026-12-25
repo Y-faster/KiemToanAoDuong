@@ -6,7 +6,7 @@ import { buildInput } from "../lib/build-input";
 import { createMissingPrices, evaluateCost } from "../lib/cost";
 import { evaluateAlternative, overallVerdict } from "../lib/evaluate";
 import { draftFromInput, newAlternative, newPricing, type AlternativeDraft, type Pricing } from "../lib/model";
-import { applyPlan, buildGrid, frLevels, optimize, planName, pmSteps, stressCheck, stressScenarios, suggestSpace, type OptimizeResult, type Plan, type SearchSpace, type StressCase } from "../lib/optimize";
+import { applyPlan, buildGrid, frLevels, optimize, planName, pmSteps, stressCheck, stressScenarios, subbaseRange, suggestSpace, type OptimizeResult, type Plan, type SearchSpace, type StressCase } from "../lib/optimize";
 import { g3Input, g3Traffic } from "./g3";
 import { readGolden } from "./golden";
 
@@ -196,6 +196,26 @@ describe("lựa chọn của kỹ sư (chốt 25/12/2026)", () => {
     expect(best(thin).row.plan.hsb).toBeGreaterThanOrEqual(0.18);
     const g = buildGrid(base, { ...thin, subbase: { ...thin.subbase, material: null } });
     expect(g.ok ? "" : g.problems.join()).toContain("chọn vật liệu");
+  });
+  it("lớp móng dưới giữ nguyên: ngoài khoảng thì loại, chưa khai báo vật liệu thì không chạy (không lọt bộ lọc)", () => {
+    const keep: SearchSpace = { ...space, subbase: { ...space.subbase, vary: false } };
+    const withLayers = (...layers: Array<{ h: number; material: "granular" | null }>): AlternativeDraft => ({ ...base, subbaseLayers: layers.map((l, i) => ({ id: `L${i}`, E: 260, ...l })) });
+    const declared = solve(keep, book, withLayers({ h: 0.1, material: "granular" }));
+    expect(declared.counts.accepted + declared.counts.unpriced).toBe(0);
+    expect(declared.counts.excluded).toBeGreaterThan(0);
+    const missing = (s: SearchSpace, alt: AlternativeDraft) => {
+      const g = buildGrid(alt, s);
+      return g.ok ? "" : g.problems.join();
+    };
+    expect(missing(keep, withLayers({ h: 0.1, material: null }))).toContain("Lớp móng dưới thứ 1");
+    // Cho phép ngoài khoảng nhưng lọc số lớp thi công: vẫn cần vật liệu, kể cả lớp thứ hai.
+    const one: SearchSpace = { ...space, allowOutsideRange: true, singleLiftOnly: true };
+    expect(missing(one, withLayers({ h: 0.2, material: "granular" }, { h: 0.5, material: null }))).toContain("Lớp móng dưới thứ 2");
+    expect(missing({ ...one, singleLiftOnly: false }, withLayers({ h: 0.2, material: "granular" }, { h: 0.5, material: null }))).toBe("");
+  });
+  it("khoảng móng dưới theo vật liệu (Điều 5.2.6)", () => {
+    expect(subbaseRange(data, "granular")).toEqual({ from: 0.18, to: 0.24, step: 0.02 });
+    expect(subbaseRange(data, "cement-treated")).toEqual({ from: 0.15, to: 0.2, step: 0.01 });
   });
   it("số lớp thi công: CPĐD gia cố xi măng trên 18 cm là hai lớp; chọn chỉ một lớp thì loại", () => {
     const s: SearchSpace = { ...space, hb: { from: 0.18, to: 0.19, step: 0.01 } };

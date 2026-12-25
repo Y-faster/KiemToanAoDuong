@@ -79,6 +79,9 @@ const EMPTY: RangeDraft = { from: null, to: null, step: null };
 const stepFor = (min: number, max: number): number => (max - min > 0.05 + 1e-9 ? 0.02 : 0.01);
 const rangeOf = (r: { min: number; max: number } | undefined): RangeDraft => (r === undefined ? EMPTY : { from: r.min, to: r.max, step: stepFor(r.min, r.max) });
 
+/** Khoảng chiều dày móng dưới theo vật liệu (Điều 5.2.6); chưa khai báo thì gợi ý như vật liệu hạt. */
+export const subbaseRange = (data: Tccs39Data, material: SearchSpace["subbase"]["material"]): RangeDraft => rangeOf(data.baseRequirements.subbase.thicknessRangesM.find((r) => r.material === (material ?? "granular")));
+
 /** Khoảng tìm gợi ý từ bảng tra (Bảng 2, Điều 5.2.2, 5.2.6) theo phương án gốc đã điền số giao thông. */
 export function suggestSpace(data: Tccs39Data, d: AlternativeDraft): SearchSpace {
   const tc = d.Ne !== null && d.Ne > 0 ? trafficClassOf(data, d.Ne) : null;
@@ -95,7 +98,7 @@ export function suggestSpace(data: Tccs39Data, d: AlternativeDraft): SearchSpace
       vary: layer !== undefined,
       // Điều 5.2.5: quy mô nặng trở lên phải có móng dưới, nên không xét bỏ lớp duy nhất.
       allowNone: tc !== null && !data.baseRequirements.subbase.requiredForTrafficClasses.includes(tc),
-      range: layer === undefined ? EMPTY : rangeOf(data.baseRequirements.subbase.thicknessRangesM.find((r) => r.material === (layer.material ?? "granular"))),
+      range: layer === undefined ? EMPTY : subbaseRange(data, layer.material),
       E: layer?.E ?? null,
       material: layer?.material ?? null
     },
@@ -137,11 +140,17 @@ export function buildGrid(base: AlternativeDraft, s: SearchSpace): GridBuild {
   }
   const hc = axis("h_c", s.hc, problems);
   const hb = axis("h_b", s.hb, problems);
+  // Thiếu vật liệu thì lõi không kiểm tra được chiều dày (Điều 5.2.6) và không đếm được lớp thi công: phương án sẽ lọt bộ lọc.
+  const needMaterial = !s.allowOutsideRange || s.singleLiftOnly;
+  if (needMaterial) {
+    base.subbaseLayers.forEach((l, i) => {
+      if (l.material === null && !(s.subbase.vary && i === 0)) problems.push(`Lớp móng dưới thứ ${i + 1} giữ nguyên nhưng chưa khai báo vật liệu nên không kiểm tra được chiều dày: khai báo ở phương án gốc`);
+    });
+  }
   let hsb: number[];
   if (s.subbase.vary) {
     if (s.subbase.E === null) problems.push("Móng dưới: nhập mô đun E");
-    // Thiếu vật liệu thì không kiểm tra được chiều dày, phương án ngoài khoảng sẽ lọt.
-    if (s.subbase.material === null && !s.allowOutsideRange) problems.push("Móng dưới: chọn vật liệu để kiểm tra chiều dày theo Điều 5.2.6 (khai báo ở phương án gốc thì không phải chọn lại)");
+    if (s.subbase.material === null && needMaterial) problems.push("Móng dưới: chọn vật liệu để kiểm tra chiều dày và số lớp thi công (khai báo ở phương án gốc thì không phải chọn lại)");
     hsb = [...(s.subbase.allowNone ? [0] : []), ...axis("Móng dưới", s.subbase.range, problems)];
   } else {
     hsb = [base.subbaseLayers[0]?.h ?? 0];
