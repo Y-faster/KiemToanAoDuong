@@ -5,8 +5,8 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (sau P3, cập nhật 24/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
-- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005). Việc tiếp theo: P4 tối ưu.
+## Hiện trạng (sau P4, cập nhật 25/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
+- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006, chờ anh Yan dùng thử). Việc tiếp theo: P5 xuất hồ sơ.
 - Đã chốt, làm theo, không tự đổi:
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
   - U-11: n/3000 là đầu vào bắt buộc khi tính N_e theo phổ trục, không có mặc định.
@@ -22,7 +22,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - Data (19/12/2026, anh Yan): 11 file `data/*.json` đã soát với bản PDF, `reviewedByEngineer: true` kèm `reviewedBy`, `reviewedAt` (schema bắt buộc hai trường này khi true). Agent độc lập đối chiếu trước: 275/280 giá trị khớp, 0 sai, 5 giá trị ngoài TCCS đều gắn nhãn. Sửa số trong data/ thì đặt lại `reviewedByEngineer: false` cho file đó đến khi kỹ sư soát lại (19/12/2026: 3 file sửa ở PR 12 đã soát lại, xem dòng dưới).
 - 19/12/2026: Điều 5.2.4, 6.2.2 (khe ngừng, Hình 7), 6.2.5 (khe dãn), ngưỡng vệt rải 4,5 m (6.1.2) và chiều sâu cắt khe ngừng (1/5–1/4)h đã vào data, lõi đọc từ data. `base-requirements.json`, `coefficients.json`, `dowels.json` anh Yan ký soát lại 19/12/2026 (agent độc lập đối chiếu ảnh trang: 19/20 đạt, 0 sai; bỏ câu viện dẫn Điều 6.1.1 chưa đối chiếu được). UI P3 cần ô nhập chiều rộng vệt rải `pavingWidth` (bỏ trống → cảnh báo PAVING-WIDTH). Kỹ sư chốt 19/12/2026: khe ngừng cắt theo Hình 7 (1/5–1/4)·h dù có thanh truyền lực; `pavingWidth` tùy chọn; chiều sâu cắt khe dọc ngừng thi công (Hình 6(a)) chưa tính.
 - U-15 bốn mục còn lại (13/12/2026): `rigidQuantities` sinh thêm `dowel-bars` (kg/m², Bảng 6, Điều 6.2.2, 6.2.3), `separation-layer` (móng CPĐD, Điều 5.2.4), ván khuôn ngang tại khe ngừng (1/L_đổ) và khe dọc (⌈W/B⌉ − 1)/W. L_đổ = 100 m (`pourLengthPerDay`) là mặc định kỹ sư chấp nhận 14/12/2026.
-- G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, chiều dài mép khuôn 1 m/m², hạng mục cố định nhập như dòng `user:`, bỏ cắt khe – U-15, phương án C). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-3 khi giới hạn tỷ lệ ≤ 0,90, TB-2 khi ≤ 0,87); chưa có optimizer thì chưa đánh dấu P4 đạt.
+- G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, chiều dài mép khuôn 1 m/m², hạng mục cố định nhập như dòng `user:`, bỏ cắt khe – U-15, phương án C). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-3 khi giới hạn tỷ lệ ≤ 0,90, TB-2 khi ≤ 0,87); `packages/optimizer/test/golden/g4-optimizer.test.ts` khóa tiêu chí này (25/12/2026).
 
 ## Quy tắc miền (bắt buộc)
 - Không tự đặt hệ số. Mọi giá trị tra bảng hoặc chọn theo điều kiện lấy từ packages/<tiêu chuẩn>/data/*.json, có source.
@@ -37,6 +37,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - Không làm tròn trong chuỗi tính. Không viết số dưới dạng chuỗi.
 - Đơn giá luôn kèm nguồn, kỳ công bố, ngày hiệu lực; không có thì đánh dấu giả định.
 - Giao diện: màu, phông, bề mặt chỉ lấy từ packages/ui (tokens.css đã duyệt); không viết mã màu trong apps/web (ESLint chặn). Kết luận đạt/không đạt lấy từ verdict của lõi, UI không tự so tỷ lệ. Xem docs/decisions/0003-p3-ui-foundation.md.
+- `packages/optimizer` không phụ thuộc tiêu chuẩn (không import tccs39 trong src/): dùng lại cho TCCS 38. Đạt/không đạt lấy từ hàm đánh giá của nơi gọi; thiếu đơn giá thì không xếp hạng, không coi là 0 đ.
 - Toán đồ (TCCS 38) chỉ lấy từ packages/nomograms; mọi thay đổi dữ liệu toán đồ phải chạy lại test đối chiếu Ví dụ D.1, D.2.
 
 ## Bảo mật và bản quyền (repo sẽ chuyển public)
