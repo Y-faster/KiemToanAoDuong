@@ -127,7 +127,7 @@ export const baseRequirementsSchema = dataFile(
 /** Chiều dày một lớp thi công của lớp móng: ngoài TCCS 39 (TCVN 8858, TCVN 8859), chỉ để thông tin và lọc theo lựa chọn của kỹ sư. */
 export const constructionLiftsSchema = dataFile(
   "construction-lifts",
-  z.strictObject({ material: z.enum(["granular", "cement-treated"]), maxLiftM: z.number().positive(), source: src }),
+  z.strictObject({ material: z.enum(["granular", "cement-treated"]), /** Mức thông thường khi nhỏ hơn maxLiftM; dày hơn mức này cần thiết bị lu hiện đại. */ usualLiftM: z.number().positive().optional(), maxLiftM: z.number().positive(), source: src }),
   { outsideStandard: z.literal(true) }
 ).extend({ standard: z.literal("TCVN 8858:2023; TCVN 8859:2023") });
 

@@ -22,7 +22,7 @@ import { ScatterChart } from "../ScatterChart";
 
 const vnd = (x: number): string => formatNumber(x, { maximumFractionDigits: 0 });
 const metres = (x: number): string => formatNumber(x, { maximumFractionDigits: 3 });
-const liftText = (data: Tccs39Data): string => data.constructionLifts.records.map((r) => `${SUBBASE_MATERIAL_LABEL[r.material].toLowerCase()} ≤ ${formatNumber(r.maxLiftM * 100)} cm (${r.source})`).join("; ");
+const liftText = (data: Tccs39Data): string => data.constructionLifts.records.map((r) => `${SUBBASE_MATERIAL_LABEL[r.material].toLowerCase()} ≤ ${formatNumber(r.maxLiftM * 100)} cm${r.usualLiftM === undefined ? "" : `, dày hơn ${formatNumber(r.usualLiftM * 100)} cm cần lu hiện đại`} (${r.source})`).join("; ");
 const MATERIALS = (["granular", "cement-treated"] as const).map((value) => ({ value, label: SUBBASE_MATERIAL_LABEL[value] }));
 
 /** Những thứ quyết định kết quả; đổi một trong số này thì kết quả đang hiện là của lần chạy cũ. */

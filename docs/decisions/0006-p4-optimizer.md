@@ -43,7 +43,7 @@ bền vững, so sánh 2–6 phương án, độ nhạy. Tiêu chí: tìm lại 
   BT nghèo, BTN chưa có căn cứ nên không tính.
 
 ## Còn chờ
-- Kỹ sư đối chiếu `construction-lifts.json` với bản gốc hai TCVN (đang lấy từ trang đăng lại, `reviewedByEngineer: false`).
+- Kỹ sư đối chiếu `construction-lifts.json` với bản gốc hai TCVN (agent độc lập đã đối chiếu 26/12/2026 với các bản đăng trên mạng, trị số khớp, chưa xem trực tiếp bản gốc; `reviewedByEngineer: false`).
 - Chi phí thêm khi phải chia lớp (lu, tưới ẩm, bảo dưỡng) chưa tính: chưa có định mức làm căn cứ.
 
 ## Hoãn lại
