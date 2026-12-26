@@ -10,6 +10,8 @@ describe("điều hướng bằng hash", () => {
     { view: "prices", projectId: "p/1" },
     { view: "segment", projectId: "p", segmentId: "s/1" },
     { view: "traffic", projectId: "p", segmentId: "s/1" },
+    { view: "optimize", projectId: "p", segmentId: "s" },
+    { view: "compare", projectId: "p", segmentId: "s" },
     { view: "alternative", projectId: "p", segmentId: "s", alternativeId: "a" }
   ];
   it.each(routes)("ghi rồi đọc lại: %o", (r) => expect(parseRoute(formatRoute(r))).toEqual(r));

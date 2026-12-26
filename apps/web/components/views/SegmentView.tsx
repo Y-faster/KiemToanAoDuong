@@ -93,18 +93,30 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
       <Panel
         title="Phương án kết cấu"
         actions={
-          <Button
-            variant="primary"
-            onClick={() => {
-              const blank = newAlternative(nextName("Phương án", names));
-              // Đoạn đã lập bảng quy đổi trục xe thì phương án mới lấy số giao thông từ bảng đó.
-              const a = s.traffic === null ? blank : linkAlternative(blank);
-              ctx.dispatch({ type: "add-alternative", projectId: p.id, segmentId: s.id, alternative: a });
-              open(a.id);
-            }}
-          >
-            <Plus aria-hidden size={16} /> Thêm phương án
-          </Button>
+          <div className="flex flex-wrap items-center justify-end gap-x-4 gap-y-2">
+            {s.alternatives.length > 0 && (
+              <a href={formatRoute({ view: "optimize", projectId: p.id, segmentId: s.id })} className="text-dense text-primary-text underline-offset-4 hover:underline">
+                Tối ưu
+              </a>
+            )}
+            {s.alternatives.length > 1 && (
+              <a href={formatRoute({ view: "compare", projectId: p.id, segmentId: s.id })} className="text-dense text-primary-text underline-offset-4 hover:underline">
+                So sánh
+              </a>
+            )}
+            <Button
+              variant="primary"
+              onClick={() => {
+                const blank = newAlternative(nextName("Phương án", names));
+                // Đoạn đã lập bảng quy đổi trục xe thì phương án mới lấy số giao thông từ bảng đó.
+                const a = s.traffic === null ? blank : linkAlternative(blank);
+                ctx.dispatch({ type: "add-alternative", projectId: p.id, segmentId: s.id, alternative: a });
+                open(a.id);
+              }}
+            >
+              <Plus aria-hidden size={16} /> Thêm phương án
+            </Button>
+          </div>
         }
       >
         {rows.length === 0 ? (
