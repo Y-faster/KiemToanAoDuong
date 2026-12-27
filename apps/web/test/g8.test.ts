@@ -72,6 +72,8 @@ describe("file nhập G8", () => {
     const tt = make(1000, edited).sheet.lines.find((l) => l.code === "TT");
     expect(tt?.laborPrice).toBeUndefined();
     expect(tt?.note).toContain("chưa đưa vào file");
+    const onlyPrice: Pricing = { ...book, items: book.items.map((i) => (i.id === "ref-surface-finish" ? { ...i, unitPrice: 25_000 } : i)) };
+    expect(make(1000, onlyPrice).sheet.lines.find((l) => l.code === "TT")?.laborPrice).toBeUndefined();
   });
 
   it("tên lớp ghi chiều dày của phương án; diện tích nhỏ thì báo G8 làm tròn", () => {

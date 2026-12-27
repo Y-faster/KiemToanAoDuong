@@ -67,6 +67,8 @@ describe("bộ đơn giá mẫu", () => {
     expect(missing(fill(plain), plain)).toEqual(["subbase:1"]);
     const fr45 = { ...g3, slab: { ...g3.slab, fr: 4.5 } };
     expect(missing(fill(fr45), fr45)).toContain("slab-concrete");
+    const weak = { ...g3, subbaseLayers: g3.subbaseLayers.map((l) => ({ ...l, E: 150 })) };
+    expect(missing(fill(weak), weak)).toEqual(["subbase:1"]);
     const stiff = { ...g3, base: { ...g3.base, Eb: 1500 } };
     expect(missing(fill(stiff), stiff)).toContain("base:cement-treated");
   });
