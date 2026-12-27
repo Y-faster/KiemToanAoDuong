@@ -101,3 +101,18 @@ test("phương án thiếu số liệu: không cho xuất, nêu ô còn thiếu"
   await expect(page.getByTestId("report-problems")).toContainText("Chưa nhập: Cấp đường");
   await expect(page.getByRole("button", { name: "Tải Word" })).toHaveCount(0);
 });
+
+test("tải file nhập G8: sheet Công trình, khối lượng theo diện tích", async ({ page }) => {
+  await openReport(page);
+  const panel = page.getByTestId("g8-panel");
+  await panel.getByLabel(/^Diện tích mặt đường/).fill("2.000");
+  await panel.getByLabel(/^Diện tích mặt đường/).blur();
+  await expect(panel.getByTestId("g8-notes")).toContainText("chưa có mã định mức");
+  const { name, bytes } = await download(page, "Tải file nhập G8");
+  expect(name).toMatch(/_nhap-g8\.xlsx$/);
+  const wb = new ExcelJS.Workbook();
+  await wb.xlsx.load(new Uint8Array(bytes).buffer);
+  const ws = wb.getWorksheet("Công trình");
+  expect(ws?.getCell("E7").value).toBe("TT");
+  expect(ws?.getCell("O8").value).toBe(480);
+});

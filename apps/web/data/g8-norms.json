@@ -1,0 +1,56 @@
+{
+  "normDocument": "38/2026/TT-BXD",
+  "checkedOn": "2026-12-27",
+  "norms": [
+    {
+      "code": "AD.11232",
+      "unit": "m3",
+      "g8Unit": "100m3",
+      "unitsPerNorm": 100
+    },
+    {
+      "code": "AD.12310",
+      "unit": "m3",
+      "g8Unit": "100m3",
+      "unitsPerNorm": 100
+    },
+    {
+      "code": "AD.24231",
+      "unit": "m2",
+      "g8Unit": "100m2",
+      "unitsPerNorm": 100
+    },
+    {
+      "code": "AF.82411",
+      "unit": "m2",
+      "g8Unit": "100m2",
+      "unitsPerNorm": 100
+    },
+    {
+      "code": "AF.69210",
+      "unit": "kg",
+      "g8Unit": "tấn",
+      "unitsPerNorm": 1000
+    },
+    {
+      "code": "AF.38216",
+      "unit": "m3",
+      "g8Unit": "m3",
+      "unitsPerNorm": 1,
+      "normCode": "AF.38210",
+      "mortarCode": "C3226"
+    },
+    {
+      "code": "AL.19110",
+      "unit": "m2",
+      "g8Unit": "100m2",
+      "unitsPerNorm": 100
+    },
+    {
+      "code": "AL.22121",
+      "unit": "m",
+      "g8Unit": "10m",
+      "unitsPerNorm": 10
+    }
+  ]
+}

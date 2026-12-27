@@ -10,6 +10,7 @@ import { buildReport, reportFileName } from "../../lib/report";
 import type { ProjectPatch } from "../../lib/workspace";
 import type { AppContext } from "../App";
 import { CheckboxField, TextField } from "../fields";
+import { G8Panel } from "../G8Panel";
 import { ReportPage } from "../ReportPage";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -134,6 +135,9 @@ export function ReportView({ ctx, project, segment, alternative }: { ctx: AppCon
             </div>
           )}
         </Panel>
+      </div>
+      <div className="print:hidden">
+        <G8Panel project={project} segment={segment} alternative={alternative} />
       </div>
       {memo !== null && (
         <div className="overflow-x-auto print:overflow-visible">
