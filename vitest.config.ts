@@ -15,13 +15,20 @@ export default defineConfig({
         test: {
           name: "unit",
           include: ["packages/*/test/**/*.test.ts", "apps/*/test/**/*.test.ts"],
-          exclude: ["packages/*/test/golden/**"]
+          exclude: ["packages/*/test/golden/**", "packages/*/test/recalc/**"]
         }
       },
       {
         test: {
           name: "golden",
           include: ["packages/*/test/golden/**/*.test.ts"]
+        }
+      },
+      {
+        // Hồ sơ XLSX tính lại bằng LibreOffice; tự bỏ qua khi máy không có soffice.
+        test: {
+          name: "recalc",
+          include: ["packages/*/test/recalc/**/*.test.ts"]
         }
       }
     ]

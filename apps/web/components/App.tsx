@@ -14,6 +14,7 @@ import { OptimizeView } from "./views/OptimizeView";
 import { PriceBookView } from "./views/PriceBookView";
 import { ProjectView } from "./views/ProjectView";
 import { ProjectsView } from "./views/ProjectsView";
+import { ReportView } from "./views/ReportView";
 import { SegmentView } from "./views/SegmentView";
 import { TrafficView } from "./views/TrafficView";
 
@@ -82,8 +83,8 @@ function WorkspaceApp() {
   const crumbs = breadcrumbs(workspace, route);
 
   return (
-    <div className="mx-auto grid max-w-[96rem] grid-cols-1 gap-4 p-4 lg:p-6">
-      <header className="glass-shell rounded-card flex flex-wrap items-center justify-between gap-3 px-5 py-3">
+    <div className="mx-auto grid max-w-[96rem] grid-cols-1 gap-4 p-4 lg:p-6 print:block print:max-w-none print:p-0">
+      <header className="glass-shell rounded-card flex print:hidden flex-wrap items-center justify-between gap-3 px-5 py-3">
         <div className="grid gap-0.5">
           <p className="text-caption font-semibold tracking-wide text-std-rigid">TCCS 39:2022/TCĐBVN · áo đường cứng BTXM</p>
           <nav aria-label="Đường dẫn" className="flex flex-wrap items-center gap-1 text-title font-semibold">
@@ -133,6 +134,7 @@ function view(route: Route, ctx: AppContext): ReactNode {
   if (route.view === "compare") return <CompareView key={segment.id} ctx={ctx} project={project} segment={segment} />;
   const alternative = segment.alternatives.find((a) => a.id === route.alternativeId);
   if (alternative === undefined) return <NotFound what="phương án" />;
+  if (route.view === "report") return <ReportView key={alternative.id} ctx={ctx} project={project} segment={segment} alternative={alternative} />;
   return <AlternativeView key={alternative.id} ctx={ctx} project={project} segment={segment} alternative={alternative} />;
 }
 
@@ -161,6 +163,6 @@ function breadcrumbs(ws: Workspace, r: Route): Array<{ label: string; route: Rou
   if (r.view === "optimize") return [...out, { label: "Tối ưu", route: r }];
   if (r.view === "compare") return [...out, { label: "So sánh", route: r }];
   const a = s?.alternatives.find((x) => x.id === r.alternativeId);
-  out.push({ label: a?.name || "Phương án chưa đặt tên", route: r });
-  return out;
+  out.push({ label: a?.name || "Phương án chưa đặt tên", route: { view: "alternative", projectId: r.projectId, segmentId: r.segmentId, alternativeId: r.alternativeId } });
+  return r.view === "report" ? [...out, { label: "Xuất hồ sơ", route: r }] : out;
 }

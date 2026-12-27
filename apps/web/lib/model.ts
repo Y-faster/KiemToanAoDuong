@@ -146,6 +146,24 @@ export const pricingSchema = z.strictObject({
   map: z.record(z.string(), z.string())
 });
 
+/** Dự án lưu trong localStorage (khoảng 5 MB) nên giới hạn dung lượng logo. */
+export const LOGO_MAX_CHARS = 400_000;
+
+/** Thông tin chỉ dùng cho hồ sơ xuất (thuyết minh, Excel thẩm tra); chung cho mọi phương án của dự án. */
+export const dossierSchema = z.strictObject({
+  /** Đơn vị lập hồ sơ. */
+  company: z.string(),
+  /** Logo đơn vị lập ở đầu trang: PNG dạng data URL đã thu nhỏ (lib/browser.ts); "" = không có. */
+  logo: z.string().max(LOGO_MAX_CHARS).regex(/^(data:image\/png;base64,[A-Za-z0-9+/=]+)?$/).default(""),
+  /** yyyy-mm-dd; "" = chưa nhập. */
+  documentDate: z.string(),
+  revision: z.string(),
+  /** Căn cứ thêm của dự án, mỗi dòng một căn cứ. */
+  extraBases: z.string(),
+  /** Kèm phụ lục chi phí /m². */
+  includeCost: z.boolean()
+});
+
 export const projectSchema = z.strictObject({
   id: z.string().min(1),
   name: z.string(),
@@ -156,7 +174,8 @@ export const projectSchema = z.strictObject({
   createdAt: z.string(),
   updatedAt: z.string(),
   segments: z.array(segmentSchema),
-  pricing: pricingSchema.default(() => newPricing(""))
+  pricing: pricingSchema.default(() => newPricing("")),
+  dossier: dossierSchema.default(newDossier)
 });
 
 export type SubbaseLayerDraft = z.infer<typeof subbaseLayerDraftSchema>;
@@ -168,6 +187,7 @@ export type UserLineDraft = z.infer<typeof userLineDraftSchema>;
 export type CostOptionsDraft = z.infer<typeof costOptionsDraftSchema>;
 export type PriceItemDraft = z.infer<typeof priceItemDraftSchema>;
 export type Pricing = z.infer<typeof pricingSchema>;
+export type Dossier = z.infer<typeof dossierSchema>;
 export type Segment = z.infer<typeof segmentSchema>;
 export type Project = z.infer<typeof projectSchema>;
 
@@ -197,6 +217,10 @@ export function newCostOptions(): CostOptionsDraft {
 
 export function newPricing(costDate: string): Pricing {
   return { region: "", costDate, items: [], map: {} };
+}
+
+export function newDossier(): Dossier {
+  return { company: "", logo: "", documentDate: "", revision: "", extraBases: "", includeCost: false };
 }
 
 export function newPriceItem(name = "", unit: PriceItemDraft["unit"] = null, id: string = newId()): PriceItemDraft {
@@ -261,7 +285,7 @@ export function newSegment(name: string, id: string = newId()): Segment {
 
 export function newProject(name: string, now: Date = new Date(), id: string = newId()): Project {
   const t = now.toISOString();
-  return { id, name, owner: "", location: "", preparedBy: "", checkedBy: "", createdAt: t, updatedAt: t, segments: [], pricing: newPricing(localDate(now)) };
+  return { id, name, owner: "", location: "", preparedBy: "", checkedBy: "", createdAt: t, updatedAt: t, segments: [], pricing: newPricing(localDate(now)), dossier: newDossier() };
 }
 
 /** Bản sao phương án với id mới (nhân bản để thử phương án khác). */

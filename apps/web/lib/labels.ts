@@ -1,59 +1,18 @@
 import type { PriceSource, PriceStatus, PriceUnit } from "@kiemtoan/pave-common";
-import type { CheckStatus, PavementInput, TrafficClass, TrafficInput } from "@kiemtoan/tccs39";
+import type { TrafficInput } from "@kiemtoan/tccs39";
 
 /* Nhãn tiếng Việt cho các giá trị liệt kê của lõi. Chỉ là chữ hiển thị, không mang số liệu tính toán. */
 
-export const ROAD_CLASS_LABEL: Record<PavementInput["roadClass"], string> = {
-  expressway: "Đường cao tốc",
-  I: "Cấp I",
-  II: "Cấp II",
-  III: "Cấp III",
-  IV: "Cấp IV",
-  V: "Cấp V",
-  VI: "Cấp VI"
-};
-
-export const SHOULDER_LABEL: Record<PavementInput["shoulder"], string> = {
-  "same-thickness": "Lề gia cố cùng chiều dày tấm",
-  thinner: "Lề gia cố mỏng hơn tấm",
-  flexible: "Lề mềm (BTN hoặc lề đất)"
-};
-
-export const AGGREGATE_LABEL: Record<PavementInput["slab"]["aggregate"], string> = {
-  silica: "Đá silic",
-  sandstone: "Sa thạch",
-  gravel: "Cuội sỏi",
-  granite: "Granit",
-  limestone: "Đá vôi"
-};
-
-export const BASE_TYPE_LABEL: Record<PavementInput["base"]["type"], string> = {
-  granular: "Cấp phối đá dăm (móng hạt)",
-  "cement-treated": "CPĐD gia cố xi măng",
-  "lean-concrete": "Bê tông nghèo",
-  asphalt: "Bê tông nhựa"
-};
-
-export const SUBBASE_MATERIAL_LABEL: Record<NonNullable<PavementInput["subbaseLayers"][number]["material"]>, string> = {
-  granular: "Vật liệu hạt",
-  "cement-treated": "Gia cố xi măng"
-};
-
-export const TRAFFIC_CLASS_LABEL: Record<TrafficClass, string> = {
-  light: "Nhẹ",
-  medium: "Trung bình",
-  heavy: "Nặng",
-  "very-heavy": "Rất nặng",
-  extreme: "Cực nặng"
-};
-
-export const CHECK_STATUS_TEXT: Record<CheckStatus, string> = {
-  pass: "Đạt",
-  fail: "Không đạt",
-  warning: "Cảnh báo",
-  "not-required": "Không xét",
-  "not-evaluated": "Chưa đánh giá"
-};
+// Nhãn dùng chung với hồ sơ xuất (packages/report), giữ một nguồn để màn hình và thuyết minh gọi cùng một tên.
+export {
+  AGGREGATE_LABEL,
+  BASE_TYPE_LABEL,
+  CHECK_STATUS_TEXT,
+  ROAD_CLASS_LABEL,
+  SHOULDER_LABEL,
+  SUBBASE_MATERIAL_LABEL,
+  TRAFFIC_CLASS_LABEL
+} from "@kiemtoan/report/labels";
 
 /** Đường dẫn ô nhập → nhãn, dùng cho danh sách thiếu dữ liệu và lỗi schema. */
 export const FIELD_LABEL: Record<string, string> = {

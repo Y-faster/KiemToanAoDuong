@@ -56,6 +56,25 @@ jobs:
           PY
           fi
 
+  recalc:
+    name: XLSX tính lại (LibreOffice)
+    runs-on: ubuntu-latest
+    # File Excel thẩm tra xuất không kèm kết quả, LibreOffice tự tính lại, mọi đại lượng phải trùng lõi (P5).
+    steps:
+      - uses: actions/checkout@v5
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v5
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Cài LibreOffice Calc
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends libreoffice-calc
+      - name: Tính lại và đối chiếu
+        run: pnpm test:recalc
+        env:
+          REQUIRE_SOFFICE: "1"
+
   web:
     name: Web (build, E2E)
     runs-on: ubuntu-latest
