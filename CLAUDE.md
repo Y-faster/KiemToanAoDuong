@@ -40,7 +40,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - Đơn giá luôn kèm nguồn, kỳ công bố, ngày hiệu lực; không có thì đánh dấu giả định.
 - Giao diện: màu, phông, bề mặt chỉ lấy từ packages/ui (tokens.css đã duyệt); không viết mã màu trong apps/web (ESLint chặn). Kết luận đạt/không đạt lấy từ verdict của lõi, UI không tự so tỷ lệ. Xem docs/decisions/0003-p3-ui-foundation.md.
 - `packages/optimizer` không phụ thuộc tiêu chuẩn (không import tccs39 trong src/): dùng lại cho TCCS 38. Đạt/không đạt lấy từ hàm đánh giá của nơi gọi; thiếu đơn giá thì không xếp hạng, không coi là 0 đ.
-- `packages/report` chỉ trình bày kết quả của lõi, không tự tính hay tự kết luận; hồ sơ không được lộ mã việc nội bộ (U-xx), ô bảng tính, ngày chốt (test quét). Đổi công thức lõi thì sửa cả công thức Excel (`src/tccs39/workbook.ts`) đến khi `pnpm test:recalc` xanh.
+- `packages/report` chỉ trình bày kết quả của lõi, không tự tính hay tự kết luận; hồ sơ không được lộ mã việc nội bộ (U-xx), ô bảng tính, ngày chốt (test quét). Thuyết minh nộp không nhắc phần mềm, phiên bản lõi hay bảng tra; lưu ý đó chỉ hiện trên màn hình (anh Yan, 27/12/2026). Ký hiệu vật liệu lấy từ `src/hatches.ts` theo mẫu đã duyệt, không tự vẽ mẫu mới. Đổi công thức lõi thì sửa cả công thức Excel (`src/tccs39/workbook.ts`) đến khi `pnpm test:recalc` xanh.
 - Toán đồ (TCCS 38) chỉ lấy từ packages/nomograms; mọi thay đổi dữ liệu toán đồ phải chạy lại test đối chiếu Ví dụ D.1, D.2.
 
 ## Bảo mật và bản quyền (repo sẽ chuyển public)

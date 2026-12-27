@@ -4,7 +4,7 @@ import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { docxBytes } from "../src/docx.js";
 import { buildRigidWorkbook } from "../src/tccs39/workbook.js";
-import { buildRigidMemo, parseInline, publicWording, sectionDrawing, type ReportDocument, type RigidReportInput } from "../src/index.js";
+import { buildRigidMemo, parseInline, publicWording, sectionDrawing, sectionLayers, type ReportDocument, type RigidReportInput } from "../src/index.js";
 import { CASES, goldenInput, goldenTraffic, report } from "./fixtures.js";
 
 const G3 = goldenInput("G3-sheet-current.json");
@@ -37,10 +37,17 @@ describe("Thuyết minh áo đường cứng", () => {
       "7. CẤU TẠO KHE NỐI ĐỀ XUẤT",
       "8. KẾT LUẬN VÀ KIẾN NGHỊ",
       "PHỤ LỤC A. NHẬN ĐỊNH KỸ THUẬT VÀ GIÁ TRỊ DO KỸ SƯ CHỌN",
-      "PHỤ LỤC B. BẢNG TRUY VẾT TÍNH TOÁN",
-      "PHỤ LỤC C. PHIÊN BẢN PHẦN MỀM VÀ BẢNG TRA"
+      "PHỤ LỤC B. BẢNG TRUY VẾT TÍNH TOÁN"
     ]);
     expect(doc.blocks.some((b) => b.kind === "figure")).toBe(true);
+  });
+
+  // Kỹ sư chốt 27/12/2026: thuyết minh nộp không nhắc phần mềm, phiên bản lõi hay bảng tra; cảnh báo chỉ hiện trên màn hình.
+  it.each(Object.keys(CASES))("%s: không nhắc phần mềm và phiên bản", (id) => {
+    const make = CASES[id];
+    if (make === undefined) throw new Error(id);
+    const all = texts(buildRigidMemo(make())).join("\n");
+    expect(all).not.toMatch(/phần mềm|lõi tính|0\.0\.0\+test/i);
   });
 
   it("G3: tỷ lệ sử dụng 97,9% và 90,7% như bảng tính gốc", () => {
@@ -267,5 +274,15 @@ describe("Sơ đồ kết cấu", () => {
       expect(d.svg).not.toMatch(/NaN|undefined/);
       expect(d.heightPx).toBeGreaterThan(0);
     }
+  });
+
+  it("ký hiệu vật liệu theo mẫu đã duyệt", () => {
+    const hatches = (base: RigidReportInput["input"]["base"], material?: "granular" | "cement-treated") =>
+      sectionLayers({ ...G3, base, subbaseLayers: [{ h: 0.15, E: 260, ...(material === undefined ? {} : { material }) }] }, 0.246).map((l) => l.hatch);
+    const common = { hb: 0.18, muB: 0.2 };
+    expect(hatches({ type: "granular", hb: 0.18, Eb: 300 }, "granular")).toEqual(["hatch-btxm", "hatch-cpdd1", "hatch-cpdd2", null]);
+    expect(hatches({ type: "cement-treated", ...common, Eb: 1300, asphaltInterlayer: true }, "cement-treated")).toEqual(["hatch-btxm", "hatch-btn-fine", "hatch-cpdd-cem", "hatch-cpdd-cem", null]);
+    expect(hatches({ type: "lean-concrete", ...common, Eb: 21000, fbr: 2.5, asphaltInterlayer: false })).toEqual(["hatch-btxm", "hatch-btxm", "hatch-cpdd2", null]);
+    expect(hatches({ type: "asphalt", ...common, Eb: 4000, asphaltInterlayer: false })).toEqual(["hatch-btxm", "hatch-btn-medium", "hatch-cpdd2", null]);
   });
 });

@@ -23,6 +23,9 @@ test("xem trước đủ 8 mục, thông tin hồ sơ nhập vào hiện ngay v�
   for (let i = 1; i <= 8; i++) await expect(memo.getByRole("heading", { name: new RegExp(`^${i}\\. `) })).toHaveCount(1);
   await expect(memo).toContainText("tỷ lệ sử dụng 97,9%");
   await expect(memo).toContainText("KẾT LUẬN: ĐẠT");
+  // Lưu ý phần mềm chỉ hiện trên màn hình, không vào thuyết minh nộp.
+  await expect(page.getByTestId("report-disclaimer")).toContainText("Phần mềm chỉ hỗ trợ tính toán");
+  await expect(memo).not.toContainText(/phần mềm|lõi tính/i);
   await page.getByLabel("Đơn vị lập").fill("Đơn vị tư vấn mẫu");
   await page.getByLabel("Căn cứ thêm của dự án").fill("Hồ sơ khảo sát địa chất bước TKKT");
   await expect(memo).toContainText("Hồ sơ khảo sát địa chất bước TKKT");
@@ -66,6 +69,7 @@ test("bản in: chỉ còn tờ hồ sơ khổ A4, nhiều trang", async ({ page
   await expect(page.getByRole("button", { name: "Tải Word" })).toBeHidden();
   await expect(page.getByRole("navigation", { name: "Đường dẫn" })).toBeHidden();
   await expect(page.getByTestId("report-page")).toBeVisible();
+  await expect(page.getByTestId("report-disclaimer")).toBeHidden();
   const pdf = (await page.pdf({ preferCSSPageSize: true })).toString("latin1");
   expect(pdf.match(/\/Type\s*\/Page\b(?!s)/g)?.length ?? 0).toBeGreaterThan(5);
   expect(pdf).toMatch(/\/MediaBox\s*\[0 0 59[45](\.\d+)? 84[12](\.\d+)?\]/);

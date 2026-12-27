@@ -79,6 +79,16 @@ export function ReportView({ ctx, project, segment, alternative }: { ctx: AppCon
           </div>
         </Panel>
         <Panel title="Tải hồ sơ">
+          <div className="mb-3 grid gap-1 text-dense" role="note" data-testid="report-disclaimer">
+            <div><StatusBadge status="near" label="Phần mềm chỉ hỗ trợ tính toán" /></div>
+            <p>Kỹ sư thiết kế chịu trách nhiệm về số liệu đầu vào, việc áp dụng tiêu chuẩn và kết luận của hồ sơ. Lưu ý này không in vào thuyết minh.</p>
+            {report.ok && (
+              <details className="text-ink-2">
+                <summary className="cursor-pointer">Phiên bản lõi tính {report.input.engine.coreVersion} và bảng tra</summary>
+                <p>{report.input.engine.data.map((d) => `${d.id} ${d.dataVersion}`).join("; ")}</p>
+              </details>
+            )}
+          </div>
           {report.ok ? (
             <div className="grid gap-3">
               <div className="flex flex-wrap gap-2">

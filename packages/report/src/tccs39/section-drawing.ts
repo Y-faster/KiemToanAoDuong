@@ -1,5 +1,6 @@
 import type { PavementInput } from "@kiemtoan/tccs39";
 import { upTo } from "../format.js";
+import { hatchRect, type HatchId } from "../hatches.js";
 import { BASE_TYPE_LABEL, SUBBASE_MATERIAL_LABEL } from "./labels.js";
 
 /*
@@ -12,27 +13,36 @@ export interface SectionLayer {
   detail: string;
   /** Chiều dày (m); null = lớp không ghi chiều dày trong đầu vào (BTN cách ly) hoặc nền đất. */
   thickness: number | null;
-  pattern: "concrete" | "asphalt" | "cement-treated" | "granular" | "soil";
+  /** Ký hiệu vật liệu đã duyệt; null = nền đất, vẽ nét đất tự nhiên, không tô. */
+  hatch: HatchId | null;
 }
+
+/** BT nghèo, BTĐL chưa có ký hiệu riêng trong mẫu đã duyệt: dùng ký hiệu bê tông xi măng, phân biệt bằng chữ chú thích. */
+const BASE_HATCH: Record<PavementInput["base"]["type"], HatchId> = {
+  granular: "hatch-cpdd1",
+  "cement-treated": "hatch-cpdd-cem",
+  "lean-concrete": "hatch-btxm",
+  asphalt: "hatch-btn-medium"
+};
 
 export function sectionLayers(input: PavementInput, hDesign: number): SectionLayer[] {
   const { slab, base, subbaseLayers, E0 } = input;
   const layers: SectionLayer[] = [
-    { name: "Tầng mặt BTXM", detail: `f_r = ${upTo(slab.fr)} MPa; h_tk = h_c + mài mòn, h_c = ${upTo(slab.hc * 100)} cm`, thickness: hDesign, pattern: "concrete" }
+    { name: "Tầng mặt BTXM", detail: `f_r = ${upTo(slab.fr)} MPa; h_tk = h_c + mài mòn, h_c = ${upTo(slab.hc * 100)} cm`, thickness: hDesign, hatch: "hatch-btxm" }
   ];
-  if (base.type !== "granular" && base.asphaltInterlayer) layers.push({ name: "Lớp BTN cách ly", detail: "Điều 5.2.4", thickness: null, pattern: "asphalt" });
+  if (base.type !== "granular" && base.asphaltInterlayer) layers.push({ name: "Lớp BTN cách ly", detail: "Điều 5.2.4", thickness: null, hatch: "hatch-btn-fine" });
   layers.push({
     name: `Móng trên: ${BASE_TYPE_LABEL[base.type]}`,
     detail: `E_b = ${upTo(base.Eb)} MPa`,
     thickness: base.hb,
-    pattern: base.type === "granular" ? "granular" : base.type === "asphalt" ? "asphalt" : base.type === "lean-concrete" ? "concrete" : "cement-treated"
+    hatch: BASE_HATCH[base.type]
   });
   subbaseLayers.forEach((l, i) => {
     const material = l.material === undefined ? "" : `: ${SUBBASE_MATERIAL_LABEL[l.material].toLowerCase()}`;
     const name = subbaseLayers.length > 1 ? `Móng dưới lớp ${i + 1}` : "Móng dưới";
-    layers.push({ name: `${name}${material}`, detail: `E = ${upTo(l.E)} MPa`, thickness: l.h, pattern: l.material === "cement-treated" ? "cement-treated" : "granular" });
+    layers.push({ name: `${name}${material}`, detail: `E = ${upTo(l.E)} MPa`, thickness: l.h, hatch: l.material === "cement-treated" ? "hatch-cpdd-cem" : "hatch-cpdd2" });
   });
-  layers.push({ name: "Nền đất", detail: `E_0 = ${upTo(E0)} MPa`, thickness: null, pattern: "soil" });
+  layers.push({ name: "Nền đất", detail: `E_0 = ${upTo(E0)} MPa`, thickness: null, hatch: null });
   return layers;
 }
 
@@ -50,31 +60,12 @@ function svgText(text: string): string {
   return esc(text).replace(/_([\p{L}\p{Nd}]+)([^_]*)/gu, '<tspan font-size="10" dy="3">$1</tspan><tspan dy="-3">$2</tspan>');
 }
 
-/** Một ô ký hiệu vật liệu (rộng × cao, nét vẽ). */
-const TILES: Record<SectionLayer["pattern"], { w: number; h: number; body: string }> = {
-  concrete: {
-    w: 26,
-    h: 26,
-    body: '<path d="M5 5l5 2l-4 4zM17 15l5 1l-3 4z" fill="none" stroke="#000" stroke-width=".8"/><circle cx="19" cy="6" r=".9"/><circle cx="7" cy="19" r=".9"/><circle cx="13" cy="12" r=".7"/>'
-  },
-  asphalt: { w: 10, h: 10, body: '<path d="M0 0L10 10M10 0L0 10" stroke="#000" stroke-width=".8"/>' },
-  granular: { w: 20, h: 18, body: '<path d="M2 3h7l-3.5 6zM12 11h6l-3 5z" fill="none" stroke="#000" stroke-width=".8"/>' },
-  "cement-treated": {
-    w: 20,
-    h: 18,
-    body: '<path d="M2 3h7l-3.5 6zM12 11h6l-3 5z" fill="none" stroke="#000" stroke-width=".8"/><circle cx="15" cy="5" r="1"/><circle cx="5" cy="14" r="1"/>'
-  },
-  soil: { w: 16, h: 12, body: '<path d="M0 12L6 2M5 12L11 2M10 12L16 2" stroke="#000" stroke-width=".7"/>' }
-};
-
-/**
- * Lát ký hiệu vật liệu trong khung lớp bằng nét vẽ thật, không dùng <pattern>: trình duyệt đổi <pattern> thành ảnh mờ khi in PDF.
- */
-function hatch(pattern: SectionLayer["pattern"], y: number, h: number, id: string): string {
-  const { w, h: th, body } = TILES[pattern];
-  const tiles: string[] = [];
-  for (let ty = y; ty < y + h; ty += th) for (let x = LEFT; x < LEFT + BODY; x += w) tiles.push(`<g transform="translate(${x} ${ty})">${body}</g>`);
-  return `<g clip-path="url(#${id})">${tiles.join("")}</g>`;
+/** Nền đất như mẫu đã duyệt: hai cạnh bên và nét lượn cắt đáy, không tô. */
+function soilOutline(y: number, h: number): string {
+  const right = LEFT + BODY;
+  const bottom = y + h - 8;
+  const wave = Array.from({ length: 5 }, () => `q${BODY / 20} -8 ${BODY / 10} 0t${BODY / 10} 0`).join("");
+  return `<path data-layer="soil" d="M${LEFT} ${y}V${bottom}${wave}M${right} ${y}V${bottom}" fill="none" stroke="#000" stroke-width="1.2"/>`;
 }
 
 export interface SectionDrawing {
@@ -90,13 +81,12 @@ export function sectionDrawing(input: PavementInput, hDesign: number): SectionDr
   for (const [i, l] of sectionLayers(input, hDesign).entries()) {
     const h = l.thickness === null ? THIN_HEIGHT : Math.max(MIN_HEIGHT, l.thickness * PX_PER_M);
     const mid = y + h / 2;
-    const clip = `lop-${i + 1}`;
-    defs.push(`<clipPath id="${clip}"><rect x="${LEFT}" y="${y}" width="${BODY}" height="${h}"/></clipPath>`);
-    parts.push(hatch(l.pattern, y, h, clip));
-    if (l.pattern === "soil") {
-      parts.push(`<line x1="${LEFT}" y1="${y}" x2="${LEFT + BODY}" y2="${y}" stroke="#000" stroke-width="1.5"/>`);
+    if (l.hatch === null) {
+      parts.push(soilOutline(y, h));
     } else {
-      parts.push(`<rect x="${LEFT}" y="${y}" width="${BODY}" height="${h}" fill="none" stroke="#000" stroke-width="1.5"/>`);
+      const clip = `lop-${i + 1}`;
+      defs.push(`<clipPath id="${clip}"><rect x="${LEFT}" y="${y}" width="${BODY}" height="${h}"/></clipPath>`);
+      parts.push(hatchRect(l.hatch, LEFT, y, BODY, h, clip), `<rect x="${LEFT}" y="${y}" width="${BODY}" height="${h}" fill="none" stroke="#000" stroke-width="1.5"/>`);
     }
     if (l.thickness !== null) {
       const x = LEFT - 16;

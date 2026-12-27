@@ -225,13 +225,6 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
     blocks.push(...costBlocks(r.cost));
   }
 
-  appendix("PHIÊN BẢN PHẦN MỀM VÀ BẢNG TRA");
-  blocks.push({
-    kind: "bullets",
-    items: [`Lõi tính: ${r.engine.coreVersion}`, `Bảng tra: ${r.engine.data.map((d) => `${d.id} ${d.dataVersion}`).join("; ")}`]
-  });
-  p("Phần mềm là công cụ hỗ trợ tính toán. Kỹ sư thiết kế chịu trách nhiệm về số liệu đầu vào, việc áp dụng tiêu chuẩn và kết luận của hồ sơ.");
-
   return {
     title: "THUYẾT MINH TÍNH TOÁN KIỂM TOÁN KẾT CẤU ÁO ĐƯỜNG CỨNG (MẶT ĐƯỜNG BTXM)",
     subtitle: "Theo TCCS 39:2022/TCĐBVN: Điều 8 (kiểm toán cường độ) và Phụ lục A (quy đổi tải trọng trục)",
@@ -246,7 +239,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
       ["Ngày lập / Phiên bản", `${h.documentDate === "" ? missing : dateText(h.documentDate)} / ${orMissing(h.revision)}`]
     ],
     blocks,
-    footer: `TCCS 39:2022/TCĐBVN, lõi tính ${r.engine.coreVersion}`
+    footer: "TCCS 39:2022/TCĐBVN"
   };
 }
 
@@ -448,7 +441,7 @@ function uncheckedFbr({ input, strength }: RigidReportInput, data: Tccs39Data): 
   const { base } = input;
   const min = data.baseRequirements.records.find((x) => x.trafficClasses.includes(strength.values.trafficClass))?.requirements.fbrMinMPa;
   if (base.type !== "lean-concrete" || min === undefined) return null;
-  return `Phần mềm chưa kiểm tra f_br tối thiểu của móng trên: Bảng 3 yêu cầu ${entered(min, 1)} MPa cho quy mô ${TRAFFIC_CLASS_LABEL[strength.values.trafficClass].toLowerCase()}, giá trị nhập là ${entered(base.fbr, 1)} MPa. Người kiểm tra đối chiếu riêng mục này.`;
+  return `Hồ sơ này chưa kiểm tra f_br tối thiểu của móng trên: Bảng 3 yêu cầu ${entered(min, 1)} MPa cho quy mô ${TRAFFIC_CLASS_LABEL[strength.values.trafficClass].toLowerCase()}, giá trị nhập là ${entered(base.fbr, 1)} MPa. Người kiểm tra đối chiếu riêng mục này.`;
 }
 
 function conclusion(r: RigidReportInput, data: Tccs39Data): Block[] {

@@ -226,7 +226,7 @@ Cần phân biệt ba loại số liệu giá, vì chúng không thay thế đư
 
 - Đăng nhập; dự án lưu trên máy chủ, vẫn giữ được chế độ tính offline trên trình duyệt.
 - Chia sẻ dự án bằng liên kết chỉ xem, phục vụ thẩm tra.
-- Mọi kết quả và thuyết minh ghi phiên bản lõi, phiên bản bảng tra và tiêu chuẩn áp dụng.
+- File dự án, màn hình và Excel thẩm tra ghi phiên bản lõi, màn hình và file dự án ghi cả phiên bản bảng tra. Thuyết minh nộp chỉ ghi tiêu chuẩn áp dụng, không nhắc phần mềm (anh Yan, 27/12/2026).
 - Điều khoản sử dụng và miễn trừ trách nhiệm hiển thị trước lần dùng đầu và in trên thuyết minh.
 - Kênh góp ý / báo lỗi công thức có kèm file dự án để tái hiện.
 

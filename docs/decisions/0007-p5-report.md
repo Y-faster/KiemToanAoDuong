@@ -32,6 +32,12 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
 10. Thư viện `docx`, `exceljs` chỉ nạp khi bấm tải. Hình mặt cắt vẽ SVG bằng nét thật (không `<pattern>`, vì trình duyệt in `<pattern>` thành ảnh mờ),
     nhúng vào Word dưới dạng PNG.
 
+11. **Thuyết minh nộp không nhắc phần mềm** (anh Yan, 27/12/2026): bỏ phụ lục phiên bản phần mềm và bảng tra, bỏ phiên bản lõi ở chân trang,
+    vì phần mềm chưa được công nhận hợp pháp, chỉ hỗ trợ tính toán. Lưu ý trách nhiệm và phiên bản lõi, bảng tra hiện trên màn "Xuất hồ sơ";
+    Excel thẩm tra vẫn ghi phiên bản lõi vì có cột đối chiếu. Test quét thuyết minh.
+12. **Ký hiệu vật liệu của Hình 1 theo mẫu đã duyệt 10/12/2026** (`src/hatches.ts`, tên như trong tokens.css). Mẫu chưa có ký hiệu riêng cho
+    bê tông nghèo, BTĐL: tạm dùng ký hiệu BTXM. BTN cách ly dùng ký hiệu hạt mịn, móng BTN dùng hạt trung vì đầu vào không khai báo cỡ hạt.
+
 ## Còn mở
 - **f_br tối thiểu của Bảng 3** (móng BT nghèo, quy mô rất nặng và cực nặng): lõi chưa kiểm tra. Hồ sơ ghi rõ mục này chưa kiểm tra; thêm vào lõi hay không
   chờ kỹ sư quyết (docs/decisions/0002, U-16).

@@ -40,7 +40,7 @@ export interface ReportDocument {
   /** Khối thông tin đầu thuyết minh (dự án, hạng mục, ngày lập…). */
   meta: ReadonlyArray<readonly [label: string, value: string]>;
   blocks: readonly Block[];
-  /** Dòng chân trang (phiên bản lõi, tiêu chuẩn). */
+  /** Dòng chân trang (tiêu chuẩn áp dụng). */
   footer: string;
 }
 
