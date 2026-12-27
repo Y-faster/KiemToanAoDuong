@@ -84,7 +84,7 @@ export function G8Panel({ project, segment, alternative }: { project: Project; s
             <li>Tạo công trình mới, đổi bộ định mức sang {G8_NORMS.normDocument}.</li>
             <li>Vào File &gt; Lấy công trình từ Excel, chọn file, chọn kiểu &quot;Dự toán G8 - phiên bản 2020, từ 09/11/2024. Unicode&quot;.</li>
             <li>Kiểm tra sheet &quot;Công trình&quot;, dòng công tác đầu là 6, phông UNICODE, tích &quot;Có lấy diễn giải KL&quot; rồi bấm Chấp nhận.</li>
-            <li>Áp giá vật tư, nhân công, máy trong G8: file chỉ mang đơn giá của dòng tạm tính.</li>
+            <li>Áp giá vật tư, nhân công, máy trong G8: file không mang đơn giá.</li>
           </ol>
           <p className="text-ink-2">Mã định mức lấy từ sổ đơn giá. G8 làm tròn khối lượng 4 số lẻ nên không nhập diện tích quá nhỏ.</p>
         </div>

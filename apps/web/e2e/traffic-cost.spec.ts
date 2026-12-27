@@ -113,6 +113,6 @@ test("dùng đơn giá mẫu: chỉ gán công tác đúng vật liệu, đủ g
   await expect(page.getByTestId("cost-progress")).toContainText(`Đã có đơn giá cho ${works - 1}/${works}`);
   // Người dùng tự chọn đơn giá CPĐD có sẵn trong sổ cho lớp móng dưới.
   await page.getByTestId("cost-table").locator("tr", { hasText: "Móng dưới lớp 1" }).getByRole("combobox").selectOption({ label: "Móng dưới CPĐD, K ≥ 0,98" });
-  await expect(page.getByTestId("cost-total")).toContainText("963.");
+  await expect(page.getByTestId("cost-total")).toContainText("841.");
   await expect(page.getByTestId("cost-panel")).toContainText("SƠ BỘ");
 });

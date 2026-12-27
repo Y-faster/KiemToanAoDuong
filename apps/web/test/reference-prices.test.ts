@@ -30,14 +30,15 @@ describe("bộ đơn giá mẫu", () => {
       if (!b.ok) throw new Error(`${d.name}: ${b.problems.join("; ")}`);
       expect(b.item.assumption).toBe(true);
       expect(b.item.source?.issuedOn).toBe(REFERENCE_PRICES.issuedOn);
-      if (d.id === "ref-surface-finish") expect(b.item).toMatchObject({ unitPrice: 5000, source: { kind: "other" } });
+      const included = REFERENCE_PRICES.items.find((r) => r.id === d.id)?.includedIn;
+      if (included !== undefined) expect(b.item).toMatchObject({ unitPrice: 0, note: expect.stringContaining(included) });
       else expect(b.item.normCode).toMatch(/^A[DFL]\.\d{5}$/);
     }
   });
 
   it("quy đổi đơn vị định mức; khối lượng dự toán mẫu ra đúng chi phí trực tiếp đã lập", () => {
     const price = new Map(fill(g3).items.map((i) => [i.id, i.unitPrice ?? Number.NaN]));
-    // Khối lượng trong dự toán mẫu (đã đổi sang m³, m², kg, m); G8 làm tròn từng dòng đến đồng.
+    // 958.840 đ của dự toán lập đầu, trừ 117.269 đ bảo dưỡng AL.19110 tính trùng. Khối lượng trong dự toán mẫu (đã đổi sang m³, m², kg, m); G8 làm tròn từng dòng đến đồng.
     const sample: Record<string, number> = {
       "ref-slab-concrete-m400": 0.24,
       "ref-base-cement-treated-5": 0.18,
@@ -45,12 +46,11 @@ describe("bộ đơn giá mẫu", () => {
       "ref-tack-coat": 1,
       "ref-formwork": 0.1,
       "ref-dowel-bars": 2,
-      "ref-curing": 1,
       "ref-transverse-joint-cut": 0.222,
       "ref-longitudinal-joint-cut": 0.25
     };
     const total = Object.entries(sample).reduce((s, [id, q]) => s + q * (price.get(id) ?? Number.NaN), 0);
-    expect(Math.abs(total - 958_840)).toBeLessThan(5);
+    expect(Math.abs(total - 841_571)).toBeLessThan(5);
   });
 
   it("đúng vật liệu dự toán mẫu thì đủ đơn giá, tổng ghi sơ bộ", () => {
@@ -58,15 +58,18 @@ describe("bộ đơn giá mẫu", () => {
     expect(missing(book, g3)).toEqual([]);
     const { ev } = evaluate(book, g3);
     expect(ev.result?.provisional).toBe(true);
-    expect(ev.result?.lines.find((l) => l.work === "surface-finish")?.amount).toBe(5000);
-    // Lệch dự toán mẫu (958.840 + 5.000 đ) dưới 0,1% do G8 làm tròn khối lượng ván khuôn, thép, khe.
-    expect(Math.abs((ev.result?.total ?? 0) / 963_840 - 1)).toBeLessThan(0.001);
+    for (const work of ["surface-finish", "curing"]) expect(ev.result?.lines.find((l) => l.work === work)?.amount).toBe(0);
+    // Lệch dự toán mẫu dưới 0,1% do G8 làm tròn khối lượng ván khuôn, thép, khe.
+    expect(Math.abs((ev.result?.total ?? 0) / 841_571 - 1)).toBeLessThan(0.001);
   });
 
   it("vật liệu khác dự toán mẫu thì không gán", () => {
     expect(missing(fill(plain), plain)).toEqual(["subbase:1"]);
     const fr45 = { ...g3, slab: { ...g3.slab, fr: 4.5 } };
-    expect(missing(fill(fr45), fr45)).toContain("slab-concrete");
+    // Chưa có mã BTXM thì cũng không coi tạo nhám, bảo dưỡng là đã gồm.
+    expect(missing(fill(fr45), fr45)).toEqual(["slab-concrete", "surface-finish", "curing"]);
+    const other = { ...fill(g3), map: { [evaluate(newPricing(DATE), g3).ev.rows[0]?.key.key ?? ""]: "ref-base-cement-treated-5" } };
+    expect(missing(fill(g3, other), g3)).toEqual(["surface-finish", "curing"]);
     const weak = { ...g3, subbaseLayers: g3.subbaseLayers.map((l) => ({ ...l, E: 150 })) };
     expect(missing(fill(weak), weak)).toEqual(["subbase:1"]);
     const stiff = { ...g3, base: { ...g3.base, Eb: 1500 } };

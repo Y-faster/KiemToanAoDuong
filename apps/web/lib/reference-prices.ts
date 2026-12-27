@@ -27,8 +27,8 @@ const referenceSchema = z.strictObject({
       unit: priceUnitSchema,
       /** Bỏ trống khi chưa có mã định mức phù hợp. */
       normCode: z.string().min(1).optional(),
-      /** Có khi đơn giá do kỹ sư ước tính, không lấy từ dự toán mẫu. */
-      engineerEstimate: z.strictObject({ by: z.string().min(1), on: z.iso.date() }).optional(),
+      /** Công tác đã nằm trong thành phần công việc của mã này nên đơn giá riêng bằng 0. */
+      includedIn: z.string().min(1).optional(),
       /** Số đơn vị khối lượng của phần mềm trong một đơn vị định mức (100 m³, tấn, 10 m). */
       unitsPerNorm: z.number().positive(),
       /** Vật liệu, nhân công, máy cho một đơn vị định mức (đồng). */
@@ -53,14 +53,10 @@ type ReferenceItem = (typeof REFERENCE_PRICES)["items"][number];
 
 function toDraft(r: ReferenceItem): PriceItemDraft {
   const { issuer, period, issuedOn, normDocument, basis } = REFERENCE_PRICES;
-  const base = {
+  return {
     ...newPriceItem(r.name, r.unit, r.id),
     unitPrice: (r.material + r.labor + r.machine) / r.unitsPerNorm,
-    assumption: true
-  };
-  if (r.engineerEstimate !== undefined) return { ...base, sourceKind: "other", issuer: r.engineerEstimate.by, issuedOn: r.engineerEstimate.on, note: r.note };
-  return {
-    ...base,
+    assumption: true,
     sourceKind: "estimate-g8",
     issuer,
     period,
@@ -93,9 +89,12 @@ export function applyReferencePrices(pricing: Pricing, rows: readonly CostRow[],
     costDate: pricing.costDate === "" ? today : pricing.costDate,
     items: [...pricing.items, ...REFERENCE_PRICES.items.filter((r) => !have.has(r.id)).map(toDraft)]
   };
+  // Công tác "đã gồm trong mã BTXM" chỉ gán khi chính tấm BTXM dùng mã đó; khối lượng tấm luôn đứng đầu danh sách của lõi.
+  const slab = rows.find((r) => r.line.work === "slab-concrete");
   for (const row of rows) {
     if (row.priceId !== null || row.line.quantity === 0) continue;
     const found = REFERENCE_PRICES.items.find((r) => matches(r, row.line.work, input));
+    if (found?.includedIn !== undefined && next.items.find((i) => slab !== undefined && i.id === next.map[slab.key.key])?.normCode !== found.includedIn) continue;
     if (found !== undefined && next.items.some((i) => i.id === found.id && i.unit === row.line.unit)) next = assignPrice(next, row.key.key, found.id);
   }
   return next;

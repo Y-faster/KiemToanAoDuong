@@ -35,7 +35,6 @@ describe("file nhập G8", () => {
     expect(get("AF.38216")).toMatchObject({ unit: "m3", quantity: 240, normCode: "AF.38210", mortarCode: "C3226" });
     expect(get("AF.82411")?.quantity).toBeCloseTo(1.024, 7);
     expect(get("AF.69210")?.unit).toBe("tấn");
-    expect(get("TT")).toMatchObject({ unit: "m2", quantity: 1000, laborPrice: 5000 });
     for (const l of sheet.lines) {
       const [left = "", right = ""] = l.expression.replaceAll(",", ".").split(" = ");
       const [product = "", per = "1"] = left.split("/");
@@ -46,34 +45,32 @@ describe("file nhập G8", () => {
   });
 
   it("mã lạ, khác đơn vị hoặc chưa gán: ghi dòng tạm tính và báo, không đoán đơn vị", () => {
-    const strange: Pricing = { ...book, items: book.items.map((i) => (i.id === "ref-curing" ? { ...i, normCode: "XX.00000" } : i)) };
+    const strange: Pricing = { ...book, items: book.items.map((i) => (i.id === "ref-curing" ? { ...i, unitPrice: 9000, normCode: "XX.00000" } : i)) };
     const { sheet, notes } = make(1000, strange);
     const curing = sheet.lines.find((l) => l.name.startsWith("Bảo dưỡng"));
     expect(curing).toMatchObject({ code: "TT", unit: "m2", quantity: 1000 });
-    expect(curing?.laborPrice).toBeUndefined();
+    expect(curing?.note).toContain("chưa đưa vào file");
     expect(notes.some((n) => n.includes("XX.00000"))).toBe(true);
-    expect(make(1000, empty).sheet.lines.every((l) => l.code === "TT" && l.laborPrice === undefined)).toBe(true);
+    expect(make(1000, empty).sheet.lines.every((l) => l.code === "TT")).toBe(true);
   });
 
   it("đơn giá khác đơn vị công tác: không lấy mã; định mức khác văn bản: báo; khối lượng 0 không vào file", () => {
     const edit = (id: string, patch: Partial<Pricing["items"][number]>): Pricing => ({ ...book, items: book.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
-    const wrongUnit = make(1000, edit("ref-curing", { normCode: "AF.38216" })).sheet.lines.find((l) => l.name.startsWith("Bảo dưỡng"));
+    const wrongUnit = make(1000, edit("ref-curing", { unitPrice: 9000, normCode: "AF.38216" })).sheet.lines.find((l) => l.name.startsWith("Bảo dưỡng"));
     expect(wrongUnit).toMatchObject({ code: "TT", unit: "m2" });
-    const wrongPrice = make(1000, edit("ref-surface-finish", { unit: "m3" })).sheet.lines.find((l) => l.name.startsWith("Xoa mặt"));
-    expect(wrongPrice?.laborPrice).toBeUndefined();
-    expect(make(1000, edit("ref-curing", { normDocument: "12/2021/TT-BXD" })).notes.some((n) => n.includes("12/2021/TT-BXD"))).toBe(true);
-    expect(make(1000, edit("ref-curing", { normCode: "al.19110" })).sheet.lines.some((l) => l.code === "AL.19110")).toBe(true);
-    const rows = costing(book).rows.map((r) => (r.line.work === "curing" ? { ...r, line: { ...r.line, quantity: 0 } } : r));
-    expect(buildG8(newProject("Dự án mẫu"), newSegment("Đoạn 1"), alt, rows, book, 1000).sheet.lines).toHaveLength(rows.length - 1);
+    expect(make(1000, edit("ref-tack-coat", { normDocument: "12/2021/TT-BXD" })).notes.some((n) => n.includes("12/2021/TT-BXD"))).toBe(true);
+    expect(make(1000, edit("ref-curing", { unitPrice: 9000, normCode: "al.19110" })).sheet.lines.some((l) => l.code === "AL.19110")).toBe(true);
+    const rows = costing(book).rows.map((r) => (r.line.work === "tack-coat" ? { ...r, line: { ...r.line, quantity: 0 } } : r));
+    expect(buildG8(newProject("Dự án mẫu"), newSegment("Đoạn 1"), alt, rows, book, 1000).sheet.lines).toHaveLength(make(1000).sheet.lines.length - 1);
   });
 
-  it("đơn giá tạm tính bị sửa: không coi là nhân công nữa", () => {
-    const edited: Pricing = { ...book, items: book.items.map((i) => (i.id === "ref-surface-finish" ? { ...i, unitPrice: 25_000, sourceKind: "supplier" as const } : i)) };
-    const tt = make(1000, edited).sheet.lines.find((l) => l.code === "TT");
-    expect(tt?.laborPrice).toBeUndefined();
-    expect(tt?.note).toContain("chưa đưa vào file");
-    const onlyPrice: Pricing = { ...book, items: book.items.map((i) => (i.id === "ref-surface-finish" ? { ...i, unitPrice: 25_000 } : i)) };
-    expect(make(1000, onlyPrice).sheet.lines.find((l) => l.code === "TT")?.laborPrice).toBeUndefined();
+  it("tạo nhám, bảo dưỡng đã gồm trong mã BTXM: không ghi dòng riêng; BTXM đổi mã khác thì ghi để kỹ sư xem", () => {
+    const { sheet, notes } = make(1000);
+    expect(sheet.lines).toHaveLength(8);
+    expect(sheet.lines.every((l) => l.code !== "TT")).toBe(true);
+    expect(notes.filter((n) => n.includes("đã gồm trong AF.38216"))).toHaveLength(2);
+    const otherSlab: Pricing = { ...book, items: book.items.map((i) => (i.id === "ref-slab-concrete-m400" ? { ...i, normCode: "AF.15416" } : i)) };
+    expect(make(1000, otherSlab).sheet.lines.filter((l) => l.code === "TT")).toHaveLength(3);
   });
 
   it("tên lớp ghi chiều dày của phương án; diện tích nhỏ thì báo G8 làm tròn", () => {
@@ -101,7 +98,6 @@ describe("file nhập G8", () => {
     expect(head(5, "I J K Q R S T U V W X Y Z AA")).toEqual(["Dài", "Rộng", "Cao", "Vật liệu", "V.L phụ", "Nhân công", "Máy T.C", "Vật liệu", "V.L phụ", "Nhân công", "Máy thi công", "V.L", "N.C", "Máy"]);
     const rowOf = (code: string) => 7 + 2 * sheet.lines.findIndex((l) => l.code === code);
     expect(head(rowOf("AF.38216"), "A C D E G S")).toEqual([1, "AF.38210", "C3226", "AF.38216", "m3", null]);
-    expect(head(rowOf("TT"), "C D E G Q R S T")).toEqual([null, null, "TT", "m2", null, null, 5000, null]);
     expect(v("E6")).toBe("HM");
     ws.eachRow((r) => r.eachCell((c) => expect(c.font.name, c.address).toBe("Times New Roman")));
     const row = [7, 9, 11, 13, 15, 17, 19, 21, 23, 25].find((r) => v(`E${r}`) === "AD.11232") ?? 0;

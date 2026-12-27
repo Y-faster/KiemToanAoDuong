@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 /*
  * File Excel để nhập vào G8 (File > Lấy công trình từ Excel, kiểu "Dự toán G8 - phiên bản 2020, từ 09/11/2024. Unicode").
  * Chỉ sinh sheet "Công trình"; hao phí, giá và tổng hợp do G8 tính. Bố cục theo file G8 xuất ra, đã nhập thử vào G8
- * Enterprise 2026 ngày 27/12/2026, gồm cả dòng tạm tính "TT" kèm đơn giá nhân công. Sau lần nhập đó chỉ đổi
+ * Enterprise 2026 ngày 27/12/2026, gồm cả dòng tạm tính "TT". Sau lần nhập đó chỉ đổi
  * phông (xem FONT) và tên công tác.
  */
 
@@ -20,8 +20,6 @@ export interface G8Line {
   quantity: number;
   /** Diễn giải, ví dụ "1000*0,24 = 240". */
   expression: string;
-  /** Đơn giá nhân công tạm tính (đ/đơn vị), chỉ cho dòng "TT". */
-  laborPrice?: number;
   note?: string;
 }
 
@@ -118,10 +116,6 @@ export function buildG8Workbook(sheet: G8Sheet): ExcelJS.Workbook {
     const total = ws.getCell(`P${row}`);
     total.value = { formula: `ROUND(SUM(O${row}:O${row + 1}),7)`, result: l.quantity };
     total.numFmt = QUANTITY_FORMAT;
-    if (l.laborPrice !== undefined) {
-      ws.getCell(`S${row}`).value = l.laborPrice;
-      ws.getCell(`S${row}`).numFmt = "#,##0";
-    }
     if (l.note !== undefined) ws.getCell(`AB${row}`).value = l.note;
     ws.getCell(`F${row + 1}`).value = `KL: ${l.expression}`;
     const part = ws.getCell(`O${row + 1}`);

@@ -16,8 +16,11 @@
       "material": 1308640,
       "labor": 412356,
       "machine": 131025,
-      "note": "Lập cho tấm dày 24 cm. Coi M400 ứng với f_r = 5 MPa, cần kiểm chứng bằng thiết kế cấp phối. Chưa gồm trộn, vận chuyển bê tông.",
-      "appliesTo": { "work": "slab-concrete", "fr": 5 }
+      "note": "Lập cho tấm dày 24 cm. M400 ứng với f_r = 5 MPa là số liệu kinh nghiệm (Bảng 11, Điều 9.5), cần thí nghiệm cấp phối chứng minh. Đã gồm hoàn thiện, tạo nhám, bảo dưỡng; chưa gồm trộn, vận chuyển bê tông, vật liệu tạo màng.",
+      "appliesTo": {
+        "work": "slab-concrete",
+        "fr": 5
+      }
     },
     {
       "id": "ref-base-cement-treated-5",
@@ -29,7 +32,10 @@
       "labor": 5929746,
       "machine": 6258905,
       "note": "Lập cho lớp dày 18 cm. Trạm trộn 20–25 m³/h. Chưa gồm vận chuyển hỗn hợp.",
-      "appliesTo": { "work": "base:cement-treated", "Eb": 1300 }
+      "appliesTo": {
+        "work": "base:cement-treated",
+        "Eb": 1300
+      }
     },
     {
       "id": "ref-subbase-granular",
@@ -41,19 +47,25 @@
       "labor": 978067,
       "machine": 2762634,
       "note": "Lập cho lớp dày 15 cm.",
-      "appliesTo": { "work": "subbase", "subbaseMaterial": "granular", "E": 260 }
+      "appliesTo": {
+        "work": "subbase",
+        "subbaseMaterial": "granular",
+        "E": 260
+      }
     },
     {
       "id": "ref-surface-finish",
-      "name": "Xoa mặt, tạo nhám mặt đường BTXM (nhân công)",
+      "name": "Xoa mặt, tạo nhám (đã gồm trong đơn giá BTXM)",
       "unit": "m2",
       "unitsPerNorm": 1,
       "material": 0,
-      "labor": 5000,
+      "labor": 0,
       "machine": 0,
-      "note": "Chỉ tính nhân công.",
-      "engineerEstimate": { "by": "Kỹ sư tạm tính", "on": "2026-12-27" },
-      "appliesTo": { "work": "surface-finish" }
+      "note": "Đã gồm trong AF.38216 (thành phần công việc có hoàn thiện, tạo nhám, bảo dưỡng), không tính riêng. Bê tông dùng mã khác thì kiểm tra lại.",
+      "includedIn": "AF.38216",
+      "appliesTo": {
+        "work": "surface-finish"
+      }
     },
     {
       "id": "ref-tack-coat",
@@ -65,7 +77,9 @@
       "labor": 797449,
       "machine": 662507,
       "note": "",
-      "appliesTo": { "work": "tack-coat" }
+      "appliesTo": {
+        "work": "tack-coat"
+      }
     },
     {
       "id": "ref-formwork",
@@ -77,7 +91,9 @@
       "labor": 3919085,
       "machine": 211447,
       "note": "",
-      "appliesTo": { "work": "formwork" }
+      "appliesTo": {
+        "work": "formwork"
+      }
     },
     {
       "id": "ref-dowel-bars",
@@ -89,19 +105,23 @@
       "labor": 9514857,
       "machine": 135853,
       "note": "Lập cho Ø32.",
-      "appliesTo": { "work": "dowel-bars" }
+      "appliesTo": {
+        "work": "dowel-bars"
+      }
     },
     {
       "id": "ref-curing",
-      "name": "Bảo dưỡng BTXM bằng chất tạo màng",
+      "name": "Bảo dưỡng BTXM (đã gồm trong đơn giá BTXM)",
       "unit": "m2",
-      "normCode": "AL.19110",
-      "unitsPerNorm": 100,
-      "material": 1034331,
-      "labor": 8996856,
-      "machine": 1695691,
-      "note": "Định mức lập cho đường sân bay, nhân công cao; cần kỹ sư xác nhận.",
-      "appliesTo": { "work": "curing" }
+      "unitsPerNorm": 1,
+      "material": 0,
+      "labor": 0,
+      "machine": 0,
+      "note": "Đã gồm trong AF.38216 (thành phần công việc có hoàn thiện, tạo nhám, bảo dưỡng), không tính riêng. Bê tông dùng mã khác thì kiểm tra lại.",
+      "includedIn": "AF.38216",
+      "appliesTo": {
+        "work": "curing"
+      }
     },
     {
       "id": "ref-transverse-joint-cut",
@@ -113,7 +133,9 @@
       "labor": 187435,
       "machine": 97505,
       "note": "Chưa gồm trám khe.",
-      "appliesTo": { "work": "transverse-joint-cut" }
+      "appliesTo": {
+        "work": "transverse-joint-cut"
+      }
     },
     {
       "id": "ref-longitudinal-joint-cut",
@@ -125,7 +147,9 @@
       "labor": 187435,
       "machine": 97505,
       "note": "Chưa gồm trám khe, thanh liên kết.",
-      "appliesTo": { "work": "longitudinal-joint-cut" }
+      "appliesTo": {
+        "work": "longitudinal-joint-cut"
+      }
     }
   ]
 }

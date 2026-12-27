@@ -47,12 +47,9 @@ function thicknessText(line: QuantityLine): string {
   return line.unit === "m3" && /^(slab-concrete|base:|subbase:)/.test(line.work) ? `, dày ${text(line.quantity * 100)} cm` : "";
 }
 
-/** Đơn giá nhân công tạm tính của bộ mẫu, chỉ khi người dùng chưa sửa giá hay nguồn (sửa rồi thì không biết còn là nhân công không). */
-function laborEstimate(price: PriceItemDraft): number | null {
-  const r = REFERENCE_PRICES.items.find((x) => x.id === price.id);
-  if (r?.engineerEstimate === undefined || r.material !== 0 || r.machine !== 0) return null;
-  const untouched = price.unitPrice === r.labor / r.unitsPerNorm && price.unit === r.unit && price.sourceKind === "other" && price.issuer === r.engineerEstimate.by;
-  return untouched ? price.unitPrice : null;
+/** Mã BTXM đã gồm công tác này (đơn giá mẫu bằng 0, người dùng chưa sửa giá). */
+function includedIn(price: PriceItemDraft | undefined): string | undefined {
+  return price?.unitPrice === 0 ? REFERENCE_PRICES.items.find((r) => r.id === price.id)?.includedIn : undefined;
 }
 
 /** G8 làm tròn khối lượng 4 số lẻ; lệch quá mức này thì báo. */
@@ -61,11 +58,18 @@ const ROUNDING_LIMIT = 0.005;
 export function buildG8(project: Project, segment: Segment, alternative: AlternativeDraft, rows: readonly CostRow[], pricing: Pricing, area: number): G8Export {
   const notes: string[] = [];
   const lines: G8Line[] = [];
+  const slabPrice = rows.find((r) => r.line.work === "slab-concrete")?.priceId;
+  const slabCode = pricing.items.find((i) => i.id === slabPrice)?.normCode.trim().toUpperCase();
   for (const { line, priceId } of rows) {
     if (line.quantity === 0) continue;
     const assigned = pricing.items.find((i) => i.id === priceId);
     // Đơn giá khác đơn vị công tác là gán sai: không lấy mã hay giá của nó.
     const price = assigned?.unit === line.unit ? assigned : undefined;
+    const included = includedIn(price);
+    if (included !== undefined && included === slabCode) {
+      notes.push(`${line.description}: đã gồm trong ${included}, không ghi dòng riêng.`);
+      continue;
+    }
     const code = price?.normCode.trim().toUpperCase() ?? "";
     const norm = G8_NORMS.norms.find((n) => n.code === code && n.unit === line.unit);
     const perM2 = round7(line.quantity);
@@ -87,12 +91,10 @@ export function buildG8(project: Project, segment: Segment, alternative: Alterna
       if (norm.mortarCode !== undefined) notes.push(`${name}: G8 không đọc mã vữa từ file, vào Công trình > Chuyển đổi Vữa để chọn độ sụt và cỡ đá.`);
       continue;
     }
-    const labor = price === undefined ? null : laborEstimate(price);
     const hasPrice = price !== undefined && price.unitPrice !== null;
-    const priceNote = labor !== null ? "Tạm tính nhân công" : hasPrice ? "Tạm tính, đơn giá trong sổ chưa đưa vào file" : "Tạm tính, chưa có đơn giá";
-    lines.push({ ...base, code: "TT", unit: G8_UNIT[line.unit], ...(labor === null ? {} : { laborPrice: labor }), note: priceNote });
+    lines.push({ ...base, code: "TT", unit: G8_UNIT[line.unit], note: hasPrice ? "Tạm tính, đơn giá trong sổ chưa đưa vào file" : "Tạm tính, chưa có đơn giá" });
     const reason = code !== "" ? `mã ${code} chưa có trong bảng mã đã đối chiếu (hoặc khác đơn vị)` : "chưa có mã định mức";
-    notes.push(`${name}: ${reason}, file ghi dòng tạm tính TT. ${labor !== null ? "Đã kèm đơn giá nhân công, kiểm tra lại" : "Nhập mã hoặc đơn giá"} trong G8.`);
+    notes.push(`${name}: ${reason}, file ghi dòng tạm tính TT. Nhập mã hoặc đơn giá trong G8.`);
   }
   const item = [segment.name, alternative.name].filter((x) => x.trim() !== "").join(" – ") || "Áo đường BTXM";
   return { sheet: { project: project.name, item, lines }, notes };
