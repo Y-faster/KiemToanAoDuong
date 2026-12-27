@@ -45,7 +45,8 @@
   /* Mẫu gạch (SVG pattern, packages/ui): id → vật liệu
      hatch-btn-fine   BTN nóng hạt mịn C12.5: gạch chéo 45°, bước 5
      hatch-btn-medium BTN nóng hạt trung C19: gạch ô chéo, bước 7
-     hatch-btxm       BTXM: gạch chéo bước 12 + chấm và tam giác cốt liệu
+     hatch-btxm       BTXM: gạch chéo đều nghiêng phải, bước 8,5, trên nền chấm cát và hạt cốt liệu tam giác (duyệt lại 27/12/2026)
+     hatch-lean-concrete Bê tông nghèo, BTĐL: nền chấm cát và hạt cốt liệu tam giác, không gạch chéo (duyệt 27/12/2026)
      hatch-cpdd1      CPĐD loại I (móng trên): tam giác ▽
      hatch-cpdd-cem   CPĐD gia cố xi măng: ▽ + chấm (ĐÃ CHỐT 10/12/2026)
      hatch-cpdd2      CPĐD loại II / Dmax37.5 (móng dưới): đá hộc

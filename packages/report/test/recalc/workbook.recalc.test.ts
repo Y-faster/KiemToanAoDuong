@@ -78,7 +78,7 @@ const CUTS: typeof NUMBERS = [
 ];
 
 /** Trạng thái từng mục cấu tạo, đọc ở cột E (công thức) hoặc F (lõi). */
-function checks(wb: ExcelJS.Workbook, col: "E" | "F"): Record<string, unknown> {
+function checks(wb: ExcelJS.Workbook, col: "E" | "G"): Record<string, unknown> {
   const m = /^'(.+)'!\$[A-Z]+\$(\d+):\$[A-Z]+\$(\d+)$/.exec(wb.definedNames.getRanges("khop_cautao").ranges[0] ?? "");
   const ws = wb.getWorksheet(m?.[1] ?? "");
   const out: Record<string, unknown> = {};
@@ -185,7 +185,7 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
       expect(named(wb, "doi_chieu")).toBe("KHỚP");
       expect(Number(named(wb, "sailech_max"))).toBeLessThan(1e-9);
       expect(named(wb, "thieu_nhap")).toBe(0);
-      expect(checks(wb, "E")).toEqual(checks(wb, "F"));
+      expect(checks(wb, "E")).toEqual(checks(wb, "G"));
       if (r.constructive !== null) expect(named(wb, "ket_luan_cautao")).toBe(VERDICT[r.constructive.values.constructiveOk]);
     });
 
@@ -224,7 +224,7 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
     expect(named(wb, "ket_luan_cautao")).toBe(VERDICT[c.values.constructiveOk]);
     // Cột E (công thức, file đã sửa) so với cột F (lõi, file dựng từ số liệu mới).
     const fresh = buildRigidWorkbook(e.to);
-    expect(checks(wb, "E")).toEqual(checks(fresh, "F"));
+    expect(checks(wb, "E")).toEqual(checks(fresh, "G"));
   });
 
   it.each(EDITS.filter((e) => e.to === null).map((e) => [e.name] as const))("ô bắt buộc để trống: %s → #N/A, không kết luận đạt", (name) => {
@@ -236,7 +236,7 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
   });
 
   it("sửa N_e lên quy mô rất nặng với móng BT nghèo: nêu f_br chưa kiểm tra", () => {
-    expect(named(book("BT nghèo, sửa lên quy mô rất nặng"), "ghichu_fbr")).toBe("PHẦN MỀM CHƯA KIỂM TRA");
+    expect(named(book("BT nghèo, sửa lên quy mô rất nặng"), "ghichu_fbr")).toBe("CHƯA KIỂM TRA");
     expect(named(book("quy mô rất nặng"), "ghichu_fbr")).toBe("Không xét");
   });
 
@@ -245,11 +245,11 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
     expect(named(book("G3 + N_e theo thành phần xe"), "canhbao_tyle")).toBe("Bằng 100%");
   });
 
-  it("đổi h_c: kích thước thanh truyền lực báo phải chạy lại phần mềm", () => {
+  it("đổi h_c: kích thước thanh truyền lực báo phải tra lại bảng", () => {
     const found: string[] = [];
     book("móng hạt, h_c, E_b").getWorksheet("Cấu tạo")?.eachRow((row) => {
       if (row.getCell(1).value === "Thanh truyền lực") found.push(String(row.getCell(2).result));
     });
-    expect(found).toEqual(["Đã đổi h_c hoặc B: chạy lại phần mềm"]);
+    expect(found).toEqual(["Đã đổi h_c hoặc B: tra lại Bảng 5, Bảng 6"]);
   });
 });

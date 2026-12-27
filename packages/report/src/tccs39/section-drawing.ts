@@ -17,11 +17,10 @@ export interface SectionLayer {
   hatch: HatchId | null;
 }
 
-/** BT nghèo, BTĐL chưa có ký hiệu riêng trong mẫu đã duyệt: dùng ký hiệu bê tông xi măng, phân biệt bằng chữ chú thích. */
 const BASE_HATCH: Record<PavementInput["base"]["type"], HatchId> = {
   granular: "hatch-cpdd1",
   "cement-treated": "hatch-cpdd-cem",
-  "lean-concrete": "hatch-btxm",
+  "lean-concrete": "hatch-lean-concrete",
   asphalt: "hatch-btn-medium"
 };
 

@@ -34,9 +34,9 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
 
 11. **Thuyết minh nộp không nhắc phần mềm** (anh Yan, 27/12/2026): bỏ phụ lục phiên bản phần mềm và bảng tra, bỏ phiên bản lõi ở chân trang,
     vì phần mềm chưa được công nhận hợp pháp, chỉ hỗ trợ tính toán. Lưu ý trách nhiệm và phiên bản lõi, bảng tra hiện trên màn "Xuất hồ sơ";
-    Excel thẩm tra vẫn ghi phiên bản lõi vì có cột đối chiếu. Test quét thuyết minh.
-12. **Ký hiệu vật liệu của Hình 1 theo mẫu đã duyệt 10/12/2026** (`src/hatches.ts`, tên như trong tokens.css). Mẫu chưa có ký hiệu riêng cho
-    bê tông nghèo, BTĐL: tạm dùng ký hiệu BTXM. BTN cách ly dùng ký hiệu hạt mịn, móng BTN dùng hạt trung vì đầu vào không khai báo cỡ hạt.
+    Excel thẩm tra giữ phiên bản lõi và cột đối chiếu nhưng đặt bên phải vùng in, trang in không nhắc phần mềm (anh Yan, 27/12/2026). Test quét cả hai.
+12. **Ký hiệu vật liệu của Hình 1 theo mẫu đã duyệt 10/12/2026** (`src/hatches.ts`, tên như trong tokens.css); BTXM và bê tông nghèo
+    theo ảnh mẫu anh Yan duyệt lại 27/12/2026 (cùng nền chấm và cốt liệu, BTXM thêm gạch chéo). BTN cách ly dùng ký hiệu hạt mịn, móng BTN dùng hạt trung vì đầu vào không khai báo cỡ hạt.
 
 ## Còn mở
 - **f_br tối thiểu của Bảng 3** (móng BT nghèo, quy mô rất nặng và cực nặng): lõi chưa kiểm tra. Hồ sơ ghi rõ mục này chưa kiểm tra; thêm vào lõi hay không

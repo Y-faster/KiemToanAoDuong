@@ -3,7 +3,7 @@ import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { docxBytes } from "../src/docx.js";
-import { buildRigidWorkbook } from "../src/tccs39/workbook.js";
+import { buildRigidWorkbook, xlsxBytes } from "../src/tccs39/workbook.js";
 import { buildRigidMemo, parseInline, publicWording, sectionDrawing, sectionLayers, type ReportDocument, type RigidReportInput } from "../src/index.js";
 import { CASES, goldenInput, goldenTraffic, report } from "./fixtures.js";
 
@@ -227,6 +227,39 @@ describe("Excel thẩm tra: chữ hiển thị", () => {
   });
 });
 
+describe("Excel thẩm tra: trang in", () => {
+  // Kỹ sư chốt 27/12/2026: giữ phiên bản và cột đối chiếu phần mềm trong file, không đưa vào trang in.
+  it.each(Object.keys(CASES))("%s: vùng in không có phiên bản, cột đối chiếu, chữ phần mềm; phần này vẫn còn trong file", (id) => {
+    const r = CASES[id]?.();
+    if (r === undefined) throw new Error(id);
+    const outside: string[] = [];
+    buildRigidWorkbook(r).eachSheet((ws) => {
+      const area = /^A\$1:([A-Z]+)\$(\d+)$/.exec(ws.pageSetup.printArea ?? "");
+      const lastCol = area?.[1] === undefined ? Infinity : ws.getColumn(area[1]).number;
+      if (area !== null) expect(Number(area[2]), ws.name).toBe(ws.rowCount);
+      ws.eachRow((row) =>
+        row.eachCell((c) => {
+          if (c.master !== c) return;
+          const t = c.type === ExcelJS.ValueType.Formula ? `${c.formula} ${String(c.result)}` : String(c.value);
+          if (Number(c.col) > lastCol) outside.push(t);
+          else expect(t, `${ws.name}!${c.address}`).not.toMatch(/phần mềm|(?<!\p{L})lõi(?!\p{L})|sai lệch|sailech|đối chiếu|0\.0\.0\+test/iu);
+        })
+      );
+    });
+    expect(outside).toContain("0.0.0+test");
+    expect(outside).toContain("Lõi tính");
+    expect(outside.some((t) => t.endsWith("KHỚP"))).toBe(true);
+  });
+});
+
+it("Excel thẩm tra: vùng in ghi trong file là tham chiếu tuyệt đối", async () => {
+  const zip = await JSZip.loadAsync(await xlsxBytes(report(G3, goldenTraffic("vehicle-mix"))));
+  const xml = (await zip.file("xl/workbook.xml")?.async("string")) ?? "";
+  const areas = [...xml.matchAll(/_xlnm\.Print_Area"[^>]*>([^<]+)</g)].map((m) => m[1] ?? "");
+  expect(areas).toHaveLength(4);
+  for (const a of areas) expect(a).toMatch(/!\$A\$1:\$[A-Z]+\$\d+$/);
+});
+
 describe("publicWording trên mọi công thức, căn cứ của lõi", () => {
   it("giữ số điều khoản, đổi dấu thập phân", () => {
     expect(publicWording("Điều 8.4.5, 9.2; h = 0.22 m")).toBe("Điều 8.4.5, 9.2; h = 0,22 m");
@@ -282,7 +315,7 @@ describe("Sơ đồ kết cấu", () => {
     const common = { hb: 0.18, muB: 0.2 };
     expect(hatches({ type: "granular", hb: 0.18, Eb: 300 }, "granular")).toEqual(["hatch-btxm", "hatch-cpdd1", "hatch-cpdd2", null]);
     expect(hatches({ type: "cement-treated", ...common, Eb: 1300, asphaltInterlayer: true }, "cement-treated")).toEqual(["hatch-btxm", "hatch-btn-fine", "hatch-cpdd-cem", "hatch-cpdd-cem", null]);
-    expect(hatches({ type: "lean-concrete", ...common, Eb: 21000, fbr: 2.5, asphaltInterlayer: false })).toEqual(["hatch-btxm", "hatch-btxm", "hatch-cpdd2", null]);
+    expect(hatches({ type: "lean-concrete", ...common, Eb: 21000, fbr: 2.5, asphaltInterlayer: false })).toEqual(["hatch-btxm", "hatch-lean-concrete", "hatch-cpdd2", null]);
     expect(hatches({ type: "asphalt", ...common, Eb: 4000, asphaltInterlayer: false })).toEqual(["hatch-btxm", "hatch-btn-medium", "hatch-cpdd2", null]);
   });
 });

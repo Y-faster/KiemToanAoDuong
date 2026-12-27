@@ -83,9 +83,14 @@ class Sheet {
     c.font = { name: "Times New Roman", size: 12, bold: true };
     this.row++;
   }
-  head(cells: readonly string[]): void {
+  /** Vùng in từ ô A1 đến cột `lastCol`, hàng cuối đã ghi. Phiên bản và kết quả đối chiếu phần mềm nằm bên phải vùng này. */
+  printTo(lastCol: number): void {
+    // ExcelJS chỉ tự thêm "$" trước cột; thiếu "$" trước hàng thì LibreOffice bỏ qua vùng in.
+    this.ws.pageSetup.printArea = `A$1:${this.ws.getColumn(lastCol).letter}$${this.ws.rowCount}`;
+  }
+  head(cells: readonly string[], firstCol = 1): void {
     cells.forEach((text, i) => {
-      const c = this.cell(this.row, i + 1, text);
+      const c = this.cell(this.row, firstCol + i, text);
       c.font = { name: "Times New Roman", size: 11, bold: true };
       c.fill = FILL.head;
       c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
@@ -139,10 +144,10 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
   // Excel tính lại toàn bộ khi mở, không tin kết quả ghi sẵn.
   wb.calcProperties.fullCalcOnLoad = true;
   const sheets = {
-    input: new Sheet(wb, INPUT, [38, 14, 24, 11, 48], cached),
-    traffic: r.traffic === null ? null : new Sheet(wb, TRAFFIC, [44, 14, 14, 14, 14, 14, 14, 14, 14, 14, 14], cached),
-    check: new Sheet(wb, CHECK, [40, 11, 18, 11, 46, 22, 18, 13], cached),
-    detail: new Sheet(wb, DETAIL, [40, 13, 13, 13, 18, 18, 10, 48], cached),
+    input: new Sheet(wb, INPUT, [38, 14, 24, 11, 48, 4, 18, 26], cached),
+    traffic: r.traffic === null ? null : new Sheet(wb, TRAFFIC, [44, ...Array.from({ length: 14 }, () => 14)], cached),
+    check: new Sheet(wb, CHECK, [40, 11, 18, 11, 46, 22, 18, 13, 4, 60], cached),
+    detail: new Sheet(wb, DETAIL, [40, 13, 13, 13, 18, 48, 18, 13], cached),
     quantity: new Sheet(wb, QUANTITY, [52, 10, 14, 16, 16, 60], cached),
     tables: new Sheet(wb, TABLES, [34, 16, 16, 16, 40, 12, 12, 12, 12, 12], cached)
   };
@@ -162,7 +167,7 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
 // --- Bảng tra --------------------------------------------------------------------------------------
 
 function tablesSheet(s: Sheet, data: Tccs39Data): void {
-  s.title("BẢNG TRA VÀ HỆ SỐ TCCS 39:2022/TCĐBVN", "Trích từ bảng tra của phần mềm, chỉ gồm các giá trị file này dùng để tính lại.");
+  s.title("BẢNG TRA VÀ HỆ SỐ TCCS 39:2022/TCĐBVN", "Chỉ gồm các giá trị file này dùng để tính lại.");
   const pairs = (title: string, head: string, rows: ReadonlyArray<readonly [string, number]>, name: string, source: string) => {
     s.section(title);
     s.head([head, "Giá trị", "", "", "Căn cứ"]);
@@ -385,9 +390,10 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     ["Dự án", h.projectName],
     ["Hạng mục / Lý trình", [h.segmentName, h.chainage].filter((x) => x !== "").join(", ")],
     ["Phương án", h.alternativeName],
-    ["Ngày lập / Phiên bản", [dateText(h.documentDate), h.revision].filter((x) => x !== "").join(" / ")],
-    ["Lõi tính", r.engine.coreVersion]
+    ["Ngày lập / Phiên bản", [dateText(h.documentDate), h.revision].filter((x) => x !== "").join(" / ")]
   ];
+  s.cell(s.row, 7, "Lõi tính (không in)");
+  s.cell(s.row, 8, r.engine.coreVersion);
   for (const [k, value] of info) {
     s.cell(s.row, 1, k);
     s.ws.mergeCells(s.row, 2, s.row, 5);
@@ -479,6 +485,7 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   s.formula(s.row, 3, [...needed, "(1-ISNUMBER(mu_c))", ...known, bound, lean, layers, ...(r.traffic === null ? [] : ["thieu_quydoi"])].join("+"), 0, "thieu_nhap");
   s.cell(s.row, 4, "ô");
   s.cell(s.row, 5, "Phải bằng 0; khác 0 thì điều kiện giới hạn và kết luận báo #N/A");
+  s.printTo(5);
 }
 
 // --- Quy đổi N_e --------------------------------------------------------------------------------------
@@ -509,6 +516,8 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
   let nPer: string;
   let kMean: string;
   let maxAxle: string;
+  /** Cột cuối của vùng in; bảng thành phần xe có thể rộng hơn theo số trục. */
+  let lastPrinted = 7;
   if (t.axleSource === "axle-spectrum") {
     s.head(["Nhóm trục", "p_i", "P_i (kN)", "k_pi", "k_pi·p_i"]);
     const from = s.row;
@@ -534,6 +543,7 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
     const FIRST = 6; // cột F: trục 1
     const count = Math.max(...v.vehicleMix.map((x) => x.axles.length));
     const lastCol = s.ws.getColumn(FIRST + count - 1).letter;
+    lastPrinted = Math.max(lastPrinted, FIRST + count - 1);
     s.head(["Loại xe", "q_j", "n_j", "K_j", "q_j·K_j", ...Array.from({ length: count }, (_, i) => `Trục ${i + 1} (kN)`)]);
     const from = s.row;
     for (const x of v.vehicleMix) {
@@ -557,7 +567,11 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
     kMean = `SUM(E${from}:E${to})/n_3000`;
     maxAxle = `MAX(F${from}:${lastCol}${to})`;
   }
-  s.head(["Kết quả", "Ký hiệu", "Giá trị", "Đơn vị", "Công thức", "Lõi tính", "Sai lệch"]);
+  const core = lastPrinted + 2;
+  const coreCol = s.ws.getColumn(core).letter;
+  s.head(["Lõi tính", "Sai lệch"], core);
+  s.row--;
+  s.head(["Kết quả", "Ký hiệu", "Giá trị", "Đơn vị", "Công thức"]);
   const from = s.row;
   const line = (label: string, symbol: string, formula: string, value: number, unit: string, note: string, name: string) => {
     s.cell(s.row, 1, label);
@@ -565,8 +579,8 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
     s.formula(s.row, 3, formula, value, name);
     s.cell(s.row, 4, unit);
     s.cell(s.row, 5, note);
-    s.cell(s.row, 6, value);
-    s.formula(s.row, 7, deviation(s.row, "C", "F"), 0).numFmt = "0.000%";
+    s.cell(s.row, core, value);
+    s.formula(s.row, core + 1, deviation(s.row, "C", coreCol), 0).numFmt = "0.000%";
     s.row++;
   };
   line("Số xe nặng/ngày trên làn thiết kế", "ADTT_làn", "ADTT_*k_ch*f_L", v.ADTTlane, "xe/ng.làn", "Điều A.2", "ADTT_lan");
@@ -581,13 +595,14 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
   line("Trục đơn nặng nhất", "P_max", maxAxle, v.maxAxleLoad, "kN", "Điều A.5", "P_max_photruc");
   line("Số trục tiêu chuẩn/ngày, năm đầu", "N_s1", "ADTT_lan*n_3000*k_binhquan", v.Ns1, "trục/ng.làn", "BT (A.2)", "N_s1_");
   line("Số trục tiêu chuẩn tích lũy", "N_e", "IF(g_r=0,N_s1_*365*t_phucvu*eta,N_s1_*((1+g_r)^t_phucvu-1)*365/g_r*eta)", v.Ne, "lần/làn", "BT (A.3)", "N_e_quydoi");
-  s.defineRange("sailech_Ne", "G", from, s.row - 1);
+  s.defineRange("sailech_Ne", s.ws.getColumn(core + 1).letter, from, s.row - 1);
   s.row++;
   s.cell(s.row, 1, "Số ô trống hoặc sai của bảng này");
   s.cell(s.row, 2, null);
   s.formula(s.row, 3, gaps.join("+"), 0, "thieu_quydoi");
   s.row++;
   s.note(sum === "q_j" ? "n_j là số trục của loại xe, phải bằng số ô tải trục đã điền; thêm hoặc bớt trục thì sửa cả n_j." : "Bỏ một nhóm trục thì nhập tỷ lệ 0, không xóa trống ô.");
+  s.printTo(lastPrinted);
 }
 
 /** Sai lệch tương đối so với lõi; lõi bằng 0 thì lấy sai lệch tuyệt đối; hàng không áp dụng thì để trống. */
@@ -605,7 +620,7 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
   const trace = (symbol: string): TraceEntry | undefined => strength.trace.find((e) => e.symbol === symbol);
   const from: number[] = [];
 
-  s.title("KIỂM TOÁN CƯỜNG ĐỘ: CÔNG THỨC TÍNH LẠI VÀ ĐỐI CHIẾU VỚI LÕI");
+  s.title("KIỂM TOÁN CƯỜNG ĐỘ: CÔNG THỨC TÍNH LẠI");
   const summaryRow = s.row;
   s.row += 2;
   s.head(["Đại lượng", "Ký hiệu", "Giá trị", "Đơn vị", "Công thức theo tiêu chuẩn", "Căn cứ", "Lõi tính", "Sai lệch"]);
@@ -709,18 +724,21 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
     s.cell(s.row, 1, "Tổng tỷ lệ xe hoặc nhóm trục (N_e chỉ đúng khi bằng 100%)");
     s.cell(s.row, 2, null);
     s.formula(s.row, 3, `IF(ABS(tong_tyle-1)>1E-4,"${warn}","Bằng 100%")`, off ? warn : "Bằng 100%", "canhbao_tyle").font = { name: "Times New Roman", size: 11, bold: true };
-    for (const col of [4, 5, 6, 7, 8]) s.cell(s.row, col, null);
+    for (const col of [4, 5, 6]) s.cell(s.row, col, null);
     s.row++;
   }
 
   const first = from[0] ?? s.row;
   s.defineRange("sailech_kiemtoan", "H", first, from[from.length - 1] ?? first);
-  s.cell(summaryRow, 1, "Đối chiếu công thức với lõi");
+  // Đối chiếu phần mềm nằm ở cột G trở đi, ngoài vùng in.
+  s.cell(summaryRow, 7, "Sai lệch lớn nhất");
   const worst = r.traffic === null ? "MAX(sailech_kiemtoan)" : "MAX(sailech_kiemtoan,sailech_Ne)";
-  s.formula(summaryRow, 2, worst, 0, "sailech_max").numFmt = "0.000%";
-  s.formula(summaryRow, 3, `IF(sailech_max<=${MATCH_TOL},"KHỚP","KHÁC LÕI")`, "KHỚP", "doi_chieu");
-  s.ws.mergeCells(summaryRow, 4, summaryRow, 8);
-  s.cell(summaryRow, 4, "Sai lệch lớn nhất, cho phép 0,1%. Khi sửa số nhập, cột Lõi tính vẫn là kết quả của số liệu gốc nên sẽ báo KHÁC LÕI.");
+  s.formula(summaryRow, 8, worst, 0, "sailech_max").numFmt = "0.000%";
+  s.cell(summaryRow + 1, 7, "Đối chiếu với lõi");
+  s.formula(summaryRow + 1, 8, `IF(sailech_max<=${MATCH_TOL},"KHỚP","KHÁC LÕI")`, "KHỚP", "doi_chieu");
+  s.ws.mergeCells(summaryRow, 10, summaryRow + 1, 10);
+  s.cell(summaryRow, 10, "Cột G trở đi không in. Sai lệch cho phép 0,1%. Khi sửa số nhập, cột Lõi tính vẫn là kết quả của số liệu gốc nên sẽ báo KHÁC LÕI.");
+  s.printTo(6);
 }
 
 // --- Cấu tạo ---------------------------------------------------------------------------------------------
@@ -738,7 +756,7 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     const c = r.constructive.values;
     const { trace } = r.constructive;
     const label = (x: CheckStatus) => CHECK_STATUS_TEXT[x];
-    s.head(["Kiểm tra", "Giá trị", "Từ", "Đến", "Kết quả", "Lõi tính", "Khớp", "Căn cứ"]);
+    s.head(["Kiểm tra", "Giá trị", "Từ", "Đến", "Kết quả", "Căn cứ", "Lõi tính", "Khớp"]);
     const from = s.row;
     type Limit = { formula: string; value: number | null } | null;
     const row = (name: string, symbol: string, value: { formula: string; value: Scalar } | null, min: Limit, max: Limit, result: string, status: CheckStatus) => {
@@ -746,9 +764,9 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
       s.cell(n, 1, name);
       [value, min, max].forEach((x, i) => (x === null ? s.cell(n, i + 2, null) : s.formula(n, i + 2, x.formula, x.value)));
       s.formula(n, 5, result, label(status));
-      s.cell(n, 6, label(status));
-      s.formula(n, 7, `IF(E${n}=F${n},1,0)`, 1);
-      s.cell(n, 8, publicWording(trace.find((t) => t.symbol === symbol)?.clause ?? ""));
+      s.cell(n, 7, label(status));
+      s.formula(n, 8, `IF(E${n}=G${n},1,0)`, 1);
+      s.cell(n, 6, publicWording(trace.find((t) => t.symbol === symbol)?.clause ?? ""));
       s.row++;
     };
     /** Kiểm tra bằng khoảng số; `missing`: điều kiện coi là chưa đánh giá. */
@@ -827,13 +845,14 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     conditional("Cấu tạo lề", "CK lề", `OR(${lookup("bang_cap", "le_giaco", "cap_duong")}=1,${lookup("bang_qm", "le_giaco", "quy_mo")}=1)`, `loai_le="${SHOULDER_LABEL["same-thickness"]}"`, c.shoulderCheck);
     conditional("Lớp BTN cách ly", "CK BTN cách ly", `${lookup("bang_mong", "btn", "loai_mong")}=1`, `btn_cachly="${YES}"`, c.interlayerCheck);
     const to = s.row - 1;
-    s.defineRange("khop_cautao", "G", from, to);
+    s.defineRange("khop_cautao", "H", from, to);
     const bold = { name: "Times New Roman", size: 11, bold: true };
     const n = s.row;
     s.cell(n, 1, "KẾT LUẬN CẤU TẠO").font = bold;
     s.formula(n, 5, `IF(thieu_nhap>0,NA(),IF(COUNTIF(E${from}:E${to},"${label("fail")}")=0,IF(SUMPRODUCT(--ISERROR(E${from}:E${to}))=0,"${passText("pass")}",NA()),"${passText("fail")}"))`, passText(c.constructiveOk), "ket_luan_cautao").font = bold;
-    s.cell(n, 6, passText(c.constructiveOk)).font = bold;
-    s.formula(n, 7, `IF(E${n}=F${n},1,0)`, 1);
+    s.cell(n, 6, null);
+    s.cell(n, 7, passText(c.constructiveOk)).font = bold;
+    s.formula(n, 8, `IF(E${n}=G${n},1,0)`, 1);
     s.row++;
     // Bảng 3 có f_br tối thiểu nhưng lõi chưa kiểm tra: nêu giới hạn theo quy mô, loại móng đang nhập, không tự kết luận.
     const fbrMin = data.baseRequirements.records.find((x) => x.trafficClasses.includes(c.trafficClass))?.requirements.fbrMinMPa ?? 0;
@@ -845,27 +864,26 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     s.formula(s.row, 2, `IF(${applies},f_br,"-")`, on ? lean.fbr : "-");
     s.formula(s.row, 3, `IF(${applies},${min},"-")`, on ? fbrMin : "-");
     s.cell(s.row, 4, null);
-    s.formula(s.row, 5, `IF(${applies},"PHẦN MỀM CHƯA KIỂM TRA","${label("not-required")}")`, on ? "PHẦN MỀM CHƯA KIỂM TRA" : label("not-required"), "ghichu_fbr").font = bold;
-    s.cell(s.row, 6, null);
-    s.cell(s.row, 7, null);
-    s.cell(s.row, 8, "Bảng 3, Điều 8.2.3; người kiểm tra đối chiếu cột Giá trị với cột Từ");
+    s.formula(s.row, 5, `IF(${applies},"CHƯA KIỂM TRA","${label("not-required")}")`, on ? "CHƯA KIỂM TRA" : label("not-required"), "ghichu_fbr").font = bold;
+    s.cell(s.row, 6, "Bảng 3, Điều 8.2.3; người kiểm tra so cột Giá trị với cột Từ");
     s.row++;
     s.row++;
   }
 
   const j = r.joints.values;
   s.section("Khe nối");
-  s.head(["Hạng mục", "Từ", "Đến", "Đơn vị", "Lõi: từ", "Lõi: đến", "", "Căn cứ"]);
+  s.head(["Hạng mục", "Từ", "Đến", "Đơn vị", "", "Căn cứ", "Lõi: từ", "Lõi: đến"]);
   const jt = (symbol: string) => publicWording(r.joints.trace.find((t) => t.symbol === symbol)?.clause ?? "");
   const cut = (name: string, ratio: (end: "min" | "max") => string, min: number, max: number, id: string, clause: string) => {
     s.cell(s.row, 1, name);
     s.formula(s.row, 2, `h_tk*1000*${ratio("min")}`, min, `${id}_min`);
     s.formula(s.row, 3, `h_tk*1000*${ratio("max")}`, max, `${id}_max`);
     s.cell(s.row, 4, "mm");
-    s.cell(s.row, 5, min);
-    s.cell(s.row, 6, max);
-    s.cell(s.row, 8, clause);
-    for (const col of [2, 3, 5, 6]) s.ws.getCell(s.row, col).numFmt = "0";
+    s.cell(s.row, 5, null);
+    s.cell(s.row, 6, clause);
+    s.cell(s.row, 7, min);
+    s.cell(s.row, 8, max);
+    for (const col of [2, 3, 7, 8]) s.ws.getCell(s.row, col).numFmt = "0";
     s.row++;
   };
   const dowels = `OR(${lookup("bang_qm", "thanh_tl", "quy_mo")}=1,thanh_tl_chon="${YES}")`;
@@ -873,17 +891,18 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   const long = j.longitudinalCutDepth.depthMm;
   cut("Chiều sâu cắt khe dọc giả", () => `IF(loai_mong="${BASE_TYPE_LABEL.granular}",khe_doc_hat,khe_doc_lienket)`, long, long, "cat_khe_doc", jt("cắt khe dọc"));
   cut("Chiều sâu cắt khe ngừng", (e) => `khe_ngung_${e}`, j.constructionJoint.cutDepth.minMm, j.constructionJoint.cutDepth.maxMm, "cat_khe_ngung", jt("cắt khe ngừng"));
-  // Kích thước thanh tra Bảng 5, 6 theo h và B: chỉ đúng cho số liệu gốc, đổi h hoặc B thì báo phải chạy lại phần mềm.
+  // Kích thước thanh tra Bảng 5, 6 theo h và B: chỉ đúng cho số liệu gốc, đổi h hoặc B thì báo phải tra lại bảng.
   const text = (name: string, value: string, clause: string) => {
     s.cell(s.row, 1, name);
-    s.ws.mergeCells(s.row, 2, s.row, 7);
-    s.formula(s.row, 2, `IF(AND(ROUND(h_tk*1000,0)=${j.hJointMm},ABS(B_tam-${input.B})<1E-9),"${value}","Đã đổi h_c hoặc B: chạy lại phần mềm")`, value);
-    s.cell(s.row, 8, clause);
+    s.ws.mergeCells(s.row, 2, s.row, 5);
+    s.formula(s.row, 2, `IF(AND(ROUND(h_tk*1000,0)=${j.hJointMm},ABS(B_tam-${input.B})<1E-9),"${value}","Đã đổi h_c hoặc B: tra lại Bảng 5, Bảng 6")`, value);
+    s.cell(s.row, 6, clause);
     s.row++;
   };
   const { min: dMin, max: dMax } = j.dowel.diameterMm;
   text("Thanh truyền lực", `Ø${dMin === dMax ? dMin : `${dMin}–${dMax}`}, dài ≥ ${j.dowel.minLengthMm} mm, cách ≤ ${j.dowel.maxSpacingMm} mm`, jt("thanh truyền lực"));
   text("Thanh liên kết", `Ø${j.tieBar.diameterMm}, dài ${j.tieBar.lengthMm} mm, cách ${j.tieBar.spacingMm} mm`, jt("thanh liên kết"));
+  s.printTo(6);
 }
 
 /** Khoảng η của Bảng A.2 theo cấp đường (không kể trạm thu phí); cấp không phân theo bề rộng thì hai khoảng như nhau. */
@@ -903,7 +922,7 @@ function etaRanges(data: Tccs39Data, roadClass: RigidReportInput["input"]["roadC
 const UNIT_TEXT: Record<string, string> = { m3: "m³", m2: "m²" };
 
 function quantitySheet(s: Sheet, r: RigidReportInput): void {
-  s.title("KHỐI LƯỢNG VÀ CHI PHÍ TRỰC TIẾP CHO 1 m² MẶT ĐƯỜNG", "Khối lượng do lõi tính theo kết cấu, chưa gồm hao hụt và định mức.");
+  s.title("KHỐI LƯỢNG VÀ CHI PHÍ TRỰC TIẾP CHO 1 m² MẶT ĐƯỜNG", "Khối lượng tính theo kết cấu, chưa gồm hao hụt và định mức.");
   const priced = r.cost !== null;
   s.head(["Công tác", "Đơn vị", "Khối lượng", "Đơn giá (đ)", "Thành tiền (đ)", "Diễn giải khối lượng"]);
   const from = s.row;

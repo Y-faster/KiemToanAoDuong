@@ -109,7 +109,7 @@ export function ReportView({ ctx, project, segment, alternative }: { ctx: AppCon
               )}
               <ul className="grid list-disc gap-1 pl-5 text-dense text-ink-2">
                 <li>Word: thuyết minh 8 mục, sửa được. PDF: chọn &quot;Lưu dưới dạng PDF&quot; trong hộp thoại in, bỏ chọn đầu trang và chân trang của trình duyệt.</li>
-                <li>Excel: mọi đại lượng tính lại bằng công thức, có cột đối chiếu với lõi. Sửa ô nền vàng thì tự tính lại.</li>
+                <li>Excel: mọi đại lượng tính lại bằng công thức, cột đối chiếu với lõi nằm ngoài trang in. Sửa ô nền vàng thì tự tính lại.</li>
               </ul>
               {report.gaps.length > 0 && (
                 <div className="grid gap-1 text-dense" data-testid="report-gaps">
