@@ -252,6 +252,19 @@ describe("quantities – khối lượng /m²", () => {
     expect(rigidQuantities(lean).map((l) => l.work)).not.toContain("tack-coat");
   });
 
+  // U-16 (kỹ sư chốt 27/12/2026): Bảng 3 yêu cầu f_br ≥ 2,5 MPa cho móng BT nghèo khi quy mô rất nặng, cực nặng.
+  it("f_br tối thiểu của móng BT nghèo: chỉ xét quy mô rất nặng, cực nặng; thiếu là không đạt", () => {
+    const run = (Ne: number, fbr: number) =>
+      checkConstructive({ ...g3, Ne, base: { type: "lean-concrete", hb: 0.18, Eb: 21000, muB: 0.2, fbr, asphaltInterlayer: true } }, { designLife: 20, eta: 0.35, maxAxleLoad: 140 }).values;
+    for (const Ne of [3e7, 2e10]) {
+      expect(run(Ne, 2.5)).toMatchObject({ fbrMin: 2.5, fbrCheck: "pass" });
+      expect(run(Ne, 2.49)).toMatchObject({ fbrMin: 2.5, fbrCheck: "fail", constructiveOk: "fail" });
+      expect(run(Ne, 2.49).failCount).toBe(run(Ne, 2.5).failCount + 1);
+    }
+    expect(run(5e6, 2)).toMatchObject({ fbrMin: null, fbrCheck: "not-required" });
+    expect(checkConstructive(g3, { designLife: 20, eta: 0.35, maxAxleLoad: 140 }).values.fbrCheck).toBe("not-required");
+  });
+
   // U-15, bốn mục còn lại (13/12/2026).
   it("khe dọc: số khe trong phần xe chạy (⌈W/B⌉ − 1)/W; W ≤ B không có khe dọc; thiếu W giữ 1/B", () => {
     const cut = (inp: PavementInput): number | undefined => rigidQuantities(inp).find((l) => l.work === "longitudinal-joint-cut")?.quantity;

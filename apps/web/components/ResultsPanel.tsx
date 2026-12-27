@@ -216,6 +216,7 @@ const CONSTRUCTIVE_ROWS: ReadonlyArray<{ key: StatusKey; symbol: string; label: 
   { key: "designLifeCheck", symbol: "CK t", label: "Thời hạn phục vụ t" },
   { key: "frCheck", symbol: "CK f_r", label: "Cường độ kéo uốn f_r ≥ f_r,min" },
   { key: "baseCheck", symbol: "CK móng trên", label: "Loại móng trên" },
+  { key: "fbrCheck", symbol: "CK f_br", label: "Cường độ kéo uốn móng f_br" },
   { key: "subbaseCheck", symbol: "CK móng dưới", label: "Lớp móng dưới" },
   { key: "subbaseThicknessCheck", symbol: "CK h móng dưới", label: "Chiều dày lớp móng dưới" },
   { key: "shoulderCheck", symbol: "CK lề", label: "Kết cấu lề" },

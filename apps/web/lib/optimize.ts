@@ -270,7 +270,11 @@ export function stressCheck(c: StressCase): VariantCheck {
   return { ...strength, pass: false, reason: constructiveReason(v) };
 }
 
-const constructiveReason = (v: ConstructiveValues): string => (v.frCheck === "fail" ? `cấu tạo: f_r nhỏ hơn f_r,min ${formatNumber(v.frMin)} MPa` : "cấu tạo");
+const constructiveReason = (v: ConstructiveValues): string => {
+  if (v.frCheck === "fail") return `cấu tạo: f_r nhỏ hơn f_r,min ${formatNumber(v.frMin)} MPa`;
+  if (v.fbrCheck === "fail" && v.fbrMin !== null) return `cấu tạo: f_br nhỏ hơn mức tối thiểu ${formatNumber(v.fbrMin)} MPa`;
+  return "cấu tạo";
+};
 
 export function stressScenarios(data: Tccs39Data, stressPm: Num): Array<StressScenario<StressCase>> {
   return [

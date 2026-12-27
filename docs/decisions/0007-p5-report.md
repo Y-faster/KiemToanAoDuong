@@ -46,8 +46,6 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
     - Logo do người dùng chọn trong màn "Xuất hồ sơ", lưu cùng dự án (PNG thu nhỏ); không có thì đầu trang ghi tên đơn vị lập. Repo không chứa tên, logo đơn vị.
 
 ## Còn mở
-- **f_br tối thiểu của Bảng 3** (móng BT nghèo, quy mô rất nặng và cực nặng): lõi chưa kiểm tra. Hồ sơ ghi rõ mục này chưa kiểm tra; thêm vào lõi hay không
-  chờ kỹ sư quyết (docs/decisions/0002, U-16).
 - **File nhập G8**: đã làm ở PR sau, xem phần bổ sung bên dưới.
 - Danh mục căn cứ (TCVN 8858, 8859, Thông tư 12/2025 và 19/2026) là danh sách cố định theo loại vật liệu; kiểm tra hiệu lực trước khi phát hành.
 
