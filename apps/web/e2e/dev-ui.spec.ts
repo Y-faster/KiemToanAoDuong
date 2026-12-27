@@ -52,9 +52,9 @@ test.describe("/dev/ui: design system", () => {
     await expect(page.getByText("Hiểu là 4,5 (dấu chấm là dấu thập phân)")).toBeVisible();
   });
 
-  test("lõi tccs39 chạy trong trình duyệt: 11 bảng tra qua schema, đã soát", async ({ page }) => {
+  test("lõi tccs39 chạy trong trình duyệt: 12 bảng tra qua schema, đã soát", async ({ page }) => {
     const rows = page.getByTestId("core-data-table").locator("tbody tr");
-    await expect(rows).toHaveCount(11);
+    await expect(rows).toHaveCount(12);
     await expect(rows.getByText("Chưa soát")).toHaveCount(0);
   });
 

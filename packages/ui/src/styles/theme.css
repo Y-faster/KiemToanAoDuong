@@ -28,6 +28,10 @@
   --color-std-flexible: var(--std-flexible);
   --color-stress-load: var(--stress-load);
   --color-stress-thermal: var(--stress-thermal);
+  --color-opt-pareto: var(--opt-pareto);
+  --color-opt-feasible: var(--opt-feasible);
+  --color-opt-infeasible: var(--opt-infeasible);
+  --color-opt-picked: var(--opt-picked);
   --color-cad-dim: var(--cad-dim);
   --color-cad-hatch: var(--cad-hatch);
   --color-cad-geotextile: var(--cad-geotextile);

@@ -38,6 +38,9 @@ importers:
 
   apps/web:
     dependencies:
+      '@kiemtoan/optimizer':
+        specifier: workspace:*
+        version: link:../../packages/optimizer
       '@kiemtoan/pave-common':
         specifier: workspace:*
         version: link:../../packages/pave-common
@@ -96,6 +99,13 @@ importers:
       '@kiemtoan/pave-common':
         specifier: workspace:*
         version: link:../pave-common
+    devDependencies:
+      '@kiemtoan/tccs39':
+        specifier: workspace:*
+        version: link:../tccs39
+      zod:
+        specifier: ^4.1.13
+        version: 4.6.7
 
   packages/pave-common:
     dependencies:

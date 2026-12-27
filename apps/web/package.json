@@ -12,6 +12,7 @@
     "e2e": "playwright test"
   },
   "dependencies": {
+    "@kiemtoan/optimizer": "workspace:*",
     "@kiemtoan/pave-common": "workspace:*",
     "@kiemtoan/tccs39": "workspace:*",
     "@kiemtoan/ui": "workspace:*",

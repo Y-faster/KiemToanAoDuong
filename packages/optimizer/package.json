@@ -1,9 +1,10 @@
 {
   "name": "@kiemtoan/optimizer",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "private": true,
-  "description": "Bộ tối ưu tổng quát (P4) – chưa cài đặt",
+  "description": "Bộ tối ưu tổng quát: duyệt lưới phương án, xếp hạng theo chi phí, đường Pareto, kiểm tra bền vững, độ nhạy",
   "type": "module",
   "exports": { ".": { "types": "./src/index.ts", "default": "./src/index.ts" } },
-  "dependencies": { "@kiemtoan/pave-common": "workspace:*" }
+  "dependencies": { "@kiemtoan/pave-common": "workspace:*" },
+  "devDependencies": { "@kiemtoan/tccs39": "workspace:*", "zod": "^4.1.13" }
 }

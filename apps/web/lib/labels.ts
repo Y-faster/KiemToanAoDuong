@@ -83,6 +83,7 @@ export const FIELD_LABEL: Record<string, string> = {
   "base.fbr": "Cường độ kéo uốn móng BT nghèo f_br",
   "base.asphaltInterlayer": "Lớp BTN cách ly",
   E0: "Mô đun đàn hồi nền E_0",
+  joints: "Khai báo thanh liên kết, thanh truyền lực",
   ADTT: "Lưu lượng xe nặng năm đầu ADTT",
   gr: "Suất tăng trưởng g_r",
   kch: "Hệ số phân chiều k_ch",
@@ -92,6 +93,7 @@ export const FIELD_LABEL: Record<string, string> = {
   axleSpectrum: "Bảng phổ trục (chưa có nhóm trục nào)",
   vehicleMix: "Bảng thành phần xe (chưa có loại xe nào)",
   traffic: "Bảng quy đổi trục xe của đoạn",
+  "cost.userLines": "Hạng mục chi phí thêm",
   "cost.formEdgeLengthPerM2": "Chiều dài mép ván khuôn",
   "cost.pourLengthPerDay": "Chiều dài dải đổ một ngày L_đổ"
 };

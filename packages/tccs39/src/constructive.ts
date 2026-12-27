@@ -45,6 +45,8 @@ export type ConstructiveValues = {
   shoulderCheck: CheckStatus;
   /** Bảng 2 (m); null = tiêu chuẩn không quy định; max null = "≥ min". */
   hcReference: { min: number; max: number | null } | null;
+  /** h_c so với trị số nhỏ của Bảng 2 (tham khảo, Điều 5.1.4): mỏng hơn → warning; không tính vào warningCount của bảng tính. */
+  hcReferenceCheck: CheckStatus;
   designLifeCheck: CheckStatus;
   etaCheck: CheckStatus;
   PmCheck: CheckStatus;
@@ -161,6 +163,10 @@ export function checkConstructive(
   // Chiều dày tấm tham khảo – Bảng 2 (cm → m).
   const hcReference = slabReference(data, roadClass, trafficClass);
   rec.record("h_c tham khảo", hcReference === null ? "không quy định" : `${hcReference.min}–${hcReference.max ?? "∞"} m`, "m", "tra Bảng 2", "Bảng 2, Điều 5.1.4");
+  const hcReferenceCheck: CheckStatus = hcReference === null ? "not-required" : pw(atLeast(inp.slab.hc, hcReference.min));
+  if (hcReference !== null && hcReferenceCheck === "warning") {
+    rec.warn({ code: "HC-TABLE2", message: `h_c = ${inp.slab.hc} m mỏng hơn trị số tham khảo nhỏ nhất ${hcReference.min} m của Bảng 2 cho cấp đường và quy mô này. Bảng 2 chỉ để tham khảo, h_c chính thức theo kiểm toán (Điều 5.1.4).`, clause: "Bảng 2, Điều 5.1.4" });
+  }
 
   // η – Bảng A.2 (ngoài khoảng: cảnh báo, U-07).
   const etaCheck = rec.record("CK η", etaStatus(data, roadClass, inp.carriagewayWidth, ctx.eta), "-", "η trong khoảng Bảng A.2", "Bảng A.2", "engineering-judgment");
@@ -229,6 +235,7 @@ export function checkConstructive(
       frMin,
       baseRequired,
       hcReference,
+      hcReferenceCheck,
       ...checks,
       failCount,
       warningCount,
