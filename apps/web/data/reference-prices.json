@@ -1,0 +1,131 @@
+{
+  "title": "Bộ đơn giá mẫu 1 m² mặt đường BTXM (tạm tính)",
+  "issuer": "Dự toán mẫu 1 m² mặt đường BTXM, lập bằng G8",
+  "region": "TP.HCM",
+  "period": "Vật tư 7/2023, nhân công 7/2026",
+  "issuedOn": "2026-12-27",
+  "normDocument": "38/2026/TT-BXD",
+  "basis": "Tạm tính, chi phí trực tiếp, chưa gồm VAT. Vật tư: Quyết định 2966/QĐ-UBND TP.HCM (21/7/2023); nhân công: Quyết định 4570/QĐ-UBND TP.HCM (24/7/2026), vùng 1; ca máy: Thông tư 37/2026/TT-BXD.",
+  "items": [
+    {
+      "id": "ref-slab-concrete-m400",
+      "name": "BTXM mặt đường M400, đá 1x2, máy rải (dày 24 cm)",
+      "unit": "m3",
+      "normCode": "AF.38216",
+      "unitsPerNorm": 1,
+      "material": 1308640,
+      "labor": 412356,
+      "machine": 131025,
+      "note": "Coi M400 ứng với f_r = 5 MPa, cần kiểm chứng bằng thiết kế cấp phối. Chưa gồm trộn, vận chuyển bê tông.",
+      "appliesTo": { "work": "slab-concrete", "fr": 5 }
+    },
+    {
+      "id": "ref-base-cement-treated-5",
+      "name": "Móng CPĐD gia cố 5% xi măng (dày 18 cm)",
+      "unit": "m3",
+      "normCode": "AD.12310",
+      "unitsPerNorm": 100,
+      "material": 80430932,
+      "labor": 5929746,
+      "machine": 6258905,
+      "note": "Trạm trộn 20–25 m³/h. Chưa gồm vận chuyển hỗn hợp.",
+      "appliesTo": { "work": "base:cement-treated", "Eb": 1300 }
+    },
+    {
+      "id": "ref-subbase-granular",
+      "name": "Móng dưới CPĐD, K ≥ 0,98 (dày 15 cm)",
+      "unit": "m3",
+      "normCode": "AD.11232",
+      "unitsPerNorm": 100,
+      "material": 61600000,
+      "labor": 978067,
+      "machine": 2762634,
+      "note": "",
+      "appliesTo": { "work": "subbase", "subbaseMaterial": "granular" }
+    },
+    {
+      "id": "ref-surface-finish",
+      "name": "Xoa mặt, tạo nhám mặt đường BTXM (nhân công)",
+      "unit": "m2",
+      "unitsPerNorm": 1,
+      "material": 0,
+      "labor": 5000,
+      "machine": 0,
+      "note": "Chỉ tính nhân công.",
+      "engineerEstimate": { "by": "Kỹ sư tạm tính", "on": "2026-12-27" },
+      "appliesTo": { "work": "surface-finish" }
+    },
+    {
+      "id": "ref-tack-coat",
+      "name": "Láng nhựa một lớp 1,8 kg/m² trên móng gia cố xi măng",
+      "unit": "m2",
+      "normCode": "AD.24231",
+      "unitsPerNorm": 100,
+      "material": 4125500,
+      "labor": 797449,
+      "machine": 662507,
+      "note": "",
+      "appliesTo": { "work": "tack-coat" }
+    },
+    {
+      "id": "ref-formwork",
+      "name": "Ván khuôn thép mặt đường",
+      "unit": "m2",
+      "normCode": "AF.82411",
+      "unitsPerNorm": 100,
+      "material": 636944,
+      "labor": 3919085,
+      "machine": 211447,
+      "note": "",
+      "appliesTo": { "work": "formwork" }
+    },
+    {
+      "id": "ref-dowel-bars",
+      "name": "Thép thanh truyền lực",
+      "unit": "kg",
+      "normCode": "AF.69210",
+      "unitsPerNorm": 1000,
+      "material": 16809600,
+      "labor": 9514857,
+      "machine": 135853,
+      "note": "Lập cho Ø32.",
+      "appliesTo": { "work": "dowel-bars" }
+    },
+    {
+      "id": "ref-curing",
+      "name": "Bảo dưỡng BTXM bằng chất tạo màng",
+      "unit": "m2",
+      "normCode": "AL.19110",
+      "unitsPerNorm": 100,
+      "material": 1034331,
+      "labor": 8996856,
+      "machine": 1695691,
+      "note": "Định mức lập cho đường sân bay, nhân công cao; cần kỹ sư xác nhận.",
+      "appliesTo": { "work": "curing" }
+    },
+    {
+      "id": "ref-transverse-joint-cut",
+      "name": "Cắt khe co ngang",
+      "unit": "m",
+      "normCode": "AL.22121",
+      "unitsPerNorm": 10,
+      "material": 113738,
+      "labor": 187435,
+      "machine": 97505,
+      "note": "Chưa gồm trám khe.",
+      "appliesTo": { "work": "transverse-joint-cut" }
+    },
+    {
+      "id": "ref-longitudinal-joint-cut",
+      "name": "Cắt khe dọc",
+      "unit": "m",
+      "normCode": "AL.22121",
+      "unitsPerNorm": 10,
+      "material": 113738,
+      "labor": 187435,
+      "machine": 97505,
+      "note": "Chưa gồm trám khe, thanh liên kết.",
+      "appliesTo": { "work": "longitudinal-joint-cut" }
+    }
+  ]
+}

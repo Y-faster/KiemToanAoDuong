@@ -97,3 +97,22 @@ test("tạo đơn giá từ công tác chưa gán, nhập giá, ra chi phí /m²
   await crumb(page, "Đoạn 1").click();
   await expect(page.getByTestId("alternative-cost")).toContainText("580.090 đ · sơ bộ");
 });
+
+test("dùng đơn giá mẫu: chỉ gán công tác đúng vật liệu, đủ giá thì ra tổng sơ bộ", async ({ page }) => {
+  await openSample(page);
+  await page.getByRole("link", { name: /PA1/ }).click();
+  await expect(page.getByTestId("cost-progress")).toContainText("Đã có đơn giá cho 0/");
+  const works = await page.getByTestId("cost-table").locator("tbody tr").count();
+  await page.getByRole("button", { name: "Dùng đơn giá mẫu (tạm tính)" }).click();
+  // Dự án mẫu chưa khai báo vật liệu móng dưới.
+  await expect(page.getByTestId("cost-progress")).toContainText(`Đã có đơn giá cho ${works - 1}/${works}`);
+  await expect(page.getByTestId("cost-total")).toHaveCount(0);
+  await expect(page.getByTestId("reference-price-note")).toContainText("Tạm tính");
+  await expect(page.getByRole("button", { name: "Dùng đơn giá mẫu (tạm tính)" })).toHaveCount(0);
+  await page.reload();
+  await expect(page.getByTestId("cost-progress")).toContainText(`Đã có đơn giá cho ${works - 1}/${works}`);
+  // Người dùng tự chọn đơn giá CPĐD có sẵn trong sổ cho lớp móng dưới.
+  await page.getByTestId("cost-table").locator("tr", { hasText: "Móng dưới lớp 1" }).getByRole("combobox").selectOption({ label: "Móng dưới CPĐD, K ≥ 0,98 (dày 15 cm)" });
+  await expect(page.getByTestId("cost-total")).toContainText("963.");
+  await expect(page.getByTestId("cost-panel")).toContainText("SƠ BỘ");
+});

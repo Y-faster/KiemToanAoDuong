@@ -2,13 +2,14 @@
 
 import { coefficient, loadTccs39Data } from "@kiemtoan/tccs39";
 import { Button, ClauseHint, NumberField, Panel, ProvenanceTag, StatusBadge, formatNumber } from "@kiemtoan/ui";
-import { ListPlus, Plus, Trash2 } from "lucide-react";
+import { BookOpen, ListPlus, Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import type { BuildResult } from "../lib/build-input";
 import { navigate } from "../lib/browser";
 import { assignPrice, candidates, createMissingPrices, evaluateCost, type CostRow } from "../lib/cost";
 import { PRICE_STATUS_LABEL, PRICE_UNIT_LABEL, fieldLabel } from "../lib/labels";
 import { newId, type AlternativeDraft, type CostOptionsDraft, type Pricing, type UserLineDraft } from "../lib/model";
+import { REFERENCE_PRICES, applyReferencePrices } from "../lib/reference-prices";
 import { formatRoute } from "../lib/route";
 import { SelectField, TextField } from "./fields";
 import { useFieldErrors, useNumberBinding, withoutRow } from "./number-binding";
@@ -43,6 +44,8 @@ export function CostPanel({ projectId, pricing, resolved, build, hidden, onPrici
   const ev = useMemo(() => evaluateCost(pricing, resolved, build), [pricing, resolved, build]);
   const setLine = (i: number, patch: Partial<UserLineDraft>): CostOptionsDraft => ({ ...c, userLines: c.userLines.map((u, k) => (k === i ? { ...u, ...patch } : u)) });
   const errors = Object.entries(invalid);
+  const withReference = useMemo(() => (build.ok && ev.state === "ok" ? applyReferencePrices(pricing, ev.rows, build.input) : null), [build, ev, pricing]);
+  const hasReference = pricing.items.some((i) => REFERENCE_PRICES.items.some((r) => r.id === i.id));
   const priceRoute = { view: "prices", projectId } as const;
 
   return (
@@ -78,6 +81,11 @@ export function CostPanel({ projectId, pricing, resolved, build, hidden, onPrici
                 <span className="text-dense text-ink-2" data-testid="cost-progress">
                   Đã có đơn giá cho {ev.priced}/{ev.needed} công tác.
                 </span>
+                {withReference !== null && Object.keys(withReference.map).length > Object.keys(pricing.map).length && (
+                  <Button onClick={() => onPricingChange(withReference)}>
+                    <BookOpen aria-hidden size={16} /> Dùng đơn giá mẫu (tạm tính)
+                  </Button>
+                )}
                 {ev.rows.some((r) => r.priceId === null && r.line.quantity > 0) && (
                   <Button
                     onClick={() => {
@@ -91,6 +99,11 @@ export function CostPanel({ projectId, pricing, resolved, build, hidden, onPrici
               </>
             )}
           </div>
+          {hasReference && (
+            <p className="text-dense text-ink-2" data-testid="reference-price-note">
+              Sổ có đơn giá mẫu ({REFERENCE_PRICES.region}). {REFERENCE_PRICES.basis} Công tác khác vật liệu với dự toán mẫu thì để trống, cần nhập hoặc chọn đơn giá.
+            </p>
+          )}
           {ev.issues.length > 0 && <IssueList title="Còn thiếu" items={ev.issues.map((label) => ({ label }))} />}
           <CostTable rows={ev.rows} pricing={pricing} onPricingChange={onPricingChange} />
           <p className="text-caption text-ink-2">
