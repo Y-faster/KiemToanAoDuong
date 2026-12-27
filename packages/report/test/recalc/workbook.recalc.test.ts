@@ -5,8 +5,9 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildRigidWorkbook, xlsxBytes } from "../../src/tccs39/workbook.js";
+import { checkConstructive, type PavementInput } from "@kiemtoan/tccs39";
 import type { RigidReportInput } from "../../src/index.js";
-import { CASES, goldenInput, report } from "../fixtures.js";
+import { CASES, classLimit, goldenInput, report } from "../fixtures.js";
 
 /*
  * Tiêu chí P5: XLSX tính lại trong LibreOffice khớp lõi. File được ghi KHÔNG kèm kết quả sẵn, nên mọi số đọc lại
@@ -70,6 +71,61 @@ const NUMBERS: ReadonlyArray<readonly [name: string, pick: (r: RigidReportInput)
   ["cat_khe_co_min", (r) => r.joints.values.contractionCutDepth.minMm],
   ["cat_khe_co_max", (r) => r.joints.values.contractionCutDepth.maxMm]
 ];
+const CUTS: typeof NUMBERS = [
+  ["cat_khe_doc_min", (r) => r.joints.values.longitudinalCutDepth.depthMm],
+  ["cat_khe_ngung_min", (r) => r.joints.values.constructionJoint.cutDepth.minMm],
+  ["cat_khe_ngung_max", (r) => r.joints.values.constructionJoint.cutDepth.maxMm]
+];
+
+/** Trạng thái từng mục cấu tạo, đọc ở cột E (công thức) hoặc F (lõi). */
+function checks(wb: ExcelJS.Workbook, col: "E" | "F"): Record<string, unknown> {
+  const m = /^'(.+)'!\$[A-Z]+\$(\d+):\$[A-Z]+\$(\d+)$/.exec(wb.definedNames.getRanges("khop_cautao").ranges[0] ?? "");
+  const ws = wb.getWorksheet(m?.[1] ?? "");
+  const out: Record<string, unknown> = {};
+  for (let i = Number(m?.[2]); i <= Number(m?.[3]); i++) {
+    const c = ws?.getCell(`${col}${i}`);
+    out[String(ws?.getCell(`A${i}`).value)] = c?.result ?? c?.value;
+  }
+  return out;
+}
+
+function cellOf(wb: ExcelJS.Workbook, name: string): ExcelJS.Cell {
+  const m = /^'(.+)'!\$([A-Z]+)\$(\d+)/.exec(wb.definedNames.getRanges(name).ranges[0] ?? "");
+  const cell = wb.getWorksheet(m?.[1] ?? "")?.getCell(`${m?.[2] ?? ""}${m?.[3] ?? ""}`);
+  if (cell === undefined) throw new Error(`Thiếu ô ${name}`);
+  return cell;
+}
+
+const G3 = goldenInput("G3-sheet-current.json");
+const G3B = goldenInput("G3b-lean-concrete.json");
+const heavier = classLimit("heavy") * 1.5;
+/** Ngữ cảnh giao thông mặc định của fixtures: t = 20 năm, η = 0,35, trục nặng nhất 140 kN. */
+const recheck = (input: PavementInput, patch: { designLife?: number; eta?: number; maxAxleLoad?: number }): RigidReportInput => {
+  const context = { designLife: 20, eta: 0.35, maxAxleLoad: 140, ...patch };
+  return report(input, undefined, { constructiveTraffic: context, constructive: checkConstructive(input, context) });
+};
+const EDITS: ReadonlyArray<{ name: string; from: RigidReportInput; set: Record<string, string | number | null>; to: RigidReportInput | null }> = [
+  {
+    name: "móng hạt, h_c, E_b",
+    from: report(G3),
+    set: { loai_mong: "Cấp phối đá dăm (móng hạt)", E_b: 300, h_c: 0.26 },
+    to: report({ ...G3, slab: { ...G3.slab, hc: 0.26 }, base: { type: "granular", hb: G3.base.hb, Eb: 300 } })
+  },
+  { name: "cấp đường cao tốc", from: report(G3), set: { cap_duong: "Đường cao tốc" }, to: report({ ...G3, roadClass: "expressway" }) },
+  { name: "cấp IV, quy mô nhẹ, P_m 100", from: report(G3), set: { cap_duong: "Cấp IV", N_e: 20000, P_m: 100, f_r: 4.2, gamma_r: 1.05 }, to: report({ ...G3, roadClass: "IV", gammaR: 1.05, Ne: 20000, Pm: 100, slab: { ...G3.slab, fr: 4.2 } }) },
+  { name: "cấp IV, quy mô nhẹ, không trục nặng", from: report(G3), set: { cap_duong: "Cấp IV", N_e: 20000, P_m: 100, f_r: 4.2, P_max_photruc: 95 }, to: recheck({ ...G3, roadClass: "IV", Ne: 20000, Pm: 100, slab: { ...G3.slab, fr: 4.2 } }, { maxAxleLoad: 95 }) },
+  { name: "quy mô rất nặng", from: report(G3), set: { N_e: heavier }, to: report({ ...G3, Ne: heavier }) },
+  { name: "trục nặng nhất vượt P_m", from: report(G3), set: { P_max_photruc: 260 }, to: recheck(G3, { maxAxleLoad: 260 }) },
+  { name: "T_g miền Bắc, L = 5 m", from: report(G3), set: { T_g: 86, L_tam: 5 }, to: report({ ...G3, Tg: 86, L: 5 }) },
+  { name: "T_g miền Nam, L = 5 m", from: report(G3), set: { T_g: 92, L_tam: 5 }, to: report({ ...G3, Tg: 92, L: 5 }) },
+  { name: "bề rộng 12 m, η, lề mềm", from: report(G3), set: { cap_duong: "Cấp III", be_rong_xe_chay: 12, eta: 0.5, loai_le: "Lề mềm (BTN hoặc lề đất)", t_phucvu: 15 }, to: recheck({ ...G3, roadClass: "III", carriagewayWidth: 12, shoulder: "flexible" }, { eta: 0.5, designLife: 15 }) },
+  { name: "bỏ lớp BTN cách ly trên BT nghèo", from: report(G3B), set: { btn_cachly: "Không" }, to: G3B.base.type === "lean-concrete" ? report({ ...G3B, base: { ...G3B.base, asphaltInterlayer: false } }) : null },
+  { name: "μ_b trống", from: report(G3), set: { mu_b: null }, to: null },
+  { name: "γ_r trống", from: report(G3), set: { gamma_r: null }, to: null },
+  { name: "P_m trống", from: report(G3), set: { P_m: null }, to: null },
+  { name: "T_g trống", from: report(G3), set: { T_g: null }, to: null },
+  { name: "lớp móng dưới thiếu E", from: report(G3), set: { E_lop: null }, to: null }
+];
 const VERDICT = { pass: "ĐẠT", fail: "KHÔNG ĐẠT", "not-required": "KHÔNG YÊU CẦU" } as const;
 const ids = Object.keys(CASES);
 
@@ -82,23 +138,16 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
       writeFileSync(file, await xlsxBytes(CASES[id]?.() ?? report(goldenInput("G1-B1.json")), { cachedResults: false }));
       files.push(file);
     }
-    // Sửa ô nhập trong file của móng gia cố xi măng thành móng hạt: công thức phải tự chuyển sang mô hình 8.3.
-    const g3 = goldenInput("G3-sheet-current.json");
-    const edited = buildRigidWorkbook(report(g3), { cachedResults: false });
-    const set = (name: string, value: string | number) => {
-      const m = /^'(.+)'!\$([A-Z]+)\$(\d+)$/.exec(edited.definedNames.getRanges(name).ranges[0] ?? "");
-      const cell = edited.getWorksheet(m?.[1] ?? "")?.getCell(`${m?.[2] ?? ""}${m?.[3] ?? ""}`);
-      if (cell === undefined) throw new Error(`Thiếu ô ${name}`);
-      cell.value = value;
-    };
-    set("loai_mong", "Cấp phối đá dăm (móng hạt)");
-    set("E_b", 300);
-    set("h_c", 0.26);
-    await edited.xlsx.writeFile(join(dir, "in", "edited.xlsx"));
-    files.push(join(dir, "in", "edited.xlsx"));
+    for (const [i, e] of EDITS.entries()) {
+      const wb = buildRigidWorkbook(e.from, { cachedResults: false });
+      for (const [name, value] of Object.entries(e.set)) cellOf(wb, name).value = value;
+      const file = join(dir, "in", `edit${i}.xlsx`);
+      await wb.xlsx.writeFile(file);
+      files.push(file);
+    }
     convert(files);
     for (const [i, id] of ids.entries()) books.set(id, await load(`case${i}`));
-    books.set("edited", await load("edited"));
+    for (const [i, e] of EDITS.entries()) books.set(e.name, await load(`edit${i}`));
   }, 240_000);
   afterAll(() => rmSync(dir, { recursive: true, force: true }));
 
@@ -113,7 +162,7 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
       const r = CASES[id]?.();
       if (r === undefined) throw new Error(id);
       const wb = book(id);
-      for (const [name, pick] of NUMBERS) {
+      for (const [name, pick] of [...NUMBERS, ...CUTS]) {
         const expected = pick(r);
         if (expected === null) expect(named(wb, name), name).toBe("-");
         else close(named(wb, name), expected, name);
@@ -126,9 +175,12 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
       expect(named(wb, "ket_luan_cuongdo")).toBe(VERDICT[v.strengthOk]);
       expect(named(wb, "doi_chieu")).toBe("KHỚP");
       expect(Number(named(wb, "sailech_max"))).toBeLessThan(1e-9);
+      expect(named(wb, "thieu_nhap")).toBe(0);
+      expect(checks(wb, "E")).toEqual(checks(wb, "F"));
+      if (r.constructive !== null) expect(named(wb, "ket_luan_cautao")).toBe(VERDICT[r.constructive.values.constructiveOk]);
     });
 
-    it("không ô nào lỗi công thức; kiểm tra cấu tạo bằng công thức trùng lõi", () => {
+    it("không ô nào lỗi công thức", () => {
       const wb = book(id);
       const errors: string[] = [];
       let formulas = 0;
@@ -144,22 +196,40 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
       );
       expect(errors).toEqual([]);
       expect(formulas).toBeGreaterThan(60);
-      const range = /^'(.+)'!\$([A-Z]+)\$(\d+):\$[A-Z]+\$(\d+)$/.exec(wb.definedNames.getRanges("khop_cautao").ranges[0] ?? "");
-      if (range === null) throw new Error("Thiếu khop_cautao");
-      const [, sheet = "", col = "", from = "0", to = "0"] = range;
-      for (let i = Number(from); i <= Number(to); i++) expect(wb.getWorksheet(sheet)?.getCell(`${col}${i}`).result, `dòng ${i}`).toBe(1);
     });
   });
 
-  it("sửa ô nhập (móng gia cố xi măng → móng hạt, h_c, E_b): công thức ra đúng kết quả lõi của số liệu mới, đối chiếu báo KHÁC LÕI", () => {
-    const g3 = goldenInput("G3-sheet-current.json");
-    const r = report({ ...g3, slab: { ...g3.slab, hc: 0.26 }, base: { type: "granular", hb: g3.base.hb, Eb: 300 } });
-    const wb = book("edited");
-    for (const [name, pick] of NUMBERS) {
-      const expected = pick(r);
+  // Người thẩm tra sửa ô nhập: mọi công thức phải ra đúng kết quả lõi tính cho số liệu mới, kể cả giới hạn và kết luận cấu tạo.
+  it.each(EDITS.filter((e) => e.to !== null).map((e) => [e.name, e] as const))("sửa ô nhập: %s", (_, e) => {
+    if (e.to === null) return;
+    const wb = book(e.name);
+    for (const [name, pick] of [...NUMBERS, ...CUTS]) {
+      const expected = pick(e.to);
       if (expected !== null) close(named(wb, name), expected, name);
     }
-    expect(named(wb, "mo_hinh")).toBe("8.3");
-    expect(named(wb, "doi_chieu")).toBe("KHÁC LÕI");
+    expect(named(wb, "ket_luan_cuongdo")).toBe(VERDICT[e.to.strength.values.strengthOk]);
+    // Trục nặng nhất của phổ trục chỉ vào kiểm tra cấu tạo, không đổi chuỗi cường độ.
+    expect(named(wb, "doi_chieu")).toBe("P_max_photruc" in e.set && Object.keys(e.set).length === 1 ? "KHỚP" : "KHÁC LÕI");
+    const c = e.to.constructive;
+    if (c === null) throw new Error("thiếu cấu tạo");
+    expect(named(wb, "ket_luan_cautao")).toBe(VERDICT[c.values.constructiveOk]);
+    // Cột E (công thức, file đã sửa) so với cột F (lõi, file dựng từ số liệu mới).
+    const fresh = buildRigidWorkbook(e.to);
+    expect(checks(wb, "E")).toEqual(checks(fresh, "F"));
+  });
+
+  it.each(EDITS.filter((e) => e.to === null).map((e) => [e.name] as const))("ô bắt buộc để trống: %s → #N/A, không kết luận đạt", (name) => {
+    const wb = book(name);
+    expect(Number(named(wb, "thieu_nhap"))).toBeGreaterThan(0);
+    expect(named(wb, "DK1_ketqua")).toEqual({ error: "#N/A" });
+    expect(named(wb, "ket_luan_cuongdo")).toEqual({ error: "#N/A" });
+  });
+
+  it("đổi h_c: kích thước thanh truyền lực báo phải chạy lại phần mềm", () => {
+    const found: string[] = [];
+    book("móng hạt, h_c, E_b").getWorksheet("Cấu tạo")?.eachRow((row) => {
+      if (row.getCell(1).value === "Thanh truyền lực") found.push(String(row.getCell(2).result));
+    });
+    expect(found).toEqual(["Đã đổi h_c hoặc B: chạy lại phần mềm"]);
   });
 });

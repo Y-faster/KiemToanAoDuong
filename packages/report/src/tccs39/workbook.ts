@@ -2,8 +2,9 @@ import ExcelJS from "exceljs";
 import type { TraceEntry } from "@kiemtoan/pave-common";
 import { CalcError } from "@kiemtoan/pave-common";
 import { coefficient, loadTccs39Data, type CheckStatus, type Tccs39Data } from "@kiemtoan/tccs39";
-import { dateText } from "../format.js";
-import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, TRAFFIC_CLASS_LABEL } from "./labels.js";
+import { dateText, entered } from "../format.js";
+import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, EB_BASIS, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, SUBGRADE_BASIS, TRAFFIC_CLASS_LABEL } from "./labels.js";
+import { uncheckedFbr } from "./memo.js";
 import type { RigidReportInput } from "./types.js";
 import { publicWording } from "./wording.js";
 
@@ -144,11 +145,11 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
     check: new Sheet(wb, CHECK, [40, 11, 18, 11, 46, 22, 18, 13], cached),
     detail: new Sheet(wb, DETAIL, [40, 13, 13, 13, 18, 18, 10, 48], cached),
     quantity: new Sheet(wb, QUANTITY, [52, 10, 14, 16, 16, 60], cached),
-    tables: new Sheet(wb, TABLES, [34, 16, 16, 16, 40], cached)
+    tables: new Sheet(wb, TABLES, [34, 16, 16, 16, 40, 12, 12, 12, 12, 12], cached)
   };
   tablesSheet(sheets.tables, data);
   inputSheet(sheets.input, r, data);
-  if (sheets.traffic !== null && r.traffic !== null) trafficSheet(sheets.traffic, r.traffic);
+  if (sheets.traffic !== null && r.traffic !== null) trafficSheet(sheets.traffic, r.traffic, r.trafficAlerts);
   checkSheet(sheets.check, r);
   detailSheet(sheets.detail, r, data);
   quantitySheet(sheets.quantity, r);
@@ -241,6 +242,123 @@ function tablesSheet(s: Sheet, data: Tccs39Data): void {
     s.cell(s.row, 5, source);
     s.row++;
   }
+  s.row++;
+  detailTables(s, data);
+}
+
+/** Điều kiện cấu tạo và khe nối; 1 = có, 0 = không. Cột E để căn cứ cho mọi bảng. */
+function detailTables(s: Sheet, data: Tccs39Data): void {
+  type Column = readonly [head: string, id: string];
+  const table = (title: string, id: string, columns: readonly Column[], rows: ReadonlyArray<readonly [key: string, ...values: number[]]>, source: string) => {
+    const colOf = (i: number) => (i < 3 ? i + 2 : i + 3); // B, C, D rồi F trở đi, chừa cột E ghi căn cứ
+    s.section(title);
+    const headers = ["", "", "", "", "Căn cứ"];
+    columns.forEach(([head], i) => (headers[colOf(i) - 1] = head));
+    s.head(headers);
+    const from = s.row;
+    for (const [key, ...values] of rows) {
+      s.cell(s.row, 1, key);
+      values.forEach((x, i) => s.cell(s.row, colOf(i), x));
+      s.cell(s.row, 5, source);
+      s.row++;
+    }
+    s.defineRange(`${id}_khoa`, "A", from, s.row - 1);
+    columns.forEach(([, name], i) => s.defineRange(`${id}_${name}`, s.ws.getColumn(colOf(i)).letter, from, s.row - 1));
+    s.row++;
+  };
+  const flag = (x: boolean): number => (x ? 1 : 0);
+  const missing = (what: string): never => {
+    throw new CalcError("MISSING_DATA", `Bảng tra thiếu ${what}`);
+  };
+  const [high, light, other] = coefficient(data, "frMin").cases;
+  if (high === undefined || !("roadClasses" in high) || light === undefined || !("singleAxleMaxKN" in light) || other === undefined) return missing("f_r,min, Điều 8.2.3");
+  const shoulder = coefficient(data, "shoulderSameStructure");
+
+  table(
+    "Yêu cầu theo cấp đường",
+    "bang_cap",
+    [["γ_r từ", "gr_min"], ["γ_r đến", "gr_max"], ["t tối thiểu", "t_min"], ["f_r mức cao", "fr_cao"], ["Lề như mặt đường", "le_giaco"], ["η xét bề rộng", "eta_xet_rong"], ["η hẹp, từ", "eta_hep_min"], ["η hẹp, đến", "eta_hep_max"], ["η rộng, từ", "eta_rong_min"], ["η rộng, đến", "eta_rong_max"]],
+    entries(ROAD_CLASS_LABEL).map(([k, label]) => {
+      const rel = data.reliability.records.find((x) => x.roadClasses.includes(k)) ?? missing("Bảng 9");
+      const eta = etaRanges(data, k);
+      return [label, rel.gammaR.min, rel.gammaR.max, rel.designLifeYears.min, flag(high.roadClasses.includes(k)), flag(shoulder.roadClasses.includes(k)), flag(eta.byWidth), eta.narrow.min, eta.narrow.max, eta.wide.min, eta.wide.max] as const;
+    }),
+    "Bảng 9; Điều 8.2.3, 5.4.1; Bảng A.2"
+  );
+  const rank = data.baseRequirements.baseTypeRank.value;
+  table(
+    "Yêu cầu theo quy mô giao thông",
+    "bang_qm",
+    [["Hạng móng tối thiểu", "hang_mong"], ["Phải có móng dưới", "mong_duoi"], ["Thanh truyền lực", "thanh_tl"], ["f_r mức cao", "fr_cao"], ["f_r mức nhẹ", "fr_nhe"], ["Lề như mặt đường", "le_giaco"]],
+    data.trafficClasses.records.map(({ key }) => {
+      const rule = data.baseRequirements.records.find((x) => x.trafficClasses.includes(key)) ?? missing("Bảng 3");
+      return [
+        TRAFFIC_CLASS_LABEL[key],
+        Math.min(...rule.allowedBaseTypes.map((b) => rank[b])),
+        flag(data.baseRequirements.subbase.requiredForTrafficClasses.includes(key)),
+        flag(data.dowels.requiredWhen.trafficClasses.includes(key)),
+        flag(high.trafficClasses.includes(key)),
+        flag(light.trafficClasses.includes(key)),
+        flag(shoulder.trafficClasses.includes(key))
+      ] as const;
+    }),
+    "Bảng 3; Điều 5.2.5, 6.2.3, 8.2.3, 5.4.1"
+  );
+  table(
+    "Yêu cầu theo loại móng trên (xếp hạng là nhận định kỹ thuật)",
+    "bang_mong",
+    [["h_b từ (m)", "h_min"], ["h_b đến (m)", "h_max"], ["Hạng móng", "hang"], ["Phải có BTN cách ly", "btn"]],
+    data.baseRequirements.baseThicknessRangesM.map((x) => [
+      BASE_TYPE_LABEL[x.baseType],
+      x.min,
+      x.max,
+      rank[x.baseType],
+      flag(data.baseRequirements.baseSurfaceLayers.some((l) => l.baseType === x.baseType && l.work === "asphalt-interlayer"))
+    ] as const),
+    "Điều 5.2.2, 5.2.4; Bảng 3"
+  );
+
+  s.section("Giới hạn cấu tạo và tỷ lệ cắt khe");
+  s.head(["Giới hạn", "Giá trị", "Đơn vị", "", "Căn cứ"]);
+  const put = (label: string, value: number, unit: string, source: string, name: string) => {
+    s.cell(s.row, 1, label);
+    s.cell(s.row, 2, value, name);
+    s.cell(s.row, 3, unit);
+    s.cell(s.row, 5, source);
+    s.row++;
+  };
+  const fr = coefficient(data, "frMin").source;
+  put("f_r tối thiểu, mức cao", high.value, "MPa", fr, "f_r_min_cao");
+  put("f_r tối thiểu, quy mô nhẹ không có trục nặng", light.value, "MPa", fr, "f_r_min_nhe");
+  put("f_r tối thiểu, các trường hợp khác", other.value, "MPa", fr, "f_r_min_khac");
+  put("Trục đơn lớn nhất của mức nhẹ", light.singleAxleMaxKN, "kN", fr, "P_truc_nhe");
+  const len = coefficient(data, "slabLength");
+  const wid = coefficient(data, "slabWidth");
+  put("Chiều dài tấm nhỏ nhất", len.min, "m", len.source, "L_min");
+  put("Chiều dài tấm lớn nhất", len.max, "m", len.source, "L_max");
+  put("Chiều dài tấm lớn nhất, miền Nam", len.southMax, "m", len.source, "L_max_mien_nam");
+  put("T_g coi là miền Nam, từ", coefficient(data, "Tg").cases.south, "°C/m", coefficient(data, "Tg").source, "T_g_mien_nam");
+  put("Chiều rộng tấm nhỏ nhất", wid.min, "m", wid.source, "B_min");
+  put("Chiều rộng tấm lớn nhất", wid.max, "m", wid.source, "B_max");
+  const lb = coefficient(data, "slabLengthWidthRatioMax");
+  put("L/B lớn nhất", lb.value, "-", lb.source, "LB_max");
+  put("Bề rộng phần xe chạy phân khoảng η", etaRanges(data, "III").widthM, "m", "Bảng A.2", "eta_be_rong");
+  for (const [material, id] of [["granular", "hat"], ["cement-treated", "giaco"]] as const) {
+    const x = data.baseRequirements.subbase.thicknessRangesM.find((y) => y.material === material) ?? missing("Điều 5.2.6");
+    put(`Móng dưới ${SUBBASE_MATERIAL_LABEL[material].toLowerCase()}, h từ`, x.min, "m", x.source, `h_${id}_min`);
+    put(`Móng dưới ${SUBBASE_MATERIAL_LABEL[material].toLowerCase()}, h đến`, x.max, "m", x.source, `h_${id}_max`);
+  }
+  const cut = coefficient(data, "contractionCutDepthRatio");
+  put("Cắt khe co có thanh truyền lực, từ", cut.cases.withDowel.min, "h", cut.source, "khe_co_tl_min");
+  put("Cắt khe co có thanh truyền lực, đến", cut.cases.withDowel.max, "h", cut.source, "khe_co_tl_max");
+  put("Cắt khe co không thanh truyền lực, từ", cut.cases.withoutDowel.min, "h", cut.source, "khe_co_min");
+  put("Cắt khe co không thanh truyền lực, đến", cut.cases.withoutDowel.max, "h", cut.source, "khe_co_max");
+  const long = coefficient(data, "longitudinalCutDepthRatio");
+  put("Cắt khe dọc, móng hạt", long.cases.granular, "h", long.source, "khe_doc_hat");
+  put("Cắt khe dọc, móng có chất liên kết", long.cases.bound, "h", long.source, "khe_doc_lienket");
+  const stop = coefficient(data, "constructionJointCutDepthRatio");
+  put("Cắt khe ngừng thi công, từ", stop.min, "h", stop.source, "khe_ngung_min");
+  put("Cắt khe ngừng thi công, đến", stop.max, "h", stop.source, "khe_ngung_max");
 }
 
 function entries<K extends string, V>(o: Readonly<Record<K, V>>): Array<[K, V]> {
@@ -312,11 +430,19 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   put("α_c nhập thay bảng (nếu có)", "α_c", slab.alphaCOverride ?? null, "1/°C", "Để trống: tra Bảng 10", "alpha_c_nhap");
   put("Loại móng trên", "-", BASE_TYPE_LABEL[base.type], "-", "Móng hạt: mô hình 8.3; còn lại: mô hình 8.4", "loai_mong", { list: Object.values(BASE_TYPE_LABEL) });
   put("Chiều dày móng trên", "h_b", base.hb, "m", "Điều 5.2.2", "h_b");
-  put("Mô đun đàn hồi móng trên", "E_b", base.Eb, "MPa", "Thí nghiệm hoặc TCCS 38", "E_b");
-  put("Hệ số Poisson móng trên", "μ_b", base.type === "granular" ? null : base.muB, "-", "Chỉ dùng cho mô hình 8.4", "mu_b");
+  put("Mô đun đàn hồi móng trên", "E_b", base.Eb, "MPa", EB_BASIS[base.type], "E_b");
+  put("Hệ số Poisson móng trên", "μ_b", base.type === "granular" ? null : base.muB, "-", `Chỉ dùng cho mô hình 8.4; Điều 8.4.1 nêu ${entered(coefficient(data, "muBClause").value)}`, "mu_b");
   put("Lớp BTN cách ly", "-", base.type !== "granular" && base.asphaltInterlayer ? YES : NO, "-", "Điều 8.4.5; không áp dụng khi móng trên là BTN", "btn_cachly", { list: [YES, NO] });
   put("Cường độ kéo uốn móng BT nghèo", "f_br", base.type === "lean-concrete" ? base.fbr : null, "MPa", "Chỉ dùng cho ĐK3", "f_br");
-  put("Mô đun đàn hồi nền đất", "E_0", input.E0, "MPa", "TCCS 38, khảo sát", "E_0");
+  put("Mô đun đàn hồi nền đất", "E_0", input.E0, "MPa", SUBGRADE_BASIS, "E_0");
+  put("Bề rộng phần xe chạy", "W", input.carriagewayWidth ?? null, "m", "Để kiểm tra η theo Bảng A.2", "be_rong_xe_chay");
+  put("Đặt thanh truyền lực ở khe co dù không bắt buộc", "-", input.joints?.dowels === true ? YES : NO, "-", "Điều 6.2.3, 6.2.4", "thanh_tl_chon", { list: [YES, NO] });
+  if (r.traffic === null && r.constructiveTraffic !== null) {
+    const t = r.constructiveTraffic;
+    put("Thời hạn phục vụ", "t", t.designLife, "năm", "Bảng 9", "t_phucvu");
+    put("Hệ số phân bố ngang", "η", t.eta, "-", "Bảng A.2", "eta");
+    put("Trục đơn nặng nhất của phổ trục", "P_max", t.maxAxleLoad, "kN", "Điều A.5", "P_max_photruc");
+  }
   s.row++;
   s.section("Các lớp móng dưới, từ trên xuống");
   s.head(["Lớp", "h (m)", "E (MPa)", "", "Vật liệu"]);
@@ -326,18 +452,31 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     s.cell(s.row, 1, `Lớp ${i + 1}`);
     s.input(s.row, 2, l?.h ?? null);
     s.input(s.row, 3, l?.E ?? null);
-    s.cell(s.row, 5, l?.material === undefined ? "" : SUBBASE_MATERIAL_LABEL[l.material]);
+    s.input(s.row, 5, l?.material === undefined ? null : SUBBASE_MATERIAL_LABEL[l.material]).dataValidation = list(Object.values(SUBBASE_MATERIAL_LABEL));
     s.row++;
   }
+  s.defineRange("vatlieu_lop", "E", from, s.row - 1);
   s.defineRange("h_lop", "B", from, s.row - 1);
   s.defineRange("E_lop", "C", from, s.row - 1);
+  s.row++;
+  // Ô trống được Excel coi là 0 và có thể làm kết luận thành ĐẠT sai: đếm ô bắt buộc còn trống, khác 0 thì các điều kiện giới hạn báo #N/A.
+  const positive = ["gamma_r", "N_e", "P_s", "P_m", "T_g", "L_tam", "B_tam", "h_c", "f_r", "h_b", "E_b", "E_0"].map((x) => `(${x}<=0)`);
+  const typed = ["mu_c", ...(r.traffic === null ? [] : ["g_r"])].map((x) => `(${x}="")`);
+  const bound = `(loai_mong<>"${BASE_TYPE_LABEL.granular}")*(mu_b="")`;
+  const lean = `(loai_mong="${BASE_TYPE_LABEL["lean-concrete"]}")*(f_br<=0)`;
+  s.cell(s.row, 1, "Số ô bắt buộc còn trống");
+  s.cell(s.row, 2, null);
+  s.formula(s.row, 3, [...positive, ...typed, bound, lean, "SUMPRODUCT(--((h_lop>0)<>(E_lop>0)))"].join("+"), 0, "thieu_nhap");
+  s.cell(s.row, 4, "ô");
+  s.cell(s.row, 5, "Phải bằng 0; khác 0 thì điều kiện giới hạn báo #N/A");
 }
 
 // --- Quy đổi N_e --------------------------------------------------------------------------------------
 
-function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<RigidReportInput["traffic"]>): void {
+function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<RigidReportInput["traffic"]>, alerts: RigidReportInput["trafficAlerts"]): void {
   const v = result.values;
   s.title("QUY ĐỔI TẢI TRỌNG TRỤC RA N_e (PHỤ LỤC A)", sourceNote.trim() === "" ? "Chưa ghi nguồn số liệu trục xe." : `Nguồn số liệu: ${sourceNote.trim()}`);
+  for (const w of alerts) s.note(`Cảnh báo: ${publicWording(w.message)}`);
   s.head(["Thông số", "Ký hiệu", "Giá trị", "Đơn vị"]);
   const put = (label: string, symbol: string, value: number, unit: string, name: string) => {
     s.cell(s.row, 1, label);
@@ -519,8 +658,9 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
 
   s.section("Điều kiện giới hạn");
   const dk = (n: 1 | 2 | 3, formula: string, resistance: string, stress: number | null, ratio: number | null, verdict: "pass" | "fail" | "not-required", text?: { formula: string; clause: string }) => {
+    const guarded = `IF(thieu_nhap>0,NA(),${formula})`;
     const wrap = (f: string, otherwise = NA) => (n === 3 ? `IF(loai_mong="${leanLabel}",${f},"${otherwise}")` : f);
-    line(`ĐK${n}: vế trái`, `ĐK${n}`, wrap(formula), stress ?? NA, "MPa", `DK${n}_ungsuat`, text);
+    line(`ĐK${n}: vế trái`, `ĐK${n}`, wrap(guarded), stress ?? NA, "MPa", `DK${n}_ungsuat`, text);
     line(`ĐK${n}: tỷ lệ sử dụng`, "", wrap(`DK${n}_ungsuat/${resistance}`), ratio ?? NA, "-", `DK${n}_tyle`, { formula: "Vế trái / cường độ", clause: "" });
     s.ws.getCell(s.row - 1, 3).numFmt = "0.0%";
     s.ws.getCell(s.row - 1, 7).numFmt = "0.0%";
@@ -549,79 +689,129 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
 
 // --- Cấu tạo ---------------------------------------------------------------------------------------------
 
+/** Vùng của một cột trong bảng tra, dòng ứng với khóa đang nhập. */
+const lookup = (table: string, column: string, key: string): string => `INDEX(${table}_${column},MATCH(${key},${table}_khoa,0))`;
+
 function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   const { input } = r;
-  s.title("KIỂM TRA CẤU TẠO VÀ KHE NỐI", "Mục có giới hạn bằng số kiểm tra lại bằng công thức; mục tra bảng theo điều kiện ghi kết quả của lõi.");
+  s.title("KIỂM TRA CẤU TẠO VÀ KHE NỐI", "Giới hạn và kết quả đều tính bằng công thức từ sheet Đầu vào và Bảng tra, sửa số nhập thì kiểm tra lại theo.");
   if (r.constructive === null || r.constructiveTraffic === null) {
     s.note("Chưa đánh giá cấu tạo: thiếu thời hạn phục vụ, η hoặc trục đơn nặng nhất của phổ trục.");
     s.row++;
   } else {
     const c = r.constructive.values;
-    const trace = (symbol: string): TraceEntry | undefined => r.constructive?.trace.find((t) => t.symbol === symbol);
+    const { trace } = r.constructive;
     const label = (x: CheckStatus) => CHECK_STATUS_TEXT[x];
-    s.head(["Kiểm tra", "Giá trị", "Từ", "Đến", "Kết quả", "Lõi tính", "Khớp", "Điều kiện, căn cứ"]);
+    s.head(["Kiểm tra", "Giá trị", "Từ", "Đến", "Kết quả", "Lõi tính", "Khớp", "Căn cứ"]);
     const from = s.row;
-    const describe = (symbol: string) => {
-      const t = trace(symbol);
-      return t === undefined ? "" : `${publicWording(t.formula)}; ${publicWording(t.clause)}`;
-    };
-    const range = (name: string, symbol: string, formula: string, value: number, min: number | null, max: number | null, status: CheckStatus, otherwise: "fail" | "warning") => {
+    type Limit = { formula: string; value: number | null } | null;
+    const row = (name: string, symbol: string, value: { formula: string; value: Scalar } | null, min: Limit, max: Limit, result: string, status: CheckStatus) => {
       const n = s.row;
       s.cell(n, 1, name);
-      s.formula(n, 2, formula, value);
-      s.cell(n, 3, min);
-      s.cell(n, 4, max);
-      const tests = [min === null ? "" : `B${n}>=C${n}*(1-${EPS})`, max === null ? "" : `B${n}<=D${n}*(1+${EPS})`].filter((x) => x !== "");
-      s.formula(n, 5, `IF(AND(${tests.join(",")}),"${label("pass")}","${label(otherwise)}")`, label(status));
+      [value, min, max].forEach((x, i) => (x === null ? s.cell(n, i + 2, null) : s.formula(n, i + 2, x.formula, x.value)));
+      s.formula(n, 5, result, label(status));
       s.cell(n, 6, label(status));
       s.formula(n, 7, `IF(E${n}=F${n},1,0)`, 1);
-      s.cell(n, 8, describe(symbol));
+      s.cell(n, 8, publicWording(trace.find((t) => t.symbol === symbol)?.clause ?? ""));
       s.row++;
     };
-    const fixedRow = (name: string, symbol: string, status: CheckStatus) => {
-      s.cell(s.row, 1, name);
-      for (const col of [2, 3, 4]) s.cell(s.row, col, null);
-      s.cell(s.row, 5, "theo lõi");
-      s.cell(s.row, 6, label(status));
-      s.cell(s.row, 7, null);
-      s.cell(s.row, 8, describe(symbol));
-      s.row++;
+    /** Kiểm tra bằng khoảng số; `missing`: điều kiện coi là chưa đánh giá. */
+    const range = (name: string, symbol: string, formula: string, value: number, min: Limit, max: Limit, status: CheckStatus, otherwise: "fail" | "warning", missing?: string) => {
+      const n = s.row;
+      const tests = [min === null ? "" : `B${n}>=C${n}*(1-${EPS})`, max === null ? "" : `B${n}<=D${n}*(1+${EPS})`].filter((x) => x !== "");
+      const result = `IF(AND(${tests.join(",")}),"${label("pass")}","${label(otherwise)}")`;
+      row(name, symbol, { formula, value }, min, max, missing === undefined ? result : `IF(${missing},"${label("not-evaluated")}",${result})`, status);
     };
+    /** Kiểm tra theo điều kiện: chỉ xét khi `required`. */
+    const conditional = (name: string, symbol: string, required: string, ok: string, status: CheckStatus) =>
+      row(name, symbol, null, null, null, `IF(${required},IF(${ok},"${label("pass")}","${label("fail")}"),"${label("not-required")}")`, status);
+    const at = (formula: string, value: number | null): Limit => ({ formula, value });
+
     const t = r.constructiveTraffic;
     const rel = data.reliability.records.find((x) => x.roadClasses.includes(input.roadClass));
     const hb = data.baseRequirements.baseThicknessRangesM.find((x) => x.baseType === input.base.type);
+    const eta = etaRanges(data, input.roadClass);
     if (rel === undefined || hb === undefined) throw new CalcError("MISSING_DATA", "Thiếu Bảng 9 hoặc Điều 5.2.2 cho phương án", {});
     const len = coefficient(data, "slabLength");
     const wid = coefficient(data, "slabWidth");
-    const south = input.Tg >= coefficient(data, "Tg").cases.south;
-    range("Hệ số độ tin cậy γ_r", "CK γ_r", "gamma_r", input.gammaR, c.gammaRRange.min, c.gammaRRange.max, c.gammaRCheck, "fail");
-    range("Thời hạn phục vụ t (năm)", "CK t", r.traffic === null ? String(t.designLife) : "t_phucvu", t.designLife, rel.designLifeYears.min, null, c.designLifeCheck, "fail");
-    range("Cường độ kéo uốn f_r (MPa)", "CK f_r", "f_r", input.slab.fr, c.frMin, null, c.frCheck, "fail");
-    range("P_m so với trục nặng nhất phổ trục (kN)", "CK P_m", "P_m", input.Pm, t.maxAxleLoad, null, c.PmCheck, "fail");
-    range("Chiều dày móng trên h_b (m)", "CK h_b", "h_b", input.base.hb, hb.min, hb.max, c.hbCheck, "warning");
-    range("Chiều dài tấm L (m)", "CK L", "L_tam", input.L, len.min, south ? len.southMax : len.max, c.LCheck, "warning");
-    range("Chiều rộng tấm B (m)", "CK B", "B_tam", input.B, wid.min, wid.max, c.BCheck, "warning");
-    range("Tỷ số L/B", "CK L/B", "L_tam/B_tam", input.L / input.B, null, coefficient(data, "slabLengthWidthRatioMax").value, c.LBCheck, "warning");
-    s.defineRange("khop_cautao", "G", from, s.row - 1);
-    fixedRow("Loại móng trên", "CK móng trên", c.baseCheck);
-    fixedRow("Có lớp móng dưới", "CK móng dưới", c.subbaseCheck);
-    fixedRow("Chiều dày lớp móng dưới", "CK h móng dưới", c.subbaseThicknessCheck);
-    fixedRow("Cấu tạo lề", "CK lề", c.shoulderCheck);
-    fixedRow("Hệ số phân bố ngang η", "CK η", c.etaCheck);
-    fixedRow("Lớp BTN cách ly", "CK BTN cách ly", c.interlayerCheck);
-    s.cell(s.row, 1, "KẾT LUẬN CẤU TẠO (theo lõi)").font = { name: "Times New Roman", size: 11, bold: true };
-    s.cell(s.row, 6, passText(c.constructiveOk)).font = { name: "Times New Roman", size: 11, bold: true };
-    s.row += 2;
+    const wide = input.carriagewayWidth !== undefined && input.carriagewayWidth > eta.widthM;
+    const etaNow = wide ? eta.wide : eta.narrow;
+
+    range("Hệ số độ tin cậy γ_r", "CK γ_r", "gamma_r", input.gammaR, at(lookup("bang_cap", "gr_min", "cap_duong"), c.gammaRRange.min), at(lookup("bang_cap", "gr_max", "cap_duong"), c.gammaRRange.max), c.gammaRCheck, "fail");
+    range("Thời hạn phục vụ t (năm)", "CK t", "t_phucvu", t.designLife, at(lookup("bang_cap", "t_min", "cap_duong"), rel.designLifeYears.min), null, c.designLifeCheck, "fail");
+    range(
+      "Cường độ kéo uốn f_r (MPa)",
+      "CK f_r",
+      "f_r",
+      input.slab.fr,
+      at(
+        `IF(OR(${lookup("bang_cap", "fr_cao", "cap_duong")}=1,${lookup("bang_qm", "fr_cao", "quy_mo")}=1),f_r_min_cao,IF(AND(${lookup("bang_qm", "fr_nhe", "quy_mo")}=1,MAX(P_m,P_max_photruc)<=P_truc_nhe),f_r_min_nhe,f_r_min_khac))`,
+        c.frMin
+      ),
+      null,
+      c.frCheck,
+      "fail"
+    );
+    range("P_m so với trục nặng nhất phổ trục (kN)", "CK P_m", "P_m", input.Pm, at("P_max_photruc", t.maxAxleLoad), null, c.PmCheck, "fail", "P_max_photruc<=0");
+    range(
+      "Hệ số phân bố ngang η",
+      "CK η",
+      "eta",
+      t.eta,
+      at(`IF(be_rong_xe_chay>eta_be_rong,${lookup("bang_cap", "eta_rong_min", "cap_duong")},${lookup("bang_cap", "eta_hep_min", "cap_duong")})`, etaNow.min),
+      at(`IF(be_rong_xe_chay>eta_be_rong,${lookup("bang_cap", "eta_rong_max", "cap_duong")},${lookup("bang_cap", "eta_hep_max", "cap_duong")})`, etaNow.max),
+      c.etaCheck,
+      "warning",
+      `AND(${lookup("bang_cap", "eta_xet_rong", "cap_duong")}=1,be_rong_xe_chay="")`
+    );
+    range("Chiều dày móng trên h_b (m)", "CK h_b", "h_b", input.base.hb, at(lookup("bang_mong", "h_min", "loai_mong"), hb.min), at(lookup("bang_mong", "h_max", "loai_mong"), hb.max), c.hbCheck, "warning");
+    range("Chiều dài tấm L (m)", "CK L", "L_tam", input.L, at("L_min", len.min), at(`IF(T_g>=T_g_mien_nam*(1-${EPS}),L_max_mien_nam,L_max)`, input.Tg >= coefficient(data, "Tg").cases.south ? len.southMax : len.max), c.LCheck, "warning");
+    range("Chiều rộng tấm B (m)", "CK B", "B_tam", input.B, at("B_min", wid.min), at("B_max", wid.max), c.BCheck, "warning");
+    range("Tỷ số L/B", "CK L/B", "L_tam/B_tam", input.L / input.B, null, at("LB_max", coefficient(data, "slabLengthWidthRatioMax").value), c.LBCheck, "warning");
+    row(
+      "Loại móng trên theo quy mô",
+      "CK móng trên",
+      null,
+      null,
+      null,
+      `IF(${lookup("bang_mong", "hang", "loai_mong")}>=${lookup("bang_qm", "hang_mong", "quy_mo")},"${label("pass")}","${label("fail")}")`,
+      c.baseCheck
+    );
+    conditional("Có lớp móng dưới", "CK móng dưới", `${lookup("bang_qm", "mong_duoi", "quy_mo")}=1`, "COUNT(h_lop)>0", c.subbaseCheck);
+    const outside = (material: "granular" | "cement-treated", id: string) => `SUMPRODUCT((vatlieu_lop="${SUBBASE_MATERIAL_LABEL[material]}")*((h_lop<h_${id}_min*(1-${EPS}))+(h_lop>h_${id}_max*(1+${EPS}))))`;
+    row(
+      "Chiều dày lớp móng dưới",
+      "CK h móng dưới",
+      null,
+      null,
+      null,
+      `IF(COUNT(h_lop)=0,"${label("not-required")}",IF(SUMPRODUCT((h_lop>0)*(vatlieu_lop<>""))=0,"${label("not-evaluated")}",IF(${outside("granular", "hat")}+${outside("cement-treated", "giaco")}=0,"${label("pass")}","${label("warning")}")))`,
+      c.subbaseThicknessCheck
+    );
+    conditional("Cấu tạo lề", "CK lề", `OR(${lookup("bang_cap", "le_giaco", "cap_duong")}=1,${lookup("bang_qm", "le_giaco", "quy_mo")}=1)`, `loai_le="${SHOULDER_LABEL["same-thickness"]}"`, c.shoulderCheck);
+    conditional("Lớp BTN cách ly", "CK BTN cách ly", `${lookup("bang_mong", "btn", "loai_mong")}=1`, `btn_cachly="${YES}"`, c.interlayerCheck);
+    const to = s.row - 1;
+    s.defineRange("khop_cautao", "G", from, to);
+    const bold = { name: "Times New Roman", size: 11, bold: true };
+    const n = s.row;
+    s.cell(n, 1, "KẾT LUẬN CẤU TẠO").font = bold;
+    s.formula(n, 5, `IF(COUNTIF(E${from}:E${to},"${label("fail")}")=0,IF(SUMPRODUCT(--ISERROR(E${from}:E${to}))=0,"${passText("pass")}",NA()),"${passText("fail")}")`, passText(c.constructiveOk), "ket_luan_cautao").font = bold;
+    s.cell(n, 6, passText(c.constructiveOk)).font = bold;
+    s.formula(n, 7, `IF(E${n}=F${n},1,0)`, 1);
+    s.row++;
+    const fbr = uncheckedFbr(r, data);
+    if (fbr !== null) s.note(`${fbr} Kết luận trên chưa gồm mục này.`);
+    s.row++;
   }
 
   const j = r.joints.values;
   s.section("Khe nối");
   s.head(["Hạng mục", "Từ", "Đến", "Đơn vị", "Lõi: từ", "Lõi: đến", "", "Căn cứ"]);
   const jt = (symbol: string) => publicWording(r.joints.trace.find((t) => t.symbol === symbol)?.clause ?? "");
-  const cut = (name: string, ratio: { min: number; max: number }, min: number, max: number, id: string, clause: string) => {
+  const cut = (name: string, ratio: (end: "min" | "max") => string, min: number, max: number, id: string, clause: string) => {
     s.cell(s.row, 1, name);
-    s.formula(s.row, 2, `h_tk*1000*${ratio.min}`, min, `${id}_min`);
-    s.formula(s.row, 3, `h_tk*1000*${ratio.max}`, max, `${id}_max`);
+    s.formula(s.row, 2, `h_tk*1000*${ratio("min")}`, min, `${id}_min`);
+    s.formula(s.row, 3, `h_tk*1000*${ratio("max")}`, max, `${id}_max`);
     s.cell(s.row, 4, "mm");
     s.cell(s.row, 5, min);
     s.cell(s.row, 6, max);
@@ -629,19 +819,34 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     for (const col of [2, 3, 5, 6]) s.ws.getCell(s.row, col).numFmt = "0";
     s.row++;
   };
-  cut("Chiều sâu cắt khe co giả", j.contractionCutDepth.ratio, j.contractionCutDepth.minMm, j.contractionCutDepth.maxMm, "cat_khe_co", jt("cắt khe co"));
-  const lr = j.longitudinalCutDepth;
-  cut("Chiều sâu cắt khe dọc giả", { min: lr.ratio, max: lr.ratio }, lr.depthMm, lr.depthMm, "cat_khe_doc", jt("cắt khe dọc"));
-  cut("Chiều sâu cắt khe ngừng", j.constructionJoint.cutDepth.ratio, j.constructionJoint.cutDepth.minMm, j.constructionJoint.cutDepth.maxMm, "cat_khe_ngung", jt("cắt khe ngừng"));
+  const dowels = `OR(${lookup("bang_qm", "thanh_tl", "quy_mo")}=1,thanh_tl_chon="${YES}")`;
+  cut("Chiều sâu cắt khe co giả", (e) => `IF(${dowels},khe_co_tl_${e},khe_co_${e})`, j.contractionCutDepth.minMm, j.contractionCutDepth.maxMm, "cat_khe_co", jt("cắt khe co"));
+  const long = j.longitudinalCutDepth.depthMm;
+  cut("Chiều sâu cắt khe dọc giả", () => `IF(loai_mong="${BASE_TYPE_LABEL.granular}",khe_doc_hat,khe_doc_lienket)`, long, long, "cat_khe_doc", jt("cắt khe dọc"));
+  cut("Chiều sâu cắt khe ngừng", (e) => `khe_ngung_${e}`, j.constructionJoint.cutDepth.minMm, j.constructionJoint.cutDepth.maxMm, "cat_khe_ngung", jt("cắt khe ngừng"));
+  // Kích thước thanh tra Bảng 5, 6 theo h và B: chỉ đúng cho số liệu gốc, đổi h hoặc B thì báo phải chạy lại phần mềm.
   const text = (name: string, value: string, clause: string) => {
     s.cell(s.row, 1, name);
     s.ws.mergeCells(s.row, 2, s.row, 7);
-    s.cell(s.row, 2, value);
+    s.formula(s.row, 2, `IF(AND(ROUND(h_tk*1000,0)=${j.hJointMm},ABS(B_tam-${input.B})<1E-9),"${value}","Đã đổi h_c hoặc B: chạy lại phần mềm")`, value);
     s.cell(s.row, 8, clause);
     s.row++;
   };
-  text("Thanh truyền lực", `Ø${j.dowel.diameterMm.min}–${j.dowel.diameterMm.max}, dài ≥ ${j.dowel.minLengthMm} mm, cách ≤ ${j.dowel.maxSpacingMm} mm`, jt("thanh truyền lực"));
+  const { min: dMin, max: dMax } = j.dowel.diameterMm;
+  text("Thanh truyền lực", `Ø${dMin === dMax ? dMin : `${dMin}–${dMax}`}, dài ≥ ${j.dowel.minLengthMm} mm, cách ≤ ${j.dowel.maxSpacingMm} mm`, jt("thanh truyền lực"));
   text("Thanh liên kết", `Ø${j.tieBar.diameterMm}, dài ${j.tieBar.lengthMm} mm, cách ${j.tieBar.spacingMm} mm`, jt("thanh liên kết"));
+}
+
+/** Khoảng η của Bảng A.2 theo cấp đường (không kể trạm thu phí); cấp không phân theo bề rộng thì hai khoảng như nhau. */
+function etaRanges(data: Tccs39Data, roadClass: RigidReportInput["input"]["roadClass"]) {
+  const records = data.lateralDistribution.records.filter((x) => !x.tollPlaza);
+  const widthM = records.flatMap((x) => (x.carriagewayWidthM?.gt == null ? [] : [x.carriagewayWidthM.gt]))[0];
+  const own = records.filter((x) => x.roadClasses.includes(roadClass));
+  const any = own.find((x) => x.carriagewayWidthM === null);
+  const narrow = any ?? own.find((x) => x.carriagewayWidthM?.lte === widthM);
+  const wide = any ?? own.find((x) => x.carriagewayWidthM?.gt === widthM);
+  if (widthM === undefined || narrow === undefined || wide === undefined) throw new CalcError("MISSING_DATA", "Bảng A.2 thiếu khoảng η cho cấp đường", { roadClass });
+  return { widthM, byWidth: any === undefined, narrow: narrow.eta, wide: wide.eta };
 }
 
 // --- Khối lượng -------------------------------------------------------------------------------------------
@@ -655,7 +860,7 @@ function quantitySheet(s: Sheet, r: RigidReportInput): void {
   const from = s.row;
   for (const q of r.cost?.result.lines ?? r.quantities) {
     const cost = r.cost?.result.lines.find((l) => l.work === q.work);
-    s.cell(s.row, 1, publicWording(q.description));
+    s.cell(s.row, 1, q.work.startsWith("user:") ? q.description : publicWording(q.description));
     s.cell(s.row, 2, UNIT_TEXT[q.unit] ?? q.unit);
     s.input(s.row, 3, q.quantity).numFmt = "0.0000";
     s.input(s.row, 4, cost?.unitPrice ?? null).numFmt = "#,##0";

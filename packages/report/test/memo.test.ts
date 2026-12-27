@@ -1,8 +1,10 @@
 import { checkConstructive, computeNe, designJoints } from "@kiemtoan/tccs39";
+import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
 import { docxBytes } from "../src/docx.js";
-import { buildRigidMemo, publicWording, sectionDrawing, type ReportDocument, type RigidReportInput } from "../src/index.js";
+import { buildRigidWorkbook } from "../src/tccs39/workbook.js";
+import { buildRigidMemo, parseInline, publicWording, sectionDrawing, type ReportDocument, type RigidReportInput } from "../src/index.js";
 import { CASES, goldenInput, goldenTraffic, report } from "./fixtures.js";
 
 const G3 = goldenInput("G3-sheet-current.json");
@@ -106,6 +108,115 @@ describe("Thuyết minh áo đường cứng", () => {
     const doc = buildRigidMemo({ ...base, header: { ...base.header, projectName: " " }, traffic: base.traffic === null ? null : { ...base.traffic, sourceNote: "" } });
     expect(doc.meta[0]).toEqual(["Dự án / Công trình", "(chưa nhập)"]);
     expect(has(doc, "chưa ghi nguồn")).toBe(true);
+  });
+});
+
+describe("Sửa theo thẩm tra độc lập: căn cứ, số nhập, cảnh báo", () => {
+  const rowOf = (doc: ReportDocument, symbol: string): string[] => {
+    for (const b of doc.blocks) {
+      if (b.kind !== "table") continue;
+      for (const r of b.rows) {
+        const cells = r.map((c) => (typeof c === "string" ? c : c.text));
+        if (cells[2] === symbol) return cells;
+      }
+    }
+    throw new Error(symbol);
+  };
+  const appendixA = (doc: ReportDocument): string[] => {
+    const from = doc.blocks.findIndex((b) => b.kind === "heading" && b.text.startsWith("PHỤ LỤC A"));
+    const to = doc.blocks.findIndex((b) => b.kind === "heading" && b.text.startsWith("PHỤ LỤC B"));
+    return doc.blocks.slice(from, to).flatMap((b) => (b.kind === "table" ? b.rows.map((r) => r.map((c) => (typeof c === "string" ? c : c.text)).join(" | ")) : []));
+  };
+  const G3B = goldenInput("G3b-lean-concrete.json");
+  if (G3B.base.type !== "lean-concrete") throw new Error("G3b");
+  const lean = G3B.base;
+
+  it("số nhập in đủ: f_r = 4,96 không thành 5,0, f_br = 2,46 không thành 2,5, h_tk = 23,15 cm", () => {
+    const doc = buildRigidMemo(report({ ...G3B, slab: { ...G3B.slab, fr: 4.96, hc: 0.2255 }, base: { ...lean, fbr: 2.46 } }));
+    expect(rowOf(doc, "f_r")[3]).toBe("4,96");
+    expect(rowOf(doc, "f_br")[3]).toBe("2,46");
+    expect(has(doc, "f_r = 4,96 MPa, dày h_tk = 23,15 cm")).toBe(true);
+    expect(texts(doc).some((t) => /f_br ≥ 2,46 MPa/.test(t))).toBe(true);
+  });
+
+  it("μ_b khác trị số của điều khoản: ghi kỹ sư nhập và liệt kê ở Phụ lục A; đúng 0,15 thì dẫn điều khoản", () => {
+    const at = (muB: number) => buildRigidMemo(report({ ...G3B, base: { ...lean, muB } }));
+    expect(rowOf(at(0.2), "μ_b")[5]).toBe("Kỹ sư nhập; Điều 8.4.1 nêu 0,15");
+    expect(appendixA(at(0.2)).some((t) => t.startsWith("μ_b | 0,2"))).toBe(true);
+    expect(rowOf(at(0.15), "μ_b")[5]).toBe("Điều 8.4.1");
+    expect(appendixA(at(0.15)).some((t) => t.startsWith("μ_b"))).toBe(false);
+  });
+
+  it("E_b dẫn đúng điều khoản theo loại móng", () => {
+    expect(rowOf(buildRigidMemo(report(G3B)), "E_b")[5]).toContain("Điều 9.5");
+    expect(rowOf(buildRigidMemo(report(G3)), "E_b")[5]).toContain("Điều 9.3");
+    expect(rowOf(buildRigidMemo(report(goldenInput("G3e-asphalt-base.json"))), "E_b")[5]).toContain("Điều 9.2");
+    expect(rowOf(buildRigidMemo(report(goldenInput("G1-B1.json"))), "E_b")[5]).toContain("Điều 9.1");
+  });
+
+  it("α_c nhập đè: ghi nhập thay Bảng 10, đủ chữ số", () => {
+    const row = rowOf(buildRigidMemo(report({ ...G3, slab: { ...G3.slab, alphaCOverride: 1.15e-5 } })), "α_c");
+    expect(row[3]).toBe("1,15·10^−5");
+    expect(row[5]).toBe("Kỹ sư nhập thay Bảng 10");
+  });
+
+  it("η, k_ch, f_L, L_đổ có trong Phụ lục A", () => {
+    const base = report(G3, goldenTraffic("vehicle-mix"));
+    const cost = { result: { lines: [], total: 0, currency: "VND", provisional: false }, date: "2026-12-27", region: "vùng_1" };
+    const rows = appendixA(buildRigidMemo({ ...base, cost: cost as unknown as RigidReportInput["cost"] }));
+    for (const s of ["η", "k_ch", "f_L", "L_đổ"]) expect(rows.some((t) => t.startsWith(`${s} |`)), s).toBe(true);
+    expect(appendixA(buildRigidMemo(base)).some((t) => t.startsWith("L_đổ"))).toBe(false);
+  });
+
+  it("tổng tỷ lệ xe khác 100%: cảnh báo ngay sau kết luận", () => {
+    const doc = buildRigidMemo(CASES["tổng tỷ lệ xe khác 100%"]?.() ?? report(G3));
+    const i = doc.blocks.findIndex((b) => b.kind === "paragraph" && /^(KẾT LUẬN|CHƯA KẾT LUẬN)/.test(b.text));
+    const next = doc.blocks[i + 1];
+    expect(next?.kind === "paragraph" ? next.text : "").toContain("khác 100");
+  });
+
+  it("móng BT nghèo quy mô rất nặng: nói rõ phần mềm chưa kiểm tra f_br tối thiểu", () => {
+    expect(has(buildRigidMemo(CASES["đường cao tốc, móng BT nghèo, quy mô rất nặng"]?.() ?? report(G3)), "chưa kiểm tra f_br tối thiểu")).toBe(true);
+    expect(has(buildRigidMemo(report(G3)), "chưa kiểm tra f_br tối thiểu")).toBe(false);
+  });
+
+  it("h_c nhỏ nhất ngay dòng đầu khoảng quét: không khẳng định là nhỏ nhất", () => {
+    const r = report(G3);
+    if (r.sweep === null) throw new Error("sweep");
+    const first = r.sweep.rows[0]?.hc ?? 0;
+    expect(has(buildRigidMemo({ ...r, sweep: { ...r.sweep, hcMin: first } }), "không lớn hơn 18 cm, là cận dưới của khoảng quét")).toBe(true);
+  });
+
+  it("chữ người dùng nhập giữ nguyên dấu gạch dưới và dấu mũ", () => {
+    const base = report(G3, goldenTraffic("vehicle-mix"));
+    const doc = buildRigidMemo({ ...base, header: { ...base.header, extraBases: ["Báo cáo 12_2026/HS_KS_01"] }, traffic: base.traffic === null ? null : { ...base.traffic, sourceNote: "Đếm xe 3^2_a" } });
+    const plain = texts(doc).map((t) => parseInline(t).map((x) => (x.pos === "normal" ? x.text : `<${x.text}>`)).join(""));
+    expect(plain).toContain("Báo cáo 12_2026/HS_KS_01");
+    expect(plain).toContain("Nguồn số liệu: Đếm xe 3^2_a.");
+    expect(plain.join("")).not.toMatch(/[\uE000\uE001]/);
+  });
+
+  it("đường cao tốc, đường kính một trị số: không lặp chữ", () => {
+    expect(publicWording("cấp đường expressway")).toBe("đường cao tốc");
+    expect(publicWording("Ø32–32 × 450 @ 300")).toBe("Ø32 × 450 @ 300");
+    expect(publicWording("Ø32–34 × 450")).toBe("Ø32–34 × 450");
+  });
+});
+
+describe("Excel thẩm tra: chữ hiển thị", () => {
+  it.each(Object.keys(CASES))("%s: không lộ mã nội bộ, khóa tiếng Anh", (id) => {
+    const r = CASES[id]?.();
+    if (r === undefined) throw new Error(id);
+    buildRigidWorkbook(r).eachSheet((ws) =>
+      ws.eachRow((row) =>
+        row.eachCell((c) => {
+          if (c.master !== c) return;
+          const t = String(c.type === ExcelJS.ValueType.Formula ? c.result : c.value);
+          expect(t, `${ws.name}!${c.address}`).not.toMatch(/\bU-\d+|bảng tính|kỹ sư chốt|kỹ sư chấp nhận|undefined|NaN|\[object/i);
+          expect(t, `${ws.name}!${c.address}`).not.toMatch(/\b(granular|cement-treated|lean-concrete|asphalt|very-heavy|heavy|medium|light|required|warning|pass|fail|expressway|dowel)\b/);
+        })
+      )
+    );
   });
 });
 

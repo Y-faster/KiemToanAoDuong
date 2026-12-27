@@ -19,7 +19,7 @@ import {
   convertMillimetersToTwip,
   type ISectionOptions
 } from "docx";
-import { parseInline, type Block, type Cell, type ReportDocument, type TableBlock, type Tone } from "./document.js";
+import { parseInline, verbatim, type Block, type Cell, type ReportDocument, type TableBlock, type Tone } from "./document.js";
 
 /*
  * Mô hình tài liệu → DOCX. Khổ A4 đứng, Times New Roman 13, lề 20/15/20/30 mm (design system duyệt 10/12/2026), đen trắng.
@@ -122,7 +122,7 @@ async function blockChildren(b: Block, rasterize: Rasterize | undefined): Promis
     }
     case "signatures": {
       const center = (text: string, bold: boolean, before = 0) => new Paragraph({ alignment: AlignmentType.CENTER, spacing: { before }, children: runs(text, { bold }) });
-      return [new Paragraph({ spacing: { before: 200 }, children: [] }), plainTable(b.columns.map(() => 100 / b.columns.length), [b.columns.map((c) => [center(c.role, true), center(c.name, true, 1300)])])];
+      return [new Paragraph({ spacing: { before: 200 }, children: [] }), plainTable(b.columns.map(() => 100 / b.columns.length), [b.columns.map((c) => [center(c.role, true), center(verbatim(c.name), true, 1300)])])];
     }
   }
 }

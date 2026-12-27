@@ -17,11 +17,19 @@ export function num(value: number, options: Intl.NumberFormatOptions = {}): stri
 export const fixed = (x: number, digits: number): string => num(x, { minimumFractionDigits: digits, maximumFractionDigits: digits });
 /** Số nhập: tối đa `digits` số lẻ, bỏ số 0 cuối. */
 export const upTo = (x: number, digits = 3): string => num(x, { maximumFractionDigits: digits });
+/** Số do người dùng nhập: in đủ số đã nhập để không che mất giá trị sát ngưỡng (4,96 không in thành 5,0). */
+export const entered = (x: number, minDigits = 0): string => num(x, { minimumFractionDigits: minDigits, maximumFractionDigits: 10 });
 /** Đại lượng nhỏ hoặc rất lớn: a·10^n (dấu ^ được trình bày thành số mũ). */
 export function scientific(x: number, digits = 2): string {
   if (x === 0) return "0";
   const [mantissa = "0", exponent = "0"] = x.toExponential(digits).split("e");
   return `${fixed(Number(mantissa), digits)}·10^${exponent.replace("+", "").replace("-", "−")}`;
+}
+
+/** Như scientific nhưng in đủ chữ số của số nhập: 1.15e-5 → 1,15·10^−5. */
+export function scientificEntered(x: number): string {
+  const digits = (x.toExponential().split("e")[0] ?? "").replace("-", "").replace(".", "").length - 1;
+  return scientific(x, Math.min(10, Math.max(1, digits)));
 }
 
 /** Tỷ lệ sử dụng, 1 số lẻ; sát 100 % mà làm tròn che mất kết luận thì thêm số lẻ (100,04 % không in thành 100,0 %). */

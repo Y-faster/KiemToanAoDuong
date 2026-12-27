@@ -14,12 +14,16 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
 3. **Hồ sơ không tự tính, không tự kết luận**: số, công thức, điều khoản lấy từ kết quả và truy vết của lõi. Bảng tính gốc ghi lệch
    vài số hiệu biểu thức; hồ sơ theo truy vết của lõi.
 4. **Phụ lục A tách riêng mọi nhận định kỹ thuật** (`engineeringJudgment`) và giá trị kỹ sư chọn. `publicWording` bỏ mã việc nội bộ
-   (U-xx), ô bảng tính, ngày chốt; bản chất "nhận định kỹ thuật" giữ nguyên. Test quét mọi chuỗi trên 15 trường hợp.
+   (U-xx), ô bảng tính, ngày chốt; bản chất "nhận định kỹ thuật" giữ nguyên. Test quét mọi chuỗi
+   của thuyết minh và Excel. Phụ lục A còn liệt kê số kỹ sư chọn trong khoảng (γ_r, η, k_ch, f_L) và số nhập khác điều khoản (μ_b, μ_c khác 0,15).
+   Số nhập in đủ chữ số, không làm tròn, để không che giá trị sát ngưỡng. Chữ người dùng nhập in nguyên văn (`verbatim`).
 5. **Excel tính lại độc lập bằng công thức**, có tên vùng theo ký hiệu tiêu chuẩn, cột "Lõi tính" và "Sai lệch" (báo KHÁC LÕI khi quá 0,1%).
    Sửa ô nhập, kể cả đổi loại móng 8.3 ↔ 8.4, thì tự tính lại. Chỉ dùng hàm từ Excel 2007 (không LET, TEXT, XLOOKUP).
-   Mục cấu tạo không có giới hạn bằng số, chi tiết khe nối và khối lượng ghi theo kết quả của lõi, không phải công thức.
-6. **Đối chiếu trong CI**: test `recalc` ghi file không kèm kết quả, LibreOffice tính lại, so với lõi ở mức 1·10⁻⁹ cho 15 trường hợp
-   (G1, G2, G2b, G3 hai cách N_e, G3b, G3c, G3e, σ_tmax < 0, không lớp hạt…) và một file bị sửa ô nhập. Máy không có LibreOffice thì bỏ qua;
+   Kiểm tra cấu tạo và chiều sâu cắt khe cũng là công thức tra sheet Bảng tra theo cấp đường, quy mô, loại móng đang nhập.
+   Ô bắt buộc để trống thì điều kiện giới hạn báo #N/A, không coi là 0. Kích thước thanh truyền lực, thanh liên kết ghi theo lõi, đổi h_c hoặc B
+   thì ô báo phải chạy lại phần mềm; khối lượng ghi theo lõi.
+6. **Đối chiếu trong CI**: test `recalc` ghi file không kèm kết quả, LibreOffice tính lại, so với lõi ở mức 1·10⁻⁹ cho các trường hợp trong `test/fixtures.ts`
+   (G1, G2, G2b, G3 hai cách N_e, G3b, G3c, G3e, σ_tmax < 0, không lớp hạt…) và các file bị sửa ô nhập (cấp đường, quy mô, loại móng, tải trục, T_g, bề rộng…), so với lõi chạy lại trên số liệu mới. Máy không có LibreOffice thì bỏ qua;
    CI đặt `REQUIRE_SOFFICE=1` nên thiếu là đỏ.
 7. **Vẫn xuất khi không đạt hoặc chưa đủ số liệu cấu tạo**, kết luận ghi rõ KHÔNG ĐẠT / CHƯA KẾT LUẬN. Không xuất khi thiếu đầu vào
    hoặc bảng tra còn `reviewedByEngineer: false`. Thông tin hành chính còn thiếu chỉ nhắc, in "(chưa nhập)".
@@ -29,5 +33,7 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
     nhúng vào Word dưới dạng PNG.
 
 ## Còn mở
+- **f_br tối thiểu của Bảng 3** (móng BT nghèo, quy mô rất nặng và cực nặng): lõi chưa kiểm tra. Hồ sơ ghi rõ mục này chưa kiểm tra; thêm vào lõi hay không
+  chờ kỹ sư quyết (docs/decisions/0002, U-16).
 - **File nhập G8**: chưa làm. Cần đọc trực tiếp sheet "Công trình" của file mẫu; không đoán định dạng (docs/plan.md). Làm ở PR sau.
 - Danh mục căn cứ (TCVN 8858, 8859, Thông tư 12/2025 và 19/2026) là danh sách cố định theo loại vật liệu; kiểm tra hiệu lực trước khi phát hành.

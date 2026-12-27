@@ -4,6 +4,7 @@ import {
   checkRigidPavement,
   computeNe,
   designJoints,
+  loadTccs39Data,
   pavementInputSchema,
   rigidQuantities,
   sweepThickness,
@@ -61,12 +62,27 @@ export function report(base: PavementInput, traffic?: TrafficInput, patch: Parti
     joints,
     traffic: traffic === undefined || ne === null ? null : { input: traffic, result: ne, sourceNote: "Tải trục giả định, ví dụ" },
     warnings: [...seen.values()],
+    trafficAlerts: (ne?.warnings ?? []).filter((w) => w.code === "SUM-P" || w.code === "SUM-Q"),
     overall: strength.values.strengthOk === "pass" && constructive.values.constructiveOk === "pass" ? "pass" : "fail",
     sweep: sweepThickness(input, Array.from({ length: 18 }, (_, i) => (18 + i) / 100)),
     quantities: rigidQuantities(input),
+    pourLength: { value: 100, entered: false },
     cost: null,
     ...patch
   };
+}
+
+/** Cận trên N_e của một quy mô trong Bảng 1. */
+export function classLimit(key: "light" | "medium" | "heavy"): number {
+  const max = loadTccs39Data().trafficClasses.records.find((x) => x.key === key)?.NeMax;
+  if (max == null) throw new Error(key);
+  return max;
+}
+
+function skewedMix(): TrafficInput {
+  const t = goldenTraffic("vehicle-mix");
+  if (t.vehicleMix === undefined) throw new Error("vehicle-mix");
+  return { ...t, vehicleMix: t.vehicleMix.map((x, i) => (i === 0 ? { ...x, q: x.q / 2 } : x)) };
 }
 
 const G3 = goldenInput("G3-sheet-current.json");
@@ -87,5 +103,14 @@ export const CASES: Record<string, () => RigidReportInput> = {
   "f_r nội suy, E_c thí nghiệm": () => report({ ...G3, slab: { ...G3.slab, fr: 4.7, EcTest: 30500 } }),
   "f_r nội suy, không đạt": () => report({ ...G3, slab: { ...G3.slab, fr: 4.7, hc: 0.2 } }),
   "f_r ở cột cuối Bảng 11": () => report({ ...G3, slab: { ...G3.slab, fr: 5.5 } }),
+  "BTN cách ly trên móng gia cố xi măng": () => report({ ...G3, base: { type: "cement-treated", hb: 0.18, Eb: 1500, muB: 0.2, asphaltInterlayer: true } }),
+  "P_s khác 100 kN": () => report({ ...G3, Ps: 120 }),
+  "suất tăng trưởng 0": () => report(G3, { ...goldenTraffic("vehicle-mix"), gr: 0 }),
+  "tổng tỷ lệ xe khác 100%": () => report(G3, skewedMix()),
+  "N_e đúng ranh giới nặng – rất nặng": () => report({ ...G3, Ne: classLimit("heavy") }),
+  "N_e đúng ranh giới nhẹ – trung bình": () => report({ ...G3, Ne: classLimit("light") }),
+  "đường cao tốc, móng BT nghèo, quy mô rất nặng": () => report({ ...G3b, roadClass: "expressway", gammaR: 1.4, Ne: classLimit("heavy") * 2 }),
+  "đường cấp III, có bề rộng phần xe chạy, khai báo móng dưới": () =>
+    report({ ...G3, roadClass: "III", gammaR: 1.1, carriagewayWidth: 7, subbaseLayers: [{ h: 0.15, E: 300, material: "granular" }], joints: { tieBars: true, dowels: true } }),
   "quy mô nhẹ, đường cấp IV": () => report({ ...goldenInput("G1-B1.json"), roadClass: "IV", gammaR: 1.05, Ne: 20000, Pm: 100 })
 };

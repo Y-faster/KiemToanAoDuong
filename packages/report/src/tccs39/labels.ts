@@ -53,3 +53,13 @@ export const CHECK_STATUS_TEXT: Record<CheckStatus, string> = {
   "not-required": "Không xét",
   "not-evaluated": "Chưa đánh giá"
 };
+
+/** Căn cứ xác định E_b theo loại móng trên. */
+export const EB_BASIS: Record<PavementInput["base"]["type"], string> = {
+  granular: "Điều 9.1; Phụ lục C TCCS 38",
+  "cement-treated": "Điều 9.3; thí nghiệm mẫu 90 ngày tuổi",
+  "lean-concrete": "Điều 9.5; thí nghiệm hoặc Bảng 11",
+  asphalt: "Điều 9.2; ở 10–15 °C, thí nghiệm hoặc Phụ lục C TCCS 38"
+};
+export const SUBGRADE_BASIS = "Điều 9.1; Phụ lục B TCCS 38, khảo sát";
+export const SUBBASE_MODULUS_BASIS = "Điều 9.1, 9.3; Phụ lục C TCCS 38";

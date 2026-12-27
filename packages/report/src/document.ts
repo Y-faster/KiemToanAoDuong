@@ -3,6 +3,7 @@
  * Không phụ thuộc tiêu chuẩn, dùng lại cho TCCS 38.
  *
  * Chuỗi văn bản dùng quy ước ký hiệu của lõi: "σ_pr" (chỉ số dưới), "N_e^0,057" (số mũ); parseInline tách thành đoạn chữ.
+ * Chữ người dùng nhập (số văn bản "12_2026/HS_KS", tên xe…) phải bọc bằng verbatim() để không bị hiểu là ký hiệu.
  */
 
 export interface InlineRun {
@@ -50,7 +51,25 @@ const SUB = /_([\p{L}\p{Nd}]+(?:,\p{Ll}+)?)/u;
 const SUP = /\^(\([^()]*\)|[−-]?[\p{N}]+(?:[.,]\p{N}+)?|\p{L})/u;
 const TOKEN = new RegExp(`${SUB.source}|${SUP.source}`, "gu");
 
+// Hai ký tự vùng riêng của Unicode đánh dấu đoạn chữ thô; không bao giờ in ra.
+const RAW_OPEN = "\uE000";
+const RAW_CLOSE = "\uE001";
+const RAW = /[\uE000\uE001]/g;
+
+/** Chữ do người dùng nhập: in đúng từng ký tự, không diễn giải "_" và "^". */
+export const verbatim = (text: string): string => `${RAW_OPEN}${text.replace(RAW, "")}${RAW_CLOSE}`;
+
 export function parseInline(text: string): InlineRun[] {
+  const out: InlineRun[] = [];
+  // Phần chẵn là chữ của phần mềm, phần lẻ là chữ thô.
+  text.split(RAW).forEach((part, i) => {
+    if (i % 2 === 0) out.push(...parseSymbols(part));
+    else if (part !== "") out.push({ text: part, pos: "normal" });
+  });
+  return out;
+}
+
+function parseSymbols(text: string): InlineRun[] {
   const out: InlineRun[] = [];
   let last = 0;
   for (const m of text.matchAll(TOKEN)) {

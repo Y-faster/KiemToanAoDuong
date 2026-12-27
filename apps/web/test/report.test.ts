@@ -46,6 +46,17 @@ describe("dữ liệu hồ sơ của phương án", () => {
     expect(r.gaps).toContain("Bảng quy đổi trục xe (N_e đang nhập trực tiếp)");
   });
 
+  it("tổng tỷ lệ xe khác 100%: cảnh báo vào danh sách còn thiếu và ngay sau kết luận", () => {
+    const p = sampleProject();
+    const { segment, alternative } = parts(p);
+    if (segment.traffic === null) throw new Error("dự án mẫu thiếu bảng quy đổi");
+    const vehicleMix = segment.traffic.vehicleMix.map((x, i) => (i === 0 ? { ...x, q: (x.q ?? 0) / 2 } : x));
+    const r = buildReport(p, { ...segment, traffic: { ...segment.traffic, vehicleMix } }, alternative);
+    if (!r.ok) throw new Error(r.problems.join("; "));
+    expect(r.gaps.some((g) => g.startsWith("Xử lý cảnh báo số liệu trục xe"))).toBe(true);
+    expect(buildRigidMemo(r.input).blocks.some((b) => b.kind === "paragraph" && b.text.startsWith("Số liệu quy đổi trục xe còn cảnh báo"))).toBe(true);
+  });
+
   it("thiếu số liệu: không xuất, nêu ô còn thiếu", () => {
     const p = sampleProject();
     const r = buildReport(p, parts(p).segment, newAlternative("PA2"));

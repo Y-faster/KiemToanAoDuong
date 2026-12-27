@@ -1,4 +1,4 @@
-export { parseInline, type Block, type Cell, type InlineRun, type ReportDocument, type TableBlock, type Tone } from "./document.js";
+export { parseInline, verbatim, type Block, type Cell, type InlineRun, type ReportDocument, type TableBlock, type Tone } from "./document.js";
 export { buildRigidMemo } from "./tccs39/memo.js";
 export { sectionDrawing, sectionLayers, type SectionDrawing, type SectionLayer } from "./tccs39/section-drawing.js";
 export type { ReportHeader, RigidReportInput } from "./tccs39/types.js";

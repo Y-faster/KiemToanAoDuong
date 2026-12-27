@@ -59,7 +59,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 
 ## Quy trình
 - Một đầu việc = một thread = một nhánh = một PR. Tối đa 2–3 luồng song song, không hai luồng cùng sửa một module lõi.
-- CI có hai check, cả hai phải xanh trước khi review: "Lint, typecheck, unit" (job id `verify`: lint, typecheck, unit, rồi độ phủ tccs39 ≥ 95% chạy toàn bộ test nên golden đỏ cũng làm check này đỏ) và "Golden (G1–G6)". Trên GitHub không có check nào tên "verify"; `pnpm verify` là lệnh chạy cục bộ.
+- CI có bốn check, cả bốn phải xanh trước khi review: "XLSX tính lại (LibreOffice)", "Web (build, E2E)" và hai check bắt buộc của ruleset: "Lint, typecheck, unit" (job id `verify`: lint, typecheck, unit, rồi độ phủ tccs39 ≥ 95% chạy toàn bộ test nên golden đỏ cũng làm check này đỏ) và "Golden (G1–G6)". Trên GitHub không có check nào tên "verify"; `pnpm verify` là lệnh chạy cục bộ.
 - Review độc lập (agent khác, không phải agent viết code): đúng tiêu chuẩn, golden, chất lượng code. Tối đa 2 vòng sửa; vướng tiêu chuẩn hoặc golden thì hỏi kỹ sư, không tự quyết.
 - Kết thúc giai đoạn: cập nhật mục "Trạng thái" của docs/plan.md, docs/decisions/0002 và mục "Hiện trạng" ở trên (mục nào đã chốt ghi ngày và người chốt).
 - Kỹ sư (anh Yan) duyệt và merge bằng squash. Khi báo sẵn sàng merge, soạn sẵn:

@@ -1,4 +1,4 @@
-import { sweepThickness, loadTccs39Data, type Tccs39Data } from "@kiemtoan/tccs39";
+import { coefficient, sweepThickness, loadTccs39Data, type Tccs39Data } from "@kiemtoan/tccs39";
 import type { RigidReportInput } from "@kiemtoan/report";
 import { evaluateCost } from "./cost";
 import { overallVerdict, run } from "./evaluate";
@@ -26,7 +26,7 @@ export function buildReport(project: Project, segment: Segment, alternative: Alt
   if (unreviewed.length > 0) return { ok: false, problems: unreviewed.map((f) => `Bảng tra chưa được kỹ sư soát: ${f.title}`) };
 
   const traffic = evaluateTraffic(segment.traffic, data);
-  const { resolved, evaluation: ev } = evaluateInSegment(alternative, traffic, data);
+  const { resolved, evaluation: ev, trafficAlerts } = evaluateInSegment(alternative, traffic, data);
   if (!ev.build.ok) return { ok: false, problems: [...ev.build.missing.map((m) => `Chưa nhập: ${fieldLabel(m)}`), ...ev.build.issues.map((i) => `${fieldLabel(i.path)}: ${i.message}`)] };
   const failed = [ev.strength, ev.constructive, ev.joints].flatMap((o) => (o !== null && !o.ok ? [o.message] : []));
   const overall = overallVerdict(ev);
@@ -54,6 +54,7 @@ export function buildReport(project: Project, segment: Segment, alternative: Alt
   const linked = alternative.trafficLinked && traffic.build.ok && traffic.outcome?.ok === true;
   if (!linked) gaps.push("Bảng quy đổi trục xe (N_e đang nhập trực tiếp)");
   else if ((segment.traffic?.sourceNote ?? "").trim() === "") gaps.push("Nguồn số liệu trục xe");
+  gaps.push(...trafficAlerts.map((w) => `Xử lý cảnh báo số liệu trục xe: ${w.message}`));
 
   let cost: RigidReportInput["cost"] = null;
   if (dossier.includeCost) {
@@ -87,9 +88,11 @@ export function buildReport(project: Project, segment: Segment, alternative: Alt
       joints: ev.joints.result,
       traffic: linked && traffic.build.ok && traffic.outcome?.ok === true ? { input: traffic.build.input, result: traffic.outcome.result, sourceNote: segment.traffic?.sourceNote ?? "" } : null,
       warnings: ev.warnings,
+      trafficAlerts,
       overall,
       sweep: sweep.ok ? sweep.result : null,
       quantities: costing.rows.map((r) => r.line),
+      pourLength: { value: resolved.cost.pourLengthPerDay ?? coefficient(data, "pourLengthPerDay").value, entered: resolved.cost.pourLengthPerDay !== null },
       cost
     }
   };

@@ -59,5 +59,7 @@ export function publicWording(text: string): string {
   out = out.replace(KEY_PATTERN, (k) => KEY_LABEL.get(k) ?? k);
   // Nhãn lề đã bắt đầu bằng "lề".
   out = out.replace(/(?<!\p{L})lề lề(?!\p{L})/gu, "lề");
+  // Nhãn đã có chữ "đường"; khoảng Ø suy biến ghi một số.
+  out = out.replace(/cấp đường đường cao tốc/g, "đường cao tốc").replace(/Ø(\d+)–\1(?!\d)/g, "Ø$1");
   return decimalComma(out);
 }

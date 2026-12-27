@@ -81,6 +81,16 @@ describe("file dự án JSON", () => {
     expect(readWorkspace(JSON.stringify({ projects: [json.project] }))).toMatchObject({ dropped: 0, broken: false });
   });
 
+  it("file phiên bản 2 (chưa có thông tin hồ sơ) vẫn mở được", () => {
+    const json = JSON.parse(serializeProject(sample(), engine));
+    json.formatVersion = 2;
+    delete json.project.dossier;
+    const r = parseProjectFile(JSON.stringify(json), engine);
+    if (!r.ok) throw new Error(r.message);
+    expect(r.project).toEqual(sample());
+    expect(r.project.dossier.documentDate).toBe("");
+  });
+
   it("tên file gợi ý không dấu", () => {
     expect(suggestedFileName(sample())).toBe("du-an-mau-duong-kcn.kcad.json");
     expect(suggestedFileName({ ...sample(), name: "  " })).toBe("du-an.kcad.json");

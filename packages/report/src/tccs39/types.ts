@@ -45,12 +45,16 @@ export interface RigidReportInput {
   traffic: { input: TrafficInput; result: TrafficResult; sourceNote: string } | null;
   /** Mọi cảnh báo của phương án (đã bỏ trùng). */
   warnings: readonly CalcWarning[];
+  /** Cảnh báo làm sai lệch N_e (tổng tỷ lệ khác 100%, P_s không cùng trục quy đổi): in ngay cạnh kết luận. */
+  trafficAlerts: readonly CalcWarning[];
   /** Kết luận chung do nơi gọi lấy từ lõi. */
   overall: "pass" | "fail" | "incomplete";
   /** Quét h_c (điều kiện cường độ) để ghi chiều dày nhỏ nhất; null = không ghi. */
   sweep: SweepResult | null;
   /** Khối lượng cho 1 m² (rigidQuantities của lõi). */
   quantities: readonly QuantityLine[];
+  /** L_đổ dùng tính khối lượng (m/dải/ngày) và có phải người dùng nhập hay không. */
+  pourLength: { value: number; entered: boolean };
   /** Phụ lục chi phí /m²; null = không kèm. */
   cost: { result: CostResult; date: string; region: string } | null;
 }

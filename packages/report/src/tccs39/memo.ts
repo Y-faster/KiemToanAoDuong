@@ -1,8 +1,8 @@
-import type { CalcWarning, TraceEntry } from "@kiemtoan/pave-common";
+import { compareClose, type CalcWarning, type TraceEntry } from "@kiemtoan/pave-common";
 import { coefficient, loadTccs39Data, type CheckStatus, type ConstructiveValues, type Tccs39Data } from "@kiemtoan/tccs39";
-import type { Block, Cell, ReportDocument, TableBlock, Tone } from "../document.js";
-import { dateText, fixed, num, ratioText, scientific, upTo } from "../format.js";
-import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, TRAFFIC_CLASS_LABEL } from "./labels.js";
+import { verbatim, type Block, type Cell, type ReportDocument, type TableBlock, type Tone } from "../document.js";
+import { dateText, entered, fixed, num, ratioText, scientific, scientificEntered, upTo } from "../format.js";
+import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, EB_BASIS, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, SUBBASE_MODULUS_BASIS, SUBGRADE_BASIS, TRAFFIC_CLASS_LABEL } from "./labels.js";
 import { sectionDrawing } from "./section-drawing.js";
 import type { RigidReportInput } from "./types.js";
 import { publicWording } from "./wording.js";
@@ -21,9 +21,11 @@ const VERDICT: Record<"pass" | "fail" | "not-required", Cell> = {
   "not-required": { text: "KHÔNG YÊU CẦU" }
 };
 const statusCell = (s: CheckStatus): Cell => ({ text: CHECK_STATUS_TEXT[s].toUpperCase(), tone: s === "pass" ? "pass" : s === "fail" ? "fail" : s === "warning" ? "strong" : "normal" });
+const same = (a: number, b: number): boolean => compareClose(a, b, { rel: 1e-9 }).ok;
 const missing = "(chưa nhập)";
 const orMissing = (s: string): string => (s.trim() === "" ? missing : s.trim());
-const cm = (m: number, digits = 1): string => `${upTo(m * 100, digits)} cm`;
+/** Mét → cm, in đủ số nhập (h_tk = 0,2315 m là 23,15 cm). */
+const cm = (m: number): string => `${entered(m * 100)} cm`;
 
 /** Đánh số liên tục qua các mục như bảng tính. */
 class Numbering {
@@ -96,7 +98,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
 
   // 3 ------------------------------------------------------------------------------------------
   h1("3. VẬT LIỆU VÀ KẾT CẤU ÁO ĐƯỜNG DỰ KIẾN");
-  blocks.push(no.table(materialRows(r)));
+  blocks.push(no.table(materialRows(r, data)));
   const drawing = sectionDrawing(input, v.hDesign);
   blocks.push({ kind: "figure", ...drawing, caption: "Hình 1. Mặt cắt kết cấu áo đường", alt: "Mặt cắt các lớp kết cấu áo đường kèm chiều dày" });
 
@@ -136,7 +138,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
 
   // 5 ------------------------------------------------------------------------------------------
   h1("5. KIỂM TOÁN CÁC ĐIỀU KIỆN GIỚI HẠN (CƯỜNG ĐỘ)");
-  const fr = `f_r = ${fixed(input.slab.fr, 2)} MPa`;
+  const fr = `f_r = ${entered(input.slab.fr, 1)} MPa`;
   const limits: Row[] = [
     [`ĐK1, mỏi tổng hợp: ${tr("ĐK1").formula}`, "ĐK1", fixed(v.dk1Stress, 3), "MPa", `${tr("ĐK1").clause}; ${fr}; tỷ lệ sử dụng ${ratioText(v.dk1Ratio)}`],
     ["Kết quả ĐK1", "ĐK1", VERDICT[v.dk1], "-", tr("ĐK1").clause],
@@ -145,7 +147,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   ];
   if (v.dk3Stress !== null && v.dk3Ratio !== null && input.base.type === "lean-concrete") {
     limits.push(
-      [`ĐK3, mỏi lớp móng: ${tr("ĐK3").formula}`, "ĐK3", fixed(v.dk3Stress, 3), "MPa", `${tr("ĐK3").clause}; f_br = ${fixed(input.base.fbr, 2)} MPa; tỷ lệ sử dụng ${ratioText(v.dk3Ratio)}`],
+      [`ĐK3, mỏi lớp móng: ${tr("ĐK3").formula}`, "ĐK3", fixed(v.dk3Stress, 3), "MPa", `${tr("ĐK3").clause}; f_br = ${entered(input.base.fbr, 1)} MPa; tỷ lệ sử dụng ${ratioText(v.dk3Ratio)}`],
       ["Kết quả ĐK3", "ĐK3", VERDICT[v.dk3], "-", tr("ĐK3").clause]
     );
   } else {
@@ -168,7 +170,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
 
   // 8 ------------------------------------------------------------------------------------------
   h1("8. KẾT LUẬN VÀ KIẾN NGHỊ");
-  blocks.push(...conclusion(r));
+  blocks.push(...conclusion(r, data));
   blocks.push({
     kind: "signatures",
     columns: [
@@ -198,8 +200,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
     head: ["Ký hiệu", "Giá trị", "Đơn vị", "Nội dung", "Căn cứ"],
     widths: [14, 16, 14, 32, 24],
     rows: [
-      ["γ_r", upTo(input.gammaR), "-", "chọn trong khoảng theo cấp đường", "Bảng 9, Điều 8.2.4"],
-      ["T_g", upTo(input.Tg / 100, 4), "°C/cm", "gradien nhiệt độ lớn nhất", coefficient(data, "Tg").source],
+      ...engineerValues(r, data),
       ...chosen.map((t) => [t.symbol, traceValue(t), t.unit, publicWording(t.formula), publicWording(t.clause)])
     ]
   });
@@ -258,7 +259,7 @@ function legalBases({ input, header }: RigidReportInput): string[] {
     ...(usesCement ? ["TCVN 8858:2023, móng cấp phối đá dăm gia cố xi măng."] : []),
     ...(usesGranular ? ["TCVN 8859:2023, lớp móng cấp phối đá dăm."] : []),
     "Thông tư 12/2025/TT-BXD, sửa đổi bởi Thông tư 19/2026/TT-BXD, giới hạn tải trọng trục xe.",
-    ...header.extraBases.map((b) => b.trim()).filter((b) => b !== "")
+    ...header.extraBases.map((b) => b.trim()).filter((b) => b !== "").map(verbatim)
   ];
 }
 
@@ -271,12 +272,12 @@ function trafficRows(r: RigidReportInput): Row[] {
     const res = r.traffic.result.values;
     const of = finder(r.traffic.result.trace);
     rows.push(
-      ["Lưu lượng xe nặng 2 chiều, năm đầu", "ADTT", upTo(t.ADTT), "xe/ng.đ", "Dự báo giao thông; Điều A.1"],
-      ["Thời hạn phục vụ thiết kế", "t", upTo(t.designLife), "năm", "Bảng 9"],
-      ["Suất tăng trưởng xe nặng", "g_r", `${upTo(t.gr * 100)}%`, "/năm", "Điều A.4"],
-      ["Hệ số phân phối theo chiều", "k_ch", upTo(t.kch), "-", "Điều A.2"],
-      ["Hệ số phân phối làn", "f_L", upTo(t.fL), "-", "Bảng A.1"],
-      ["Hệ số phân bố ngang vệt bánh", "η", upTo(t.eta), "-", "Bảng A.2"],
+      ["Lưu lượng xe nặng 2 chiều, năm đầu", "ADTT", entered(t.ADTT), "xe/ng.đ", "Dự báo giao thông; Điều A.1"],
+      ["Thời hạn phục vụ thiết kế", "t", entered(t.designLife), "năm", "Bảng 9"],
+      ["Suất tăng trưởng xe nặng", "g_r", `${entered(t.gr * 100)}%`, "/năm", "Điều A.4"],
+      ["Hệ số phân phối theo chiều", "k_ch", entered(t.kch), "-", "Điều A.2"],
+      ["Hệ số phân phối làn", "f_L", entered(t.fL), "-", "Bảng A.1"],
+      ["Hệ số phân bố ngang vệt bánh", "η", entered(t.eta), "-", "Bảng A.2"],
       ["Nguồn phổ trục", "Nguồn", t.axleSource === "axle-spectrum" ? "Phổ trục cân xe" : "Suy từ thành phần xe", "-", "Điều A.5"],
       ["Số trục đơn bình quân 1 xe nặng", "n/3000", fixed(res.nPer3000Used, 3), "trục/xe", basisOf(of("n/3000"))],
       ["Hệ số quy đổi bình quân 1 trục", "Σk_pi·p_i", fixed(res.kMeanUsed, 4), "-", basisOf(of("Σk_pi·p_i"))],
@@ -287,16 +288,16 @@ function trafficRows(r: RigidReportInput): Row[] {
   } else {
     const c = r.constructiveTraffic;
     if (c !== null) {
-      rows.push(["Thời hạn phục vụ thiết kế", "t", upTo(c.designLife), "năm", "Bảng 9"], ["Hệ số phân bố ngang vệt bánh", "η", upTo(c.eta), "-", "Bảng A.2"]);
+      rows.push(["Thời hạn phục vụ thiết kế", "t", entered(c.designLife), "năm", "Bảng 9"], ["Hệ số phân bố ngang vệt bánh", "η", entered(c.eta), "-", "Bảng A.2"]);
     }
     rows.push(["Số lần tác dụng tích lũy của trục tiêu chuẩn", "N_e", scientific(input.Ne), "lần/làn", "Nhập trực tiếp; BT (A.3)"]);
   }
   rows.push(
     ["Quy mô giao thông", "Quy mô", TRAFFIC_CLASS_LABEL[v.trafficClass], "-", "Theo N_e; Bảng 1"],
-    ["Hệ số độ tin cậy", "γ_r", upTo(input.gammaR), "-", "Bảng 9"]
+    ["Hệ số độ tin cậy", "γ_r", entered(input.gammaR), "-", "Bảng 9"]
   );
-  if (r.constructiveTraffic !== null) rows.push(["Trục đơn nặng nhất trong phổ trục", "P_max", upTo(r.constructiveTraffic.maxAxleLoad), "kN", "Điều A.5"]);
-  rows.push(["Tải trọng trục đơn nặng nhất dùng tính toán", "P_m", upTo(input.Pm), "kN", "Điều 8.2.7"]);
+  if (r.constructiveTraffic !== null) rows.push(["Trục đơn nặng nhất trong phổ trục", "P_max", entered(r.constructiveTraffic.maxAxleLoad), "kN", "Điều A.5"]);
+  rows.push(["Tải trọng trục đơn nặng nhất dùng tính toán", "P_m", entered(input.Pm), "kN", "Điều 8.2.7"]);
   return rows;
 }
 
@@ -308,16 +309,16 @@ function axleTable({ input, result, sourceNote }: NonNullable<RigidReportInput["
           kind: "table",
           head: ["Tải trục P_i (kN)", "Tỷ lệ p_i", "k_pi = (P_i/P_s)^16", "k_pi·p_i"],
           widths: [25, 25, 25, 25],
-          rows: v.axleSpectrum.map((g) => [upTo(g.P), `${upTo(g.p * 100)}%`, five(g.kp), five(g.kpTimesP)].map((text) => ({ text, align: "center" as const })))
+          rows: v.axleSpectrum.map((g) => [entered(g.P), `${entered(g.p * 100)}%`, five(g.kp), five(g.kpTimesP)].map((text) => ({ text, align: "center" as const })))
         }
       : {
           kind: "table",
           head: ["Loại xe", "Tỷ lệ q_j", "Tải từng trục (kN)", "K_j = Σ(P/P_s)^16", "Đóng góp vào N_e"],
           widths: [38, 11, 23, 14, 14],
           rows: v.vehicleMix.map((x) => [
-            x.name,
-            { text: `${upTo(x.q * 100)}%`, align: "center" },
-            { text: x.axles.map((a) => upTo(a)).join(" + "), align: "center" },
+            verbatim(x.name),
+            { text: `${entered(x.q * 100)}%`, align: "center" },
+            { text: x.axles.map((a) => entered(a)).join(" + "), align: "center" },
             { text: five(x.K), align: "center" },
             { text: `${fixed(x.contribution * 100, 1)}%`, align: "center" }
           ])
@@ -325,39 +326,65 @@ function axleTable({ input, result, sourceNote }: NonNullable<RigidReportInput["
   return [
     { kind: "heading", level: 2, text: input.axleSource === "axle-spectrum" ? "Phổ trục cân xe" : "Thành phần xe và tải trục" },
     table,
-    { kind: "paragraph", text: `Nguồn số liệu: ${sourceNote.trim() === "" ? "chưa ghi nguồn, cần bổ sung trước khi phát hành" : sourceNote.trim()}.`, tone: sourceNote.trim() === "" ? "strong" : "normal" }
+    { kind: "paragraph", text: `Nguồn số liệu: ${sourceNote.trim() === "" ? "chưa ghi nguồn, cần bổ sung trước khi phát hành" : verbatim(sourceNote.trim())}.`, tone: sourceNote.trim() === "" ? "strong" : "normal" }
   ];
 }
 
-function materialRows(r: RigidReportInput): Row[] {
+/** μ có trị số nêu trong điều khoản: nhập khác thì ghi rõ là kỹ sư nhập, không dẫn điều khoản như thể đó là quy định. */
+function poissonBasis(value: number, record: { value: number; source: string }): string {
+  return same(value, record.value) ? record.source : `Kỹ sư nhập; ${record.source} nêu ${entered(record.value)}`;
+}
+
+/** Số kỹ sư chọn trong khoảng của tiêu chuẩn hoặc nhập khác trị số tiêu chuẩn nêu (phần truy vết của lõi không gắn cờ). */
+function engineerValues({ input, traffic, constructiveTraffic, cost, pourLength }: RigidReportInput, data: Tccs39Data): string[][] {
+  const { slab, base } = input;
+  const rows: string[][] = [];
+  if (traffic !== null) {
+    const { kch, fL } = traffic.input;
+    const { min, max, source } = data.laneDistribution.directionFactor;
+    rows.push(["k_ch", entered(kch), "-", `hệ số phân chiều, điều khoản nêu khoảng ${entered(min)}–${entered(max)}`, source]);
+    rows.push(["f_L", entered(fL), "-", "hệ số phân phối làn, chọn theo số làn", "Bảng A.1"]);
+  }
+  if (constructiveTraffic !== null) rows.push(["η", entered(constructiveTraffic.eta), "-", "hệ số phân bố ngang, chọn trong khoảng theo cấp đường và bề rộng phần xe chạy", "Bảng A.2"]);
+  rows.push(["γ_r", entered(input.gammaR), "-", "chọn trong khoảng theo cấp đường", "Bảng 9, Điều 8.2.4"], ["T_g", entered(input.Tg / 100), "°C/cm", "gradien nhiệt độ lớn nhất", coefficient(data, "Tg").source]);
+  const poisson = (symbol: string, value: number, record: { value: number; source: string }) => {
+    if (!same(value, record.value)) rows.push([symbol, entered(value), "-", `nhập khác trị số ${entered(record.value)} nêu trong điều khoản`, record.source]);
+  };
+  poisson("μ_c", slab.muC, coefficient(data, "muCDefault"));
+  if (base.type !== "granular") poisson("μ_b", base.muB, coefficient(data, "muBClause"));
+  if (cost !== null) rows.push(["L_đổ", entered(pourLength.value), "m", `chiều dài một dải đổ trong một ngày, ${pourLength.entered ? "kỹ sư nhập" : "giả định"}; dùng tính khối lượng khe ngừng`, "Ngoài tiêu chuẩn"]);
+  return rows;
+}
+
+function materialRows(r: RigidReportInput, data: Tccs39Data): Row[] {
   const { input } = r;
   const { slab, base } = input;
   const v = r.strength.values;
   const tr = finder(r.strength.trace);
   const rows: Row[] = [
-    ["Chiều dày tính toán của tấm BTXM", "h_c", upTo(slab.hc, 4), "m", "Giả định, kiểm toán lặp"],
-    ["Chiều dày thiết kế của tấm BTXM", "h_tk", upTo(v.hDesign, 4), "m", "h_c + dự phòng mài mòn; Điều 4.1.2"],
-    ["Cường độ kéo uốn thiết kế BTXM", "f_r", fixed(slab.fr, 1), "MPa", "Điều 8.2.3"],
+    ["Chiều dày tính toán của tấm BTXM", "h_c", entered(slab.hc), "m", "Giả định, kiểm toán lặp"],
+    ["Chiều dày thiết kế của tấm BTXM", "h_tk", entered(v.hDesign), "m", "h_c + dự phòng mài mòn; Điều 4.1.2"],
+    ["Cường độ kéo uốn thiết kế BTXM", "f_r", entered(slab.fr, 1), "MPa", "Điều 8.2.3"],
     ["Mô đun đàn hồi BTXM", "E_c", upTo(v.Ec, 0), "MPa", basisOf(tr("E_c"))],
-    ["Hệ số Poisson BTXM", "μ_c", upTo(slab.muC), "-", "Điều 8.3.2"],
-    ["Hệ số giãn nở nhiệt BTXM", "α_c", scientific(v.alphaC, 1), "1/°C", `${AGGREGATE_LABEL[slab.aggregate]}; ${tr("α_c").clause}`],
-    ["Chiều dài × chiều rộng tấm", "L × B", `${fixed(input.L, 2)} × ${fixed(input.B, 2)}`, "m", "Điều 5.1.1"],
-    ["Gradien nhiệt độ lớn nhất", "T_g", upTo(input.Tg / 100, 4), "°C/cm", "Điều 8.2.8"],
+    ["Hệ số Poisson BTXM", "μ_c", entered(slab.muC), "-", poissonBasis(slab.muC, coefficient(data, "muCDefault"))],
+    ["Hệ số giãn nở nhiệt BTXM", "α_c", scientificEntered(v.alphaC), "1/°C", slab.alphaCOverride === undefined ? `${AGGREGATE_LABEL[slab.aggregate]}; ${tr("α_c").clause}` : "Kỹ sư nhập thay Bảng 10"],
+    ["Chiều dài × chiều rộng tấm", "L × B", `${entered(input.L, 2)} × ${entered(input.B, 2)}`, "m", "Điều 5.1.1"],
+    ["Gradien nhiệt độ lớn nhất", "T_g", entered(input.Tg / 100), "°C/cm", "Điều 8.2.8"],
     ["Kết cấu lề", "Lề", SHOULDER_LABEL[input.shoulder], "-", "Điều 5.4.1, 8.3.1"],
     ["Loại móng trên", "Móng trên", BASE_TYPE_LABEL[base.type], "-", "Bảng 3"],
-    ["Chiều dày móng trên", "h_b", upTo(base.hb, 4), "m", "Điều 5.2.2"],
-    ["Mô đun đàn hồi móng trên", "E_b", upTo(base.Eb), "MPa", "Thí nghiệm hoặc TCCS 38"]
+    ["Chiều dày móng trên", "h_b", entered(base.hb), "m", "Điều 5.2.2"],
+    ["Mô đun đàn hồi móng trên", "E_b", entered(base.Eb), "MPa", EB_BASIS[base.type]]
   ];
   if (base.type !== "granular") {
-    rows.push(["Hệ số Poisson móng trên", "μ_b", upTo(base.muB), "-", "Điều 8.4.1"], ["Lớp BTN cách ly", "BTN", base.asphaltInterlayer ? "Có" : "Không", "-", "Điều 5.2.4"]);
+    rows.push(["Hệ số Poisson móng trên", "μ_b", entered(base.muB), "-", poissonBasis(base.muB, coefficient(data, "muBClause"))], ["Lớp BTN cách ly", "BTN", base.asphaltInterlayer ? "Có" : "Không", "-", "Điều 5.2.4"]);
   }
-  if (base.type === "lean-concrete") rows.push(["Cường độ kéo uốn móng trên", "f_br", fixed(base.fbr, 1), "MPa", "Điều 8.2.3, Bảng 3"]);
+  if (base.type === "lean-concrete") rows.push(["Cường độ kéo uốn móng trên", "f_br", entered(base.fbr, 1), "MPa", "Điều 8.2.3, Bảng 3"]);
   input.subbaseLayers.forEach((l, i) => {
     const name = input.subbaseLayers.length > 1 ? `Móng dưới lớp ${i + 1}` : "Móng dưới";
     const material = l.material === undefined ? "" : ` (${SUBBASE_MATERIAL_LABEL[l.material].toLowerCase()})`;
-    rows.push([`${name}${material}: chiều dày; mô đun`, "h; E", `${upTo(l.h, 4)} m; ${upTo(l.E)} MPa`, "-", "Điều 5.2.6; thí nghiệm hoặc TCCS 38"]);
+    rows.push([`${name}${material}: chiều dày; mô đun`, "h; E", `${entered(l.h)} m; ${entered(l.E)} MPa`, "-", `Điều 5.2.6; ${SUBBASE_MODULUS_BASIS}`]);
   });
-  rows.push(["Mô đun đàn hồi nền đất", "E_0", upTo(input.E0), "MPa", "TCCS 38, khảo sát"]);
+  rows.push(["Mô đun đàn hồi nền đất", "E_0", entered(input.E0), "MPa", SUBGRADE_BASIS]);
   return rows;
 }
 
@@ -416,7 +443,15 @@ function jointRows(r: RigidReportInput): Row[] {
   ];
 }
 
-function conclusion(r: RigidReportInput): Block[] {
+/** Bảng 3 có f_br tối thiểu cho móng BT nghèo mà lõi chưa kiểm tra: phải nói ra, không để người đọc hiểu là đã đạt. */
+export function uncheckedFbr({ input, strength }: RigidReportInput, data: Tccs39Data): string | null {
+  const { base } = input;
+  const min = data.baseRequirements.records.find((x) => x.trafficClasses.includes(strength.values.trafficClass))?.requirements.fbrMinMPa;
+  if (base.type !== "lean-concrete" || min === undefined) return null;
+  return `Phần mềm chưa kiểm tra f_br tối thiểu của móng trên: Bảng 3 yêu cầu ${entered(min, 1)} MPa cho quy mô ${TRAFFIC_CLASS_LABEL[strength.values.trafficClass].toLowerCase()}, giá trị nhập là ${entered(base.fbr, 1)} MPa. Người kiểm tra đối chiếu riêng mục này.`;
+}
+
+function conclusion(r: RigidReportInput, data: Tccs39Data): Block[] {
   const { input, joints } = r;
   const v = r.strength.values;
   const c = r.constructive?.values ?? null;
@@ -432,14 +467,16 @@ function conclusion(r: RigidReportInput): Block[] {
   const tie = `Ø${num(j.tieBar.diameterMm)} × ${num(j.tieBar.lengthMm)} @ ${num(j.tieBar.spacingMm)} mm`;
   const dowel = `Ø${mm(j.dowel.diameterMm.min, j.dowel.diameterMm.max)} × ${num(j.dowel.minLengthMm)} @ ${num(j.dowel.maxSpacingMm)} mm`;
   const structure = [
-    `Tầng mặt BTXM f_r = ${fixed(slab.fr, 1)} MPa, dày h_tk = ${cm(v.hDesign)} (h_c = ${cm(slab.hc)} và ${cm(v.hDesign - slab.hc)} dự phòng mài mòn), tấm ${fixed(input.L, 2)} × ${fixed(input.B, 2)} m.`,
+    `Tầng mặt BTXM f_r = ${entered(slab.fr, 1)} MPa, dày h_tk = ${cm(v.hDesign)} (h_c = ${cm(slab.hc)} và ${cm(v.hDesign - slab.hc)} dự phòng mài mòn), tấm ${entered(input.L, 2)} × ${entered(input.B, 2)} m.`,
     ...(base.type !== "granular" && base.asphaltInterlayer ? ["Lớp BTN cách ly giữa tấm và móng trên (Điều 5.2.4)."] : []),
-    `Móng trên: ${BASE_TYPE_LABEL[base.type]}, dày ${cm(base.hb)}, E_b ≥ ${upTo(base.Eb)} MPa${base.type === "lean-concrete" ? `, f_br ≥ ${fixed(base.fbr, 1)} MPa` : ""}.`,
-    ...input.subbaseLayers.map((l, i) => `Móng dưới${input.subbaseLayers.length > 1 ? ` lớp ${i + 1}` : ""}${l.material === undefined ? "" : `: ${SUBBASE_MATERIAL_LABEL[l.material].toLowerCase()}`}, dày ${cm(l.h)}, E ≥ ${upTo(l.E)} MPa.`),
-    `Nền đất khu vực tác dụng: E_0 ≥ ${upTo(input.E0)} MPa.`,
+    `Móng trên: ${BASE_TYPE_LABEL[base.type]}, dày ${cm(base.hb)}, E_b ≥ ${entered(base.Eb)} MPa${base.type === "lean-concrete" ? `, f_br ≥ ${entered(base.fbr, 1)} MPa` : ""}.`,
+    ...input.subbaseLayers.map((l, i) => `Móng dưới${input.subbaseLayers.length > 1 ? ` lớp ${i + 1}` : ""}${l.material === undefined ? "" : `: ${SUBBASE_MATERIAL_LABEL[l.material].toLowerCase()}`}, dày ${cm(l.h)}, E ≥ ${entered(l.E)} MPa.`),
+    `Nền đất khu vực tác dụng: E_0 ≥ ${entered(input.E0)} MPa.`,
     `Khe co: ${j.contractionCutDepth.withDowel ? `thanh truyền lực ${dowel}` : "không bắt buộc thanh truyền lực"}; khe dọc: thanh liên kết ${tie}.`
   ];
   const notes: string[] = [];
+  const fbr = uncheckedFbr(r, data);
+  if (fbr !== null) notes.push(fbr);
   if (r.sweep !== null) {
     const { rows, hcMin } = r.sweep;
     const from = rows[0]?.hc;
@@ -448,7 +485,9 @@ function conclusion(r: RigidReportInput): Block[] {
       notes.push(
         hcMin === null
           ? `Quét h_c từ ${upTo(from * 100, 1)} đến ${cm(to)}, bước 1 cm, giữ nguyên các thông số khác: không có chiều dày nào đạt các điều kiện cường độ.`
-          : `Chiều dày h_c nhỏ nhất đạt các điều kiện cường độ là ${cm(hcMin)} (quét từ ${upTo(from * 100, 1)} đến ${cm(to)}, bước 1 cm, giữ nguyên các thông số khác).`
+          : same(hcMin, from)
+            ? `Chiều dày h_c nhỏ nhất đạt các điều kiện cường độ không lớn hơn ${cm(hcMin)}, là cận dưới của khoảng quét (đến ${cm(to)}, bước 1 cm, giữ nguyên các thông số khác); chưa xét mỏng hơn.`
+            : `Chiều dày h_c nhỏ nhất đạt các điều kiện cường độ là ${cm(hcMin)} (quét từ ${upTo(from * 100, 1)} đến ${cm(to)}, bước 1 cm, giữ nguyên các thông số khác).`
       );
     }
   }
@@ -457,11 +496,16 @@ function conclusion(r: RigidReportInput): Block[] {
   if (skipped.length > 0) notes.push(`Mục cấu tạo chưa đánh giá do thiếu số liệu: ${skipped.map(([name]) => name.charAt(0).toLowerCase() + name.slice(1)).join("; ")}. Cần bổ sung trước khi phát hành.`);
   notes.push(
     "N_e phụ thuộc phổ trục và thành phần xe dự báo; cập nhật khi có số liệu đếm xe, cân xe của tuyến.",
-    "Mô đun E_b, E_0 và mô đun các lớp móng dưới phải được xác nhận bằng thí nghiệm hoặc theo TCCS 38 trước khi phát hành.",
+    `Mô đun đàn hồi phải được xác nhận trước khi phát hành: móng trên theo ${EB_BASIS[base.type]}; móng dưới và nền đất theo Điều 9.1, thí nghiệm hoặc TCCS 38.`,
     "Các nhận định kỹ thuật ngoài quy định của tiêu chuẩn liệt kê ở Phụ lục A."
   );
+  const alerts: Block[] =
+    r.trafficAlerts.length === 0
+      ? []
+      : [{ kind: "paragraph", text: `Số liệu quy đổi trục xe còn cảnh báo, N_e và kết luận trên chỉ có giá trị sau khi xử lý: ${r.trafficAlerts.map((w) => publicWording(w.message)).join(" ")}`, tone: "strong" }];
   return [
     verdict,
+    ...alerts,
     { kind: "heading", level: 2, text: r.overall === "pass" ? "Kết cấu kiến nghị" : "Kết cấu đã kiểm toán" },
     { kind: "bullets", items: structure },
     { kind: "heading", level: 2, text: "Lưu ý" },
@@ -489,19 +533,21 @@ function judgmentTable(warnings: readonly CalcWarning[], trace: readonly TraceEn
 }
 
 const UNIT_TEXT: Record<string, string> = { m3: "m³", m2: "m²" };
+/** Tên công tác; hạng mục người dùng nhập thêm (mã "user:", quy ước của lõi) in đúng nguyên văn. */
+const lineName = (l: { work: string; description: string }): string => (l.work.startsWith("user:") ? verbatim(l.description) : publicWording(l.description));
 
 function costBlocks({ result, date, region }: NonNullable<RigidReportInput["cost"]>): Block[] {
   const money = (x: number) => num(x, { maximumFractionDigits: 0 });
   const right = (text: string, tone: Tone = "normal"): Cell => ({ text, align: "right", tone });
   return [
-    { kind: "paragraph", text: `Đơn giá tổng hợp theo công tác, địa bàn ${region.trim() === "" ? "chưa ghi" : region.trim()}, tính tại ngày ${dateText(date)}.`, tone: "normal" },
+    { kind: "paragraph", text: `Đơn giá tổng hợp theo công tác, địa bàn ${region.trim() === "" ? "chưa ghi" : verbatim(region.trim())}, tính tại ngày ${dateText(date)}.`, tone: "normal" },
     {
       kind: "table",
       head: ["Công tác", "Đơn vị", "Khối lượng", "Đơn giá (đ)", "Thành tiền (đ)"],
       widths: [44, 9, 15, 16, 16],
       rows: [
         ...result.lines.map((l) => [
-          `${publicWording(l.description)}${l.priceStatus === "assumption" ? " (đơn giá giả định)" : l.priceStatus === "valid" ? "" : " (đơn giá ngoài thời gian hiệu lực)"}`,
+          `${lineName(l)}${l.priceStatus === "assumption" ? " (đơn giá giả định)" : l.priceStatus === "valid" ? "" : " (đơn giá ngoài thời gian hiệu lực)"}`,
           { text: UNIT_TEXT[l.unit] ?? l.unit, align: "center" as const },
           right(upTo(l.quantity, 4)),
           right(money(l.unitPrice)),
