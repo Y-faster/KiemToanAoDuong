@@ -6,7 +6,9 @@
   "source": "TCVN 8858:2023 mục 7.2.3.1.3; TCVN 8859:2023 mục 7.3.3c",
   "extractedAt": "2026-12-25",
   "verifiedAgainst": "Agent độc lập đối chiếu 26/12/2026 với PDF và trang chép lại tiêu chuẩn trên mạng (3 nguồn cho TCVN 8858, 5 nguồn cho TCVN 8859, trị số khớp); chưa xem trực tiếp bản gốc do cơ quan tiêu chuẩn phát hành",
-  "reviewedByEngineer": false,
+  "reviewedByEngineer": true,
+  "reviewedBy": "anh Yan (kỹ sư)",
+  "reviewedAt": "2026-12-27",
   "note": "Ngoài TCCS 39. Cả hai tiêu chuẩn ghi 'thông thường', tùy thiết bị lu và kết quả thi công thử, nên chỉ dùng để hiện số lớp thi công và lọc theo lựa chọn của kỹ sư, không dùng để kết luận đạt hay không đạt. CPĐD thông thường 15 cm một lớp; dày hơn, đến 20 cm, cần thiết bị lu hiện đại.",
   "outsideStandard": true,
   "records": [

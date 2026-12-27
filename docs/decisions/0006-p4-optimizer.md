@@ -41,9 +41,10 @@ bền vững, so sánh 2–6 phương án, độ nhạy. Tiêu chí: tìm lại 
 - **Số lớp thi công** (25/12/2026, anh Yan): hiện khi lớp móng phải chia từ hai lớp, có ô "Chỉ xét móng rải, lu một lớp"; bước h_b gợi ý 1 cm.
   Trị số ở `data/construction-lifts.json` (CPĐD gia cố xi măng 18 cm, TCVN 8858:2023; CPĐD 20 cm, TCVN 8859:2023), ngoài TCCS 39.
   BT nghèo, BTN chưa có căn cứ nên không tính.
+- **Soát `construction-lifts.json`** (27/12/2026, anh Yan ghi nhận đã soát): dựa trên báo cáo của agent độc lập đối chiếu với các bản đăng trên mạng,
+  trị số khớp, chưa xem trực tiếp bản gốc. Hai tiêu chuẩn ghi mức "thông thường", không cấm vượt.
 
 ## Còn chờ
-- Kỹ sư đối chiếu `construction-lifts.json` với bản gốc hai TCVN (agent độc lập đã đối chiếu 26/12/2026 với các bản đăng trên mạng, trị số khớp, chưa xem trực tiếp bản gốc; `reviewedByEngineer: false`).
 - Chi phí thêm khi phải chia lớp (lu, tưới ẩm, bảo dưỡng) chưa tính: chưa có định mức làm căn cứ.
 
 ## Hoãn lại
