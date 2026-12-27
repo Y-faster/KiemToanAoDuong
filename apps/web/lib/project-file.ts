@@ -11,9 +11,10 @@ export const PROJECT_FILE_FORMAT = "kiemtoan-aoduong/project";
 /**
  * 2 (24/12/2026): thêm bảng quy đổi trục xe của đoạn, sổ đơn giá và tùy chọn chi phí. File phiên bản 1 vẫn mở được:
  * các mục mới nhận giá trị rỗng (default trong lib/model.ts), số liệu cũ giữ nguyên.
+ * 3 (27/12/2026): thêm thông tin hồ sơ xuất (đơn vị lập, ngày lập, phiên bản, căn cứ thêm). File phiên bản 1, 2 vẫn mở được.
  */
-export const PROJECT_FILE_VERSION = 2;
-const READABLE_VERSIONS: readonly number[] = [1, PROJECT_FILE_VERSION];
+export const PROJECT_FILE_VERSION = 3;
+const READABLE_VERSIONS: readonly number[] = [1, 2, PROJECT_FILE_VERSION];
 
 const dataEntrySchema = z.strictObject({
   id: z.string(),
@@ -31,7 +32,7 @@ export const engineInfoSchema = z.strictObject({
 
 export const projectFileSchema = z.strictObject({
   format: z.literal(PROJECT_FILE_FORMAT),
-  formatVersion: z.union([z.literal(1), z.literal(PROJECT_FILE_VERSION)]),
+  formatVersion: z.union([z.literal(1), z.literal(2), z.literal(PROJECT_FILE_VERSION)]),
   savedAt: z.string(),
   engine: engineInfoSchema,
   project: projectSchema
@@ -64,9 +65,9 @@ export function serializeProject(project: Project, engine?: EngineInfo, now?: Da
   return `${JSON.stringify(toProjectFile(project, engine, now), null, 2)}\n`;
 }
 
-/** Tên file gợi ý: bỏ dấu, ký tự đặc biệt; đuôi .kcad.json. */
-export function suggestedFileName(project: Project): string {
-  const slug = project.name
+/** Chữ → tên file: bỏ dấu, ký tự đặc biệt. */
+export function fileSlug(text: string): string {
+  return text
     .normalize("NFD")
     .replace(/[\u0300-\u036f]/g, "")
     .replace(/đ/g, "d")
@@ -74,6 +75,11 @@ export function suggestedFileName(project: Project): string {
     .replace(/[^A-Za-z0-9]+/g, "-")
     .replace(/^-+|-+$/g, "")
     .toLowerCase();
+}
+
+/** Tên file dự án gợi ý, đuôi .kcad.json. */
+export function suggestedFileName(project: Project): string {
+  const slug = fileSlug(project.name);
   return `${slug === "" ? "du-an" : slug}.kcad.json`;
 }
 

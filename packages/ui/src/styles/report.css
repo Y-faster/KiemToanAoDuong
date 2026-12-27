@@ -1,0 +1,51 @@
+/*
+ * Trang hồ sơ A4 (ReportPage): xem trước trên màn hình như tờ giấy, in ra đen trắng theo token --print-*.
+ * Cùng nội dung với bản Word; PDF tạo bằng "In → Lưu thành PDF" của trình duyệt.
+ */
+@page {
+  @bottom-center {
+    content: "Trang " counter(page) "/" counter(pages);
+    font-family: "Times New Roman", Times, serif;
+    font-size: 9pt;
+  }
+}
+@layer components {
+  .report-page {
+    box-sizing: border-box;
+    width: 210mm;
+    margin-inline: auto;
+    padding: var(--print-margin-top) var(--print-margin-right) var(--print-margin-bottom) var(--print-margin-left);
+    background: var(--print-paper);
+    color: var(--print-ink);
+    font-family: var(--print-font);
+    font-size: var(--print-size);
+    line-height: 1.3;
+  }
+  .report-page h1 { font-size: 15pt; font-weight: 700; text-align: center; }
+  .report-page h2 { margin: 14pt 0 4pt; font-size: var(--print-size); font-weight: 700; break-after: avoid; }
+  .report-page h3 { margin: 8pt 0 3pt; font-size: var(--print-size); font-weight: 700; break-after: avoid; }
+  .report-page p { margin: 4pt 0; }
+  .report-page ul { margin: 4pt 0; padding-left: 14pt; list-style: "–  "; }
+  .report-page li { margin: 2pt 0; }
+  .report-page sub, .report-page sup { font-size: 70%; line-height: 0; }
+  .report-page .report-subtitle { margin-bottom: 10pt; font-style: italic; text-align: center; }
+  .report-page dl { display: grid; grid-template-columns: 32% 68%; }
+  .report-page dt { font-weight: 700; }
+  .report-page table { width: 100%; margin: 4pt 0 8pt; border-collapse: collapse; table-layout: fixed; font-size: var(--print-table); }
+  .report-page th, .report-page td { padding: 2pt 3pt; border: 0.5pt solid var(--print-ink); vertical-align: middle; overflow-wrap: anywhere; }
+  .report-page th { font-weight: 700; text-align: center; overflow-wrap: normal; }
+  .report-page thead { display: table-header-group; }
+  .report-page tr { break-inside: avoid; }
+  .report-page [data-align="center"] { text-align: center; }
+  .report-page [data-align="right"] { text-align: right; }
+  .report-page [data-strong="true"] { font-weight: 700; }
+  .report-page figure { margin: 8pt 0; text-align: center; break-inside: avoid; }
+  .report-page figure svg { max-width: 100%; height: auto; margin-inline: auto; }
+  .report-page figcaption { font-weight: 700; }
+  .report-page .report-signatures { display: grid; grid-auto-columns: 1fr; grid-auto-flow: column; margin-top: 16pt; text-align: center; font-weight: 700; break-inside: avoid; }
+  .report-page .report-signatures p:last-child { margin-top: 64pt; }
+  @media print {
+    .report-page { width: auto; margin: 0; padding: 0; }
+    .report-page .report-new-page { break-before: page; }
+  }
+}

@@ -1,6 +1,7 @@
 "use client";
 
 import { Button, Panel, StatusBadge } from "@kiemtoan/ui";
+import { FileText } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import type { AlternativeDraft, CostOptionsDraft, Pricing, Project, Segment } from "../../lib/model";
 import { formatRoute } from "../../lib/route";
@@ -59,6 +60,14 @@ export function AlternativeView({ ctx, project, segment, alternative }: { ctx: A
           />
         </Panel>
         <div className="order-first min-w-0 lg:sticky lg:top-4 lg:order-none">
+          <div className="mb-3 flex justify-end">
+            <a
+              href={formatRoute({ view: "report", projectId: project.id, segmentId: segment.id, alternativeId: alternative.id })}
+              className="glass-2 inline-flex h-row items-center gap-2 rounded-control px-4 font-medium text-ink hover:text-primary-text"
+            >
+              <FileText aria-hidden size={16} /> Xuất hồ sơ
+            </a>
+          </div>
           <ResultsPanel evaluation={evaluation} invalid={invalidList} alerts={trafficAlerts} />
         </div>
       </div>
