@@ -2,7 +2,7 @@
 
 Phần mềm kiểm toán kết cấu áo đường: giai đoạn 1 áo đường cứng BTXM theo TCCS 39:2022/TCĐBVN, giai đoạn 2 áo đường mềm theo TCCS 38:2022/TCĐBVN.
 
-Trạng thái: **đã xong P0–P4, P5 còn file nhập G8** (lõi kiểm toán, giao diện web, tối ưu, xuất thuyết minh Word/PDF và Excel thẩm tra). Golden G1, G2, G2b, G3 (+ biến thể), G3m, G4, G5, G6 xanh. Chi tiết ở mục "Trạng thái" của `docs/plan.md`.
+Trạng thái: **đã xong P0–P5** (lõi kiểm toán, giao diện web, tối ưu, xuất thuyết minh Word/PDF, Excel thẩm tra và file nhập G8). Golden G1, G2, G2b, G3 (+ biến thể), G3m, G4, G5, G6 xanh. Chi tiết ở mục "Trạng thái" của `docs/plan.md`.
 
 | Thư mục | Nội dung |
 | --- | --- |

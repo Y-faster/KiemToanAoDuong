@@ -40,6 +40,8 @@ const referenceSchema = z.strictObject({
         work: z.string().min(1),
         fr: z.number().optional(),
         Eb: z.number().optional(),
+        /** Mô đun đàn hồi lớp móng dưới (MPa). */
+        E: z.number().optional(),
         subbaseMaterial: z.enum(["granular", "cement-treated"]).optional()
       })
     })
@@ -72,7 +74,10 @@ function toDraft(r: ReferenceItem): PriceItemDraft {
 function matches(r: ReferenceItem, work: string, input: PavementInput): boolean {
   const a = r.appliesTo;
   const layer = /^subbase:(\d+)$/.exec(work);
-  if (layer !== null) return a.work === "subbase" && input.subbaseLayers[Number(layer[1]) - 1]?.material === a.subbaseMaterial;
+  if (layer !== null) {
+    const l = input.subbaseLayers[Number(layer[1]) - 1];
+    return a.work === "subbase" && l !== undefined && l.material === a.subbaseMaterial && (a.E === undefined || a.E === l.E);
+  }
   return a.work === work && (a.fr === undefined || a.fr === input.slab.fr) && (a.Eb === undefined || a.Eb === input.base.Eb);
 }
 

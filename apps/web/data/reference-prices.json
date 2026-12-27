@@ -9,39 +9,39 @@
   "items": [
     {
       "id": "ref-slab-concrete-m400",
-      "name": "BTXM mặt đường M400, đá 1x2, máy rải (dày 24 cm)",
+      "name": "BTXM mặt đường M400, đá 1x2, máy rải",
       "unit": "m3",
       "normCode": "AF.38216",
       "unitsPerNorm": 1,
       "material": 1308640,
       "labor": 412356,
       "machine": 131025,
-      "note": "Coi M400 ứng với f_r = 5 MPa, cần kiểm chứng bằng thiết kế cấp phối. Chưa gồm trộn, vận chuyển bê tông.",
+      "note": "Lập cho tấm dày 24 cm. Coi M400 ứng với f_r = 5 MPa, cần kiểm chứng bằng thiết kế cấp phối. Chưa gồm trộn, vận chuyển bê tông.",
       "appliesTo": { "work": "slab-concrete", "fr": 5 }
     },
     {
       "id": "ref-base-cement-treated-5",
-      "name": "Móng CPĐD gia cố 5% xi măng (dày 18 cm)",
+      "name": "Móng CPĐD gia cố 5% xi măng",
       "unit": "m3",
       "normCode": "AD.12310",
       "unitsPerNorm": 100,
       "material": 80430932,
       "labor": 5929746,
       "machine": 6258905,
-      "note": "Trạm trộn 20–25 m³/h. Chưa gồm vận chuyển hỗn hợp.",
+      "note": "Lập cho lớp dày 18 cm. Trạm trộn 20–25 m³/h. Chưa gồm vận chuyển hỗn hợp.",
       "appliesTo": { "work": "base:cement-treated", "Eb": 1300 }
     },
     {
       "id": "ref-subbase-granular",
-      "name": "Móng dưới CPĐD, K ≥ 0,98 (dày 15 cm)",
+      "name": "Móng dưới CPĐD, K ≥ 0,98",
       "unit": "m3",
       "normCode": "AD.11232",
       "unitsPerNorm": 100,
       "material": 61600000,
       "labor": 978067,
       "machine": 2762634,
-      "note": "",
-      "appliesTo": { "work": "subbase", "subbaseMaterial": "granular" }
+      "note": "Lập cho lớp dày 15 cm.",
+      "appliesTo": { "work": "subbase", "subbaseMaterial": "granular", "E": 260 }
     },
     {
       "id": "ref-surface-finish",

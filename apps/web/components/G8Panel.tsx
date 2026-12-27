@@ -8,6 +8,7 @@ import { evaluateCost } from "../lib/cost";
 import { G8_NORMS, buildG8, g8FileName } from "../lib/g8";
 import type { AlternativeDraft, Project, Segment } from "../lib/model";
 import { evaluateInSegment, evaluateTraffic } from "../lib/traffic";
+import { IssueList } from "./ResultsPanel";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 /** G8 làm tròn khối lượng 4 số lẻ: tính cho 1 m² thì ván khuôn, thép lệch tới vài phần trăm. */
@@ -22,9 +23,11 @@ export function G8Panel({ project, segment, alternative }: { project: Project; s
     const { resolved, evaluation } = evaluateInSegment(alternative, evaluateTraffic(segment.traffic));
     return evaluateCost(project.pricing, resolved, evaluation.build);
   }, [project.pricing, segment.traffic, alternative]);
+  // Hạng mục thêm nhập dở không có trong khối lượng: chặn tải để file không thiếu dòng mà người dùng không biết.
+  const incomplete = useMemo(() => (costing.state === "ok" ? costing.issues.filter((i) => i.startsWith("Hạng mục thêm")) : []), [costing]);
   const g8 = useMemo(
-    () => (costing.state === "ok" && area !== null && area > 0 && !areaError ? buildG8(project, segment, alternative, costing.rows, project.pricing, area) : null),
-    [costing, area, areaError, project, segment, alternative]
+    () => (costing.state === "ok" && incomplete.length === 0 && area !== null && area > 0 && !areaError ? buildG8(project, segment, alternative, costing.rows, project.pricing, area) : null),
+    [costing, incomplete, area, areaError, project, segment, alternative]
   );
   const download = async () => {
     if (g8 === null) return;
@@ -64,14 +67,15 @@ export function G8Panel({ project, segment, alternative }: { project: Project; s
               {error}
             </p>
           )}
+          {incomplete.length > 0 && <IssueList title="Chưa tải được" items={incomplete.map((label) => ({ label }))} />}
           {g8 !== null && g8.notes.length > 0 && (
             <div className="grid gap-1" data-testid="g8-notes">
               <div>
                 <StatusBadge status="near" label="Cần xử lý trong G8" />
               </div>
               <ul className="grid list-disc gap-0.5 pl-5 text-ink-2">
-                {g8.notes.map((n) => (
-                  <li key={n}>{n}</li>
+                {g8.notes.map((n, i) => (
+                  <li key={i}>{n}</li>
                 ))}
               </ul>
             </div>

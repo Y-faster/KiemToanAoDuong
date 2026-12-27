@@ -55,6 +55,33 @@ describe("file nhập G8", () => {
     expect(make(1000, empty).sheet.lines.every((l) => l.code === "TT" && l.laborPrice === undefined)).toBe(true);
   });
 
+  it("đơn giá khác đơn vị công tác: không lấy mã; định mức khác văn bản: báo; khối lượng 0 không vào file", () => {
+    const edit = (id: string, patch: Partial<Pricing["items"][number]>): Pricing => ({ ...book, items: book.items.map((i) => (i.id === id ? { ...i, ...patch } : i)) });
+    const wrongUnit = make(1000, edit("ref-curing", { normCode: "AF.38216" })).sheet.lines.find((l) => l.name.startsWith("Bảo dưỡng"));
+    expect(wrongUnit).toMatchObject({ code: "TT", unit: "m2" });
+    const wrongPrice = make(1000, edit("ref-surface-finish", { unit: "m3" })).sheet.lines.find((l) => l.name.startsWith("Xoa mặt"));
+    expect(wrongPrice?.laborPrice).toBeUndefined();
+    expect(make(1000, edit("ref-curing", { normDocument: "12/2021/TT-BXD" })).notes.some((n) => n.includes("12/2021/TT-BXD"))).toBe(true);
+    expect(make(1000, edit("ref-curing", { normCode: "al.19110" })).sheet.lines.some((l) => l.code === "AL.19110")).toBe(true);
+    const rows = costing(book).rows.map((r) => (r.line.work === "curing" ? { ...r, line: { ...r.line, quantity: 0 } } : r));
+    expect(buildG8(newProject("Dự án mẫu"), newSegment("Đoạn 1"), alt, rows, book, 1000).sheet.lines).toHaveLength(rows.length - 1);
+  });
+
+  it("đơn giá tạm tính bị sửa: không coi là nhân công nữa", () => {
+    const edited: Pricing = { ...book, items: book.items.map((i) => (i.id === "ref-surface-finish" ? { ...i, unitPrice: 25_000, sourceKind: "supplier" as const } : i)) };
+    const tt = make(1000, edited).sheet.lines.find((l) => l.code === "TT");
+    expect(tt?.laborPrice).toBeUndefined();
+    expect(tt?.note).toContain("chưa đưa vào file");
+  });
+
+  it("tên lớp ghi chiều dày của phương án; diện tích nhỏ thì báo G8 làm tròn", () => {
+    expect(make(1000).sheet.lines.find((l) => l.code === "AF.38216")?.name).toMatch(/dày 24 cm$/);
+    const rows = costing(book).rows.map((r) => (r.line.work === "slab-concrete" ? { ...r, line: { ...r.line, quantity: 0.3 } } : r));
+    expect(buildG8(newProject("Dự án mẫu"), newSegment("Đoạn 1"), alt, rows, book, 1000).sheet.lines.find((l) => l.code === "AF.38216")?.name).toMatch(/dày 30 cm$/);
+    expect(make(1).notes.some((n) => n.includes("làm tròn"))).toBe(true);
+    expect(make(1000).notes.some((n) => n.includes("làm tròn"))).toBe(false);
+  });
+
   it("bố cục sheet Công trình đúng file đã nhập được vào G8", async () => {
     const { sheet } = make(1);
     const wb = new ExcelJS.Workbook();
@@ -62,8 +89,17 @@ describe("file nhập G8", () => {
     const ws = wb.getWorksheet("Công trình");
     if (ws === undefined) throw new Error("thiếu sheet");
     const v = (a: string) => ws.getCell(a).value;
-    expect(v("E4")).toBe("Mã hiệu\ncông tác");
-    expect(v("P4")).toBe("Khối lượng");
+    // Toàn bộ tiêu đề đúng file G8 đã nhận.
+    const head = (r: number, cols: string) => cols.split(" ").map((c) => v(`${c}${r}`));
+    expect(head(4, "A B C D E F G H I L M N O P Q U Y AB AC AE AH AK AM")).toEqual([
+      "STT", "Ký hiệu\nbản vẽ", "Mã hiệu\nđịnh mức", "Mã hiệu\nvữa", "Mã hiệu\ncông tác", "Danh mục công tác/ Diễn giải KL", "Đơn vị\ntính", "Số\nC.K", "Kích thước",
+      "Hệ số\nphụ", "Tổng\ndài", "D.tích\n(M2)", "K.L\nC.Kiện", "Khối lượng", "Đơn giá (đ)", "Thành tiền (đ)", "Hệ số điều chỉnh", "Ghi chú, Nguồn gốc xuất xứ",
+      "Dữ liệu đã dùng", "Hao phí định mức", "Hệ số định mức", "Thời điểm thi công", "Tỉnh TP / Chuyên ngành"
+    ]);
+    expect(head(5, "I J K Q R S T U V W X Y Z AA")).toEqual(["Dài", "Rộng", "Cao", "Vật liệu", "V.L phụ", "Nhân công", "Máy T.C", "Vật liệu", "V.L phụ", "Nhân công", "Máy thi công", "V.L", "N.C", "Máy"]);
+    const rowOf = (code: string) => 7 + 2 * sheet.lines.findIndex((l) => l.code === code);
+    expect(head(rowOf("AF.38216"), "A C D E G S")).toEqual([1, "AF.38210", "C3226", "AF.38216", "m3", null]);
+    expect(head(rowOf("TT"), "C D E G Q R S T")).toEqual([null, null, "TT", "m2", null, null, 5000, null]);
     expect(v("E6")).toBe("HM");
     ws.eachRow((r) => r.eachCell((c) => expect(c.font.name, c.address).toBe("Times New Roman")));
     const row = [7, 9, 11, 13, 15, 17, 19, 21, 23, 25].find((r) => v(`E${r}`) === "AD.11232") ?? 0;

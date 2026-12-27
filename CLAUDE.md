@@ -6,7 +6,7 @@ Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
 ## Hiện trạng (P5 đang làm, cập nhật 27/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
-- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007). file nhập G8 và bộ đơn giá mẫu (ADR 0007, ADR 0005, phần bổ sung 27/12/2026). Việc tiếp theo: kiểm tra f_br tối thiểu theo Bảng 3 (PR riêng).
+- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007), file nhập G8 và bộ đơn giá mẫu (ADR 0007, ADR 0005, phần bổ sung 27/12/2026). Việc tiếp theo: kiểm tra f_br tối thiểu theo Bảng 3 (PR riêng).
 - Đã chốt, làm theo, không tự đổi:
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
   - U-11: n/3000 là đầu vào bắt buộc khi tính N_e theo phổ trục, không có mặc định.

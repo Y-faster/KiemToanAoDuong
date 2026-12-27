@@ -48,7 +48,7 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
 ## Còn mở
 - **f_br tối thiểu của Bảng 3** (móng BT nghèo, quy mô rất nặng và cực nặng): lõi chưa kiểm tra. Hồ sơ ghi rõ mục này chưa kiểm tra; thêm vào lõi hay không
   chờ kỹ sư quyết (docs/decisions/0002, U-16).
-- **File nhập G8**: chưa làm. Cần đọc trực tiếp sheet "Công trình" của file mẫu; không đoán định dạng (docs/plan.md). Làm ở PR sau.
+- **File nhập G8**: đã làm ở PR sau, xem phần bổ sung bên dưới.
 - Danh mục căn cứ (TCVN 8858, 8859, Thông tư 12/2025 và 19/2026) là danh sách cố định theo loại vật liệu; kiểm tra hiệu lực trước khi phát hành.
 
 ## Bổ sung 27/12/2026: file nhập G8
