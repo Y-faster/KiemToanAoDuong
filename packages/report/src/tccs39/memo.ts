@@ -210,7 +210,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   blocks.push({
     kind: "table",
     head: ["Ký hiệu", "Giá trị", "Đơn vị", "Công thức", "Căn cứ"],
-    widths: [14, 18, 13, 35, 20],
+    widths: [14, 16, 16, 34, 20],
     rows: [...(r.traffic?.result.trace.filter((t) => t.symbol !== "quy mô") ?? []), ...strength.trace].map((t) => [
       t.symbol,
       { text: traceValue(t), align: "right" },
@@ -444,7 +444,7 @@ function jointRows(r: RigidReportInput): Row[] {
 }
 
 /** Bảng 3 có f_br tối thiểu cho móng BT nghèo mà lõi chưa kiểm tra: phải nói ra, không để người đọc hiểu là đã đạt. */
-export function uncheckedFbr({ input, strength }: RigidReportInput, data: Tccs39Data): string | null {
+function uncheckedFbr({ input, strength }: RigidReportInput, data: Tccs39Data): string | null {
   const { base } = input;
   const min = data.baseRequirements.records.find((x) => x.trafficClasses.includes(strength.values.trafficClass))?.requirements.fbrMinMPa;
   if (base.type !== "lean-concrete" || min === undefined) return null;

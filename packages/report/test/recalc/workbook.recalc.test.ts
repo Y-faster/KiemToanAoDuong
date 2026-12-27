@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildRigidWorkbook, xlsxBytes } from "../../src/tccs39/workbook.js";
 import { checkConstructive, type PavementInput } from "@kiemtoan/tccs39";
 import type { RigidReportInput } from "../../src/index.js";
-import { CASES, classLimit, goldenInput, report } from "../fixtures.js";
+import { CASES, classLimit, goldenInput, goldenTraffic, report } from "../fixtures.js";
 
 /*
  * Tiêu chí P5: XLSX tính lại trong LibreOffice khớp lõi. File được ghi KHÔNG kèm kết quả sẵn, nên mọi số đọc lại
@@ -90,7 +90,8 @@ function checks(wb: ExcelJS.Workbook, col: "E" | "F"): Record<string, unknown> {
 }
 
 function cellOf(wb: ExcelJS.Workbook, name: string): ExcelJS.Cell {
-  const m = /^'(.+)'!\$([A-Z]+)\$(\d+)/.exec(wb.definedNames.getRanges(name).ranges[0] ?? "");
+  const direct = /^(.+)!([A-Z]+)(\d+)$/.exec(name);
+  const m = direct ?? /^'(.+)'!\$([A-Z]+)\$(\d+)/.exec(wb.definedNames.getRanges(name).ranges[0] ?? "");
   const cell = wb.getWorksheet(m?.[1] ?? "")?.getCell(`${m?.[2] ?? ""}${m?.[3] ?? ""}`);
   if (cell === undefined) throw new Error(`Thiếu ô ${name}`);
   return cell;
@@ -115,6 +116,7 @@ const EDITS: ReadonlyArray<{ name: string; from: RigidReportInput; set: Record<s
   { name: "cấp IV, quy mô nhẹ, P_m 100", from: report(G3), set: { cap_duong: "Cấp IV", N_e: 20000, P_m: 100, f_r: 4.2, gamma_r: 1.05 }, to: report({ ...G3, roadClass: "IV", gammaR: 1.05, Ne: 20000, Pm: 100, slab: { ...G3.slab, fr: 4.2 } }) },
   { name: "cấp IV, quy mô nhẹ, không trục nặng", from: report(G3), set: { cap_duong: "Cấp IV", N_e: 20000, P_m: 100, f_r: 4.2, P_max_photruc: 95 }, to: recheck({ ...G3, roadClass: "IV", Ne: 20000, Pm: 100, slab: { ...G3.slab, fr: 4.2 } }, { maxAxleLoad: 95 }) },
   { name: "quy mô rất nặng", from: report(G3), set: { N_e: heavier }, to: report({ ...G3, Ne: heavier }) },
+  { name: "BT nghèo, sửa lên quy mô rất nặng", from: report(G3B), set: { N_e: heavier }, to: report({ ...G3B, Ne: heavier }) },
   { name: "trục nặng nhất vượt P_m", from: report(G3), set: { P_max_photruc: 260 }, to: recheck(G3, { maxAxleLoad: 260 }) },
   { name: "T_g miền Bắc, L = 5 m", from: report(G3), set: { T_g: 86, L_tam: 5 }, to: report({ ...G3, Tg: 86, L: 5 }) },
   { name: "T_g miền Nam, L = 5 m", from: report(G3), set: { T_g: 92, L_tam: 5 }, to: report({ ...G3, Tg: 92, L: 5 }) },
@@ -124,6 +126,13 @@ const EDITS: ReadonlyArray<{ name: string; from: RigidReportInput; set: Record<s
   { name: "γ_r trống", from: report(G3), set: { gamma_r: null }, to: null },
   { name: "P_m trống", from: report(G3), set: { P_m: null }, to: null },
   { name: "T_g trống", from: report(G3), set: { T_g: null }, to: null },
+  { name: "loại móng trống (BT nghèo không đạt ĐK3)", from: report(G3B), set: { loai_mong: null }, to: null },
+  { name: "N_e trống", from: report(G3), set: { N_e: null }, to: null },
+  { name: "P_max trống", from: report(G3), set: { P_max_photruc: null }, to: null },
+  { name: "η trống", from: report(G3), set: { eta: null }, to: null },
+  { name: "t là dấu cách", from: report(G3), set: { t_phucvu: " " }, to: null },
+  ...(["B", "C", "F"] as const).map((col) => ({ name: `thành phần xe: xóa ô cột ${col}`, from: report(G3, goldenTraffic("vehicle-mix")), set: { [`Quy đổi N_e!${col}14`]: null }, to: null })),
+  ...(["B", "C"] as const).map((col) => ({ name: `phổ trục: xóa ô cột ${col}`, from: report(G3, goldenTraffic("axle-spectrum")), set: { [`Quy đổi N_e!${col}14`]: null }, to: null })),
   { name: "lớp móng dưới thiếu E", from: report(G3), set: { E_lop: null }, to: null }
 ];
 const VERDICT = { pass: "ĐẠT", fail: "KHÔNG ĐẠT", "not-required": "KHÔNG YÊU CẦU" } as const;
@@ -223,6 +232,17 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
     expect(Number(named(wb, "thieu_nhap"))).toBeGreaterThan(0);
     expect(named(wb, "DK1_ketqua")).toEqual({ error: "#N/A" });
     expect(named(wb, "ket_luan_cuongdo")).toEqual({ error: "#N/A" });
+    expect(named(wb, "ket_luan_cautao")).toEqual({ error: "#N/A" });
+  });
+
+  it("sửa N_e lên quy mô rất nặng với móng BT nghèo: nêu f_br chưa kiểm tra", () => {
+    expect(named(book("BT nghèo, sửa lên quy mô rất nặng"), "ghichu_fbr")).toBe("PHẦN MỀM CHƯA KIỂM TRA");
+    expect(named(book("quy mô rất nặng"), "ghichu_fbr")).toBe("Không xét");
+  });
+
+  it("tổng tỷ lệ xe khác 100%: báo cạnh kết luận cường độ", () => {
+    expect(named(book("tổng tỷ lệ xe khác 100%"), "canhbao_tyle")).toBe("TỔNG TỶ LỆ KHÁC 100%");
+    expect(named(book("G3 + N_e theo thành phần xe"), "canhbao_tyle")).toBe("Bằng 100%");
   });
 
   it("đổi h_c: kích thước thanh truyền lực báo phải chạy lại phần mềm", () => {

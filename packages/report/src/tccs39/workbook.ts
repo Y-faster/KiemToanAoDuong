@@ -4,7 +4,6 @@ import { CalcError } from "@kiemtoan/pave-common";
 import { coefficient, loadTccs39Data, type CheckStatus, type Tccs39Data } from "@kiemtoan/tccs39";
 import { dateText, entered } from "../format.js";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, EB_BASIS, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, SUBGRADE_BASIS, TRAFFIC_CLASS_LABEL } from "./labels.js";
-import { uncheckedFbr } from "./memo.js";
 import type { RigidReportInput } from "./types.js";
 import { publicWording } from "./wording.js";
 
@@ -289,7 +288,7 @@ function detailTables(s: Sheet, data: Tccs39Data): void {
   table(
     "Yêu cầu theo quy mô giao thông",
     "bang_qm",
-    [["Hạng móng tối thiểu", "hang_mong"], ["Phải có móng dưới", "mong_duoi"], ["Thanh truyền lực", "thanh_tl"], ["f_r mức cao", "fr_cao"], ["f_r mức nhẹ", "fr_nhe"], ["Lề như mặt đường", "le_giaco"]],
+    [["Hạng móng tối thiểu", "hang_mong"], ["Phải có móng dưới", "mong_duoi"], ["Thanh truyền lực", "thanh_tl"], ["f_r mức cao", "fr_cao"], ["f_r mức nhẹ", "fr_nhe"], ["Lề như mặt đường", "le_giaco"], ["f_br tối thiểu (MPa)", "fbr_min"]],
     data.trafficClasses.records.map(({ key }) => {
       const rule = data.baseRequirements.records.find((x) => x.trafficClasses.includes(key)) ?? missing("Bảng 3");
       return [
@@ -299,7 +298,8 @@ function detailTables(s: Sheet, data: Tccs39Data): void {
         flag(data.dowels.requiredWhen.trafficClasses.includes(key)),
         flag(high.trafficClasses.includes(key)),
         flag(light.trafficClasses.includes(key)),
-        flag(shoulder.trafficClasses.includes(key))
+        flag(shoulder.trafficClasses.includes(key)),
+        rule.requirements.fbrMinMPa ?? 0
       ] as const;
     }),
     "Bảng 3; Điều 5.2.5, 6.2.3, 8.2.3, 5.4.1"
@@ -367,6 +367,9 @@ function entries<K extends string, V>(o: Readonly<Record<K, V>>): Array<[K, V]> 
   return out;
 }
 
+/** 1 khi ô trống, là chữ, báo lỗi hoặc không dương; 0 khi hợp lệ. */
+const notPositive = (cell: string): string => `IF(ISNUMBER(${cell}),IF(${cell}<=0,1,0),1)`;
+
 // --- Đầu vào ----------------------------------------------------------------------------------------
 
 /** Số hàng lớp móng dưới luôn chừa sẵn, để người thẩm tra thêm lớp mà không phải sửa công thức. */
@@ -430,7 +433,9 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   put("α_c nhập thay bảng (nếu có)", "α_c", slab.alphaCOverride ?? null, "1/°C", "Để trống: tra Bảng 10", "alpha_c_nhap");
   put("Loại móng trên", "-", BASE_TYPE_LABEL[base.type], "-", "Móng hạt: mô hình 8.3; còn lại: mô hình 8.4", "loai_mong", { list: Object.values(BASE_TYPE_LABEL) });
   put("Chiều dày móng trên", "h_b", base.hb, "m", "Điều 5.2.2", "h_b");
-  put("Mô đun đàn hồi móng trên", "E_b", base.Eb, "MPa", EB_BASIS[base.type], "E_b");
+  put("Mô đun đàn hồi móng trên", "E_b", base.Eb, "MPa", "", "E_b");
+  // Căn cứ đổi theo loại móng đang chọn.
+  s.formula(s.row - 1, 5, entries(EB_BASIS).reduce((rest, [k, basis]) => `IF(loai_mong="${BASE_TYPE_LABEL[k]}","${basis}",${rest})`, '""'), EB_BASIS[base.type]).alignment = { vertical: "middle", wrapText: true };
   put("Hệ số Poisson móng trên", "μ_b", base.type === "granular" ? null : base.muB, "-", `Chỉ dùng cho mô hình 8.4; Điều 8.4.1 nêu ${entered(coefficient(data, "muBClause").value)}`, "mu_b");
   put("Lớp BTN cách ly", "-", base.type !== "granular" && base.asphaltInterlayer ? YES : NO, "-", "Điều 8.4.5; không áp dụng khi móng trên là BTN", "btn_cachly", { list: [YES, NO] });
   put("Cường độ kéo uốn móng BT nghèo", "f_br", base.type === "lean-concrete" ? base.fbr : null, "MPa", "Chỉ dùng cho ĐK3", "f_br");
@@ -459,16 +464,21 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   s.defineRange("h_lop", "B", from, s.row - 1);
   s.defineRange("E_lop", "C", from, s.row - 1);
   s.row++;
-  // Ô trống được Excel coi là 0 và có thể làm kết luận thành ĐẠT sai: đếm ô bắt buộc còn trống, khác 0 thì các điều kiện giới hạn báo #N/A.
-  const positive = ["gamma_r", "N_e", "P_s", "P_m", "T_g", "L_tam", "B_tam", "h_c", "f_r", "h_b", "E_b", "E_0"].map((x) => `(${x}<=0)`);
-  const typed = ["mu_c", ...(r.traffic === null ? [] : ["g_r"])].map((x) => `(${x}="")`);
-  const bound = `(loai_mong<>"${BASE_TYPE_LABEL.granular}")*(mu_b="")`;
-  const lean = `(loai_mong="${BASE_TYPE_LABEL["lean-concrete"]}")*(f_br<=0)`;
-  s.cell(s.row, 1, "Số ô bắt buộc còn trống");
+  // Ô trống được Excel coi là 0, ô chữ lớn hơn mọi số: đều có thể làm kết luận thành ĐẠT sai.
+  // Đếm ô bắt buộc còn trống hoặc không hợp lệ; khác 0 thì điều kiện giới hạn và hai kết luận báo #N/A.
+  const needed = ["gamma_r", "N_e", "P_s", "P_m", "T_g", "L_tam", "B_tam", "h_c", "f_r", "h_b", "E_b", "E_0", ...(r.constructiveTraffic === null ? [] : ["t_phucvu", "eta", "P_max_photruc"])].map(notPositive);
+  const known = (["cap_duong:bang_cap", "loai_mong:bang_mong", "loai_le:bang_kr"] as const).map((x) => {
+    const [cell = "", table = ""] = x.split(":");
+    return `ISNA(MATCH(${cell},${table}_khoa,0))*1`;
+  });
+  const bound = `IF(loai_mong="${BASE_TYPE_LABEL.granular}",0,(1-ISNUMBER(mu_b))+(btn_cachly<>"${YES}")*(btn_cachly<>"${NO}"))`;
+  const lean = `IF(loai_mong="${BASE_TYPE_LABEL["lean-concrete"]}",${notPositive("f_br")},0)`;
+  const layers = "SUMPRODUCT(--((h_lop>0)<>(E_lop>0)))+SUMPRODUCT(--ISTEXT(h_lop))+SUMPRODUCT(--ISTEXT(E_lop))";
+  s.cell(s.row, 1, "Số ô bắt buộc còn trống hoặc không hợp lệ");
   s.cell(s.row, 2, null);
-  s.formula(s.row, 3, [...positive, ...typed, bound, lean, "SUMPRODUCT(--((h_lop>0)<>(E_lop>0)))"].join("+"), 0, "thieu_nhap");
+  s.formula(s.row, 3, [...needed, "(1-ISNUMBER(mu_c))", ...known, bound, lean, layers, ...(r.traffic === null ? [] : ["thieu_quydoi"])].join("+"), 0, "thieu_nhap");
   s.cell(s.row, 4, "ô");
-  s.cell(s.row, 5, "Phải bằng 0; khác 0 thì điều kiện giới hạn báo #N/A");
+  s.cell(s.row, 5, "Phải bằng 0; khác 0 thì điều kiện giới hạn và kết luận báo #N/A");
 }
 
 // --- Quy đổi N_e --------------------------------------------------------------------------------------
@@ -493,6 +503,9 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
   put("Hệ số phân bố ngang", "η", t.eta, "-", "eta");
   s.row++;
 
+  /** Số ô trống hoặc sai của từng dòng; cộng lại thành thieu_quydoi. */
+  const gaps = [...["ADTT_", "t_phucvu", "k_ch", "f_L", "eta"].map(notPositive), "(1-ISNUMBER(g_r))"];
+  let sum: string;
   let nPer: string;
   let kMean: string;
   let maxAxle: string;
@@ -505,11 +518,14 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
       s.input(s.row, 3, g.P);
       s.formula(s.row, 4, `(C${s.row}/P_tc)^m_quydoi`, g.kp);
       s.formula(s.row, 5, `D${s.row}*B${s.row}`, g.kpTimesP);
+      gaps.push(`(1-ISNUMBER(B${s.row}))`, notPositive(`C${s.row}`));
       s.row++;
     });
     const to = s.row - 1;
     s.cell(s.row, 1, "Tổng tỷ lệ (phải bằng 1)");
-    s.formula(s.row, 2, `SUM(B${from}:B${to})`, v.sumP);
+    s.formula(s.row, 2, `SUM(B${from}:B${to})`, v.sumP, "tong_tyle");
+    sum = "p_i";
+    gaps.push(notPositive("n_3000_nhap"));
     s.row += 2;
     kMean = `SUM(E${from}:E${to})`;
     maxAxle = `MAX(C${from}:C${to})`;
@@ -524,7 +540,9 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
       const range = `F${s.row}:${lastCol}${s.row}`;
       s.cell(s.row, 1, x.name);
       s.input(s.row, 2, x.q);
-      s.formula(s.row, 3, `COUNT(${range})`, x.nAxles);
+      // Số trục nhập riêng để đối chiếu với số ô tải trục đã điền: xóa sót một trục thì bị đếm là thiếu.
+      s.input(s.row, 3, x.nAxles);
+      gaps.push(`(1-ISNUMBER(B${s.row}))`, notPositive(`C${s.row}`), `(COUNT(${range})<>C${s.row})`, `COUNTIF(${range},"<=0")`);
       s.formula(s.row, 4, `SUMPRODUCT((${range}/P_tc)^m_quydoi)`, x.K);
       s.formula(s.row, 5, `B${s.row}*D${s.row}`, x.q * x.K);
       for (let i = 0; i < count; i++) s.input(s.row, FIRST + i, x.axles[i] ?? null);
@@ -532,7 +550,8 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
     }
     const to = s.row - 1;
     s.cell(s.row, 1, "Tổng tỷ lệ (phải bằng 1)");
-    s.formula(s.row, 2, `SUM(B${from}:B${to})`, v.sumQ);
+    s.formula(s.row, 2, `SUM(B${from}:B${to})`, v.sumQ, "tong_tyle");
+    sum = "q_j";
     s.row += 2;
     nPer = `SUMPRODUCT(B${from}:B${to},C${from}:C${to})`;
     kMean = `SUM(E${from}:E${to})/n_3000`;
@@ -563,6 +582,12 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
   line("Số trục tiêu chuẩn/ngày, năm đầu", "N_s1", "ADTT_lan*n_3000*k_binhquan", v.Ns1, "trục/ng.làn", "BT (A.2)", "N_s1_");
   line("Số trục tiêu chuẩn tích lũy", "N_e", "IF(g_r=0,N_s1_*365*t_phucvu*eta,N_s1_*((1+g_r)^t_phucvu-1)*365/g_r*eta)", v.Ne, "lần/làn", "BT (A.3)", "N_e_quydoi");
   s.defineRange("sailech_Ne", "G", from, s.row - 1);
+  s.row++;
+  s.cell(s.row, 1, "Số ô trống hoặc sai của bảng này");
+  s.cell(s.row, 2, null);
+  s.formula(s.row, 3, gaps.join("+"), 0, "thieu_quydoi");
+  s.row++;
+  s.note(sum === "q_j" ? "n_j là số trục của loại xe, phải bằng số ô tải trục đã điền; thêm hoặc bớt trục thì sửa cả n_j." : "Bỏ một nhóm trục thì nhập tỷ lệ 0, không xóa trống ô.");
 }
 
 /** Sai lệch tương đối so với lõi; lõi bằng 0 thì lấy sai lệch tuyệt đối; hàng không áp dụng thì để trống. */
@@ -677,8 +702,19 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
   s.ws.getCell(s.row - 1, 3).font = { name: "Times New Roman", size: 11, bold: true };
   line("Chiều dày thiết kế", "h_tk", "h_c+h_maimon", v.hDesign, "m", "h_tk", { formula: "h_c + dự phòng mài mòn", clause: "Điều 4.1.2" });
 
+  if (r.traffic !== null) {
+    // Lõi vẫn tính khi tổng tỷ lệ khác 100% (dung sai 0,0001) nhưng cảnh báo; Excel phải nói ngay cạnh kết luận.
+    const off = Math.abs((r.traffic.input.axleSource === "axle-spectrum" ? r.traffic.result.values.sumP : r.traffic.result.values.sumQ) - 1) > 1e-4;
+    const warn = "TỔNG TỶ LỆ KHÁC 100%";
+    s.cell(s.row, 1, "Tổng tỷ lệ xe hoặc nhóm trục (N_e chỉ đúng khi bằng 100%)");
+    s.cell(s.row, 2, null);
+    s.formula(s.row, 3, `IF(ABS(tong_tyle-1)>1E-4,"${warn}","Bằng 100%")`, off ? warn : "Bằng 100%", "canhbao_tyle").font = { name: "Times New Roman", size: 11, bold: true };
+    for (const col of [4, 5, 6, 7, 8]) s.cell(s.row, col, null);
+    s.row++;
+  }
+
   const first = from[0] ?? s.row;
-  s.defineRange("sailech_kiemtoan", "H", first, s.row - 1);
+  s.defineRange("sailech_kiemtoan", "H", first, from[from.length - 1] ?? first);
   s.cell(summaryRow, 1, "Đối chiếu công thức với lõi");
   const worst = r.traffic === null ? "MAX(sailech_kiemtoan)" : "MAX(sailech_kiemtoan,sailech_Ne)";
   s.formula(summaryRow, 2, worst, 0, "sailech_max").numFmt = "0.000%";
@@ -795,12 +831,25 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     const bold = { name: "Times New Roman", size: 11, bold: true };
     const n = s.row;
     s.cell(n, 1, "KẾT LUẬN CẤU TẠO").font = bold;
-    s.formula(n, 5, `IF(COUNTIF(E${from}:E${to},"${label("fail")}")=0,IF(SUMPRODUCT(--ISERROR(E${from}:E${to}))=0,"${passText("pass")}",NA()),"${passText("fail")}")`, passText(c.constructiveOk), "ket_luan_cautao").font = bold;
+    s.formula(n, 5, `IF(thieu_nhap>0,NA(),IF(COUNTIF(E${from}:E${to},"${label("fail")}")=0,IF(SUMPRODUCT(--ISERROR(E${from}:E${to}))=0,"${passText("pass")}",NA()),"${passText("fail")}"))`, passText(c.constructiveOk), "ket_luan_cautao").font = bold;
     s.cell(n, 6, passText(c.constructiveOk)).font = bold;
     s.formula(n, 7, `IF(E${n}=F${n},1,0)`, 1);
     s.row++;
-    const fbr = uncheckedFbr(r, data);
-    if (fbr !== null) s.note(`${fbr} Kết luận trên chưa gồm mục này.`);
+    // Bảng 3 có f_br tối thiểu nhưng lõi chưa kiểm tra: nêu giới hạn theo quy mô, loại móng đang nhập, không tự kết luận.
+    const fbrMin = data.baseRequirements.records.find((x) => x.trafficClasses.includes(c.trafficClass))?.requirements.fbrMinMPa ?? 0;
+    const lean = input.base.type === "lean-concrete" ? input.base : null;
+    const min = lookup("bang_qm", "fbr_min", "quy_mo");
+    const applies = `AND(loai_mong="${BASE_TYPE_LABEL["lean-concrete"]}",${min}>0)`;
+    const on = lean !== null && fbrMin > 0;
+    s.cell(s.row, 1, "Cường độ kéo uốn móng f_br (MPa), chưa gồm trong kết luận");
+    s.formula(s.row, 2, `IF(${applies},f_br,"-")`, on ? lean.fbr : "-");
+    s.formula(s.row, 3, `IF(${applies},${min},"-")`, on ? fbrMin : "-");
+    s.cell(s.row, 4, null);
+    s.formula(s.row, 5, `IF(${applies},"PHẦN MỀM CHƯA KIỂM TRA","${label("not-required")}")`, on ? "PHẦN MỀM CHƯA KIỂM TRA" : label("not-required"), "ghichu_fbr").font = bold;
+    s.cell(s.row, 6, null);
+    s.cell(s.row, 7, null);
+    s.cell(s.row, 8, "Bảng 3, Điều 8.2.3; người kiểm tra đối chiếu cột Giá trị với cột Từ");
+    s.row++;
     s.row++;
   }
 
