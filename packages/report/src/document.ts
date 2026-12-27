@@ -40,6 +40,8 @@ export interface ReportDocument {
   /** Khối thông tin đầu thuyết minh (dự án, hạng mục, ngày lập…). */
   meta: ReadonlyArray<readonly [label: string, value: string]>;
   blocks: readonly Block[];
+  /** Đầu trang: logo (PNG data URL, "" = không có) hoặc tên đơn vị lập. */
+  letterhead: { name: string; logo: string };
   /** Dòng chân trang (tiêu chuẩn áp dụng). */
   footer: string;
 }

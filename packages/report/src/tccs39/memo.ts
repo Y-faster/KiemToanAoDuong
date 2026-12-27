@@ -84,11 +84,11 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   const p = (text: string, tone: Tone = "normal") => blocks.push({ kind: "paragraph", text, tone });
 
   // 1 ------------------------------------------------------------------------------------------
-  h1("1. CĂN CỨ TÍNH TOÁN");
+  h1("1. Căn cứ tính toán");
   blocks.push({ kind: "bullets", items: legalBases(r) });
 
   // 2 ------------------------------------------------------------------------------------------
-  h1("2. SỐ LIỆU GIAO THÔNG VÀ QUY ĐỔI TẢI TRỌNG TRỤC");
+  h1("2. Số liệu giao thông và quy đổi tải trọng trục");
   blocks.push(no.table(trafficRows(r)));
   if (r.traffic === null) {
     p("N_e nhập trực tiếp, thuyết minh này không kèm bảng quy đổi trục xe. Hồ sơ cần đính kèm tính toán N_e theo Phụ lục A TCCS 39:2022.");
@@ -97,13 +97,13 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   }
 
   // 3 ------------------------------------------------------------------------------------------
-  h1("3. VẬT LIỆU VÀ KẾT CẤU ÁO ĐƯỜNG DỰ KIẾN");
+  h1("3. Vật liệu và kết cấu áo đường dự kiến");
   blocks.push(no.table(materialRows(r, data)));
   const drawing = sectionDrawing(input, v.hDesign);
   blocks.push({ kind: "figure", ...drawing, caption: "Hình 1. Mặt cắt kết cấu áo đường", alt: "Mặt cắt các lớp kết cấu áo đường kèm chiều dày" });
 
   // 4 ------------------------------------------------------------------------------------------
-  h1("4. TÍNH TOÁN ỨNG SUẤT TRONG TẤM BTXM");
+  h1("4. Tính toán ứng suất trong tấm BTXM");
   const twoLayer = v.model === "8.4";
   const calc = (name: string, symbol: string, digits: number): Row => {
     const t = tr(symbol);
@@ -137,7 +137,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   blocks.push(no.table(stress));
 
   // 5 ------------------------------------------------------------------------------------------
-  h1("5. KIỂM TOÁN CÁC ĐIỀU KIỆN GIỚI HẠN (CƯỜNG ĐỘ)");
+  h1("5. Kiểm toán các điều kiện giới hạn (cường độ)");
   const fr = `f_r = ${entered(input.slab.fr, 1)} MPa`;
   const limits: Row[] = [
     [`ĐK1, mỏi tổng hợp: ${tr("ĐK1").formula}`, "ĐK1", fixed(v.dk1Stress, 3), "MPa", `${tr("ĐK1").clause}; ${fr}; tỷ lệ sử dụng ${ratioText(v.dk1Ratio)}`],
@@ -157,7 +157,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   blocks.push(no.table(limits));
 
   // 6 ------------------------------------------------------------------------------------------
-  h1("6. KIỂM TRA CẤU TẠO VÀ PHẠM VI ÁP DỤNG");
+  h1("6. Kiểm tra cấu tạo và phạm vi áp dụng");
   if (r.constructive === null || r.constructiveTraffic === null) {
     p("Chưa đánh giá: thiếu thời hạn phục vụ, hệ số phân bố ngang η hoặc trục đơn nặng nhất của phổ trục.", "strong");
   } else {
@@ -165,11 +165,11 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   }
 
   // 7 ------------------------------------------------------------------------------------------
-  h1("7. CẤU TẠO KHE NỐI ĐỀ XUẤT");
+  h1("7. Cấu tạo khe nối đề xuất");
   blocks.push(no.table(jointRows(r)));
 
   // 8 ------------------------------------------------------------------------------------------
-  h1("8. KẾT LUẬN VÀ KIẾN NGHỊ");
+  h1("8. Kết luận và kiến nghị");
   blocks.push(...conclusion(r, data));
   blocks.push({
     kind: "signatures",
@@ -181,10 +181,10 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
 
   // Phụ lục --------------------------------------------------------------------------------------
   const letters = ["A", "B", "C", "D"];
-  const appendix = (title: string, pageBreak = false) => h1(`PHỤ LỤC ${letters.shift() ?? ""}. ${title}`, pageBreak);
+  const appendix = (title: string, pageBreak = false) => h1(`Phụ lục ${letters.shift() ?? ""}. ${title}`, pageBreak);
   const allTrace = [...(r.traffic?.result.trace ?? []), ...strength.trace, ...(r.constructive?.trace ?? []), ...r.joints.trace];
 
-  appendix("NHẬN ĐỊNH KỸ THUẬT VÀ GIÁ TRỊ DO KỸ SƯ CHỌN", true);
+  appendix("Nhận định kỹ thuật và giá trị do kỹ sư chọn", true);
   p("Các mục dưới đây không phải quy định trực tiếp của TCCS 39:2022, đơn vị thẩm tra cần xem xét riêng.");
   blocks.push({ kind: "heading", level: 2, text: "Nhận định kỹ thuật ngoài quy định của tiêu chuẩn" });
   blocks.push(judgmentTable(r.warnings, allTrace));
@@ -205,7 +205,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
     ]
   });
 
-  appendix("BẢNG TRUY VẾT TÍNH TOÁN", true);
+  appendix("Bảng truy vết tính toán", true);
   p("Giá trị ghi 6 chữ số có nghĩa; chuỗi tính không làm tròn trung gian. File Excel thẩm tra kèm theo có công thức để tính lại từng dòng.");
   blocks.push({
     kind: "table",
@@ -221,12 +221,12 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   });
 
   if (r.cost !== null) {
-    appendix("CHI PHÍ TRỰC TIẾP CHO 1 m² MẶT ĐƯỜNG", true);
+    appendix("Chi phí trực tiếp cho 1 m² mặt đường", true);
     blocks.push(...costBlocks(r.cost));
   }
 
   return {
-    title: "THUYẾT MINH TÍNH TOÁN KIỂM TOÁN KẾT CẤU ÁO ĐƯỜNG CỨNG (MẶT ĐƯỜNG BTXM)",
+    title: "Thuyết minh tính toán kiểm toán kết cấu áo đường cứng (mặt đường BTXM)",
     subtitle: "Theo TCCS 39:2022/TCĐBVN: Điều 8 (kiểm toán cường độ) và Phụ lục A (quy đổi tải trọng trục)",
     meta: [
       ["Dự án / Công trình", orMissing(h.projectName)],
@@ -239,6 +239,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
       ["Ngày lập / Phiên bản", `${h.documentDate === "" ? missing : dateText(h.documentDate)} / ${orMissing(h.revision)}`]
     ],
     blocks,
+    letterhead: { name: h.company.trim(), logo: h.logo },
     footer: "TCCS 39:2022/TCĐBVN"
   };
 }

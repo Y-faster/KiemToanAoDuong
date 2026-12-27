@@ -3,9 +3,9 @@
 import { buildRigidMemo } from "@kiemtoan/report";
 import { Button, Panel, StatusBadge } from "@kiemtoan/ui";
 import { FileSpreadsheet, FileText, Printer } from "lucide-react";
-import { useId, useMemo, useState } from "react";
-import { downloadBlob, rasterizeSvg } from "../../lib/browser";
-import type { AlternativeDraft, Dossier, Project, Segment } from "../../lib/model";
+import { useId, useMemo, useRef, useState } from "react";
+import { downloadBlob, loadBrandFonts, rasterizeSvg, readLogoFile } from "../../lib/browser";
+import { LOGO_MAX_CHARS, type AlternativeDraft, type Dossier, type Project, type Segment } from "../../lib/model";
 import { buildReport, reportFileName } from "../../lib/report";
 import type { ProjectPatch } from "../../lib/workspace";
 import type { AppContext } from "../App";
@@ -35,7 +35,7 @@ export function ReportView({ ctx, project, segment, alternative }: { ctx: AppCon
       // Thư viện Word, Excel khá nặng: chỉ nạp khi bấm tải.
       if (format === "docx") {
         const { docxBlob } = await import("@kiemtoan/report/docx");
-        downloadBlob(reportFileName(project, alternative, "thuyet-minh", format), await docxBlob(memo, { rasterize: rasterizeSvg }));
+        downloadBlob(reportFileName(project, alternative, "thuyet-minh", format), await docxBlob(memo, { rasterize: rasterizeSvg, fonts: await loadBrandFonts() }));
       } else {
         const { xlsxBytes } = await import("@kiemtoan/report/xlsx");
         const bytes = await xlsxBytes(report.input);
@@ -62,6 +62,7 @@ export function ReportView({ ctx, project, segment, alternative }: { ctx: AppCon
             <TextField label="Ngày lập" type="date" value={dossier.documentDate} onChange={(documentDate) => setDossier({ documentDate })} />
             <TextField label="Phiên bản hồ sơ" value={dossier.revision} placeholder="ví dụ 01" onChange={(revision) => setDossier({ revision })} />
           </div>
+          <LogoField logo={dossier.logo} onChange={(logo) => setDossier({ logo })} />
           <div className="mt-3 grid gap-1">
             <label htmlFor={basesId} className="text-dense text-ink-2">
               Căn cứ thêm của dự án (mỗi dòng một căn cứ)
@@ -108,8 +109,8 @@ export function ReportView({ ctx, project, segment, alternative }: { ctx: AppCon
                 </p>
               )}
               <ul className="grid list-disc gap-1 pl-5 text-dense text-ink-2">
-                <li>Word: thuyết minh 8 mục, sửa được. PDF: chọn &quot;Lưu dưới dạng PDF&quot; trong hộp thoại in, bỏ chọn đầu trang và chân trang của trình duyệt.</li>
-                <li>Excel: mọi đại lượng tính lại bằng công thức, cột đối chiếu với lõi nằm ngoài trang in. Sửa ô nền vàng thì tự tính lại.</li>
+                <li>Word: thuyết minh 8 mục, sửa được. PDF: dùng Chrome hoặc Edge, chọn &quot;Lưu dưới dạng PDF&quot; trong hộp thoại in, bỏ chọn đầu trang và chân trang của trình duyệt.</li>
+                <li>Excel: mọi đại lượng tính lại bằng công thức, cột đối chiếu với lõi nằm ngoài trang in. Sửa ô nhập (nền xám nhạt, chữ xanh) thì tự tính lại.</li>
               </ul>
               {report.gaps.length > 0 && (
                 <div className="grid gap-1 text-dense" data-testid="report-gaps">
@@ -138,6 +139,51 @@ export function ReportView({ ctx, project, segment, alternative }: { ctx: AppCon
         <div className="overflow-x-auto print:overflow-visible">
           <ReportPage document={memo} />
         </div>
+      )}
+    </div>
+  );
+}
+
+/** Logo đơn vị lập, in ở đầu mọi trang của thuyết minh và đầu mỗi sheet Excel. */
+function LogoField({ logo, onChange }: { logo: string; onChange: (logo: string) => void }) {
+  const [error, setError] = useState<string | null>(null);
+  const inputRef = useRef<HTMLInputElement>(null);
+  const id = useId();
+  const read = async (file: File) => {
+    try {
+      const next = await readLogoFile(file);
+      if (next.length > LOGO_MAX_CHARS) return setError("Logo quá nặng, chọn file đơn giản hoặc nhỏ hơn.");
+      setError(null);
+      onChange(next);
+    } catch {
+      setError("Không đọc được file ảnh này. Dùng PNG, JPG hoặc SVG.");
+    }
+  };
+  return (
+    <div className="mt-3 grid gap-1">
+      <label htmlFor={id} className="text-dense text-ink-2">
+        Logo đầu trang (PNG, JPG, SVG; không bắt buộc)
+      </label>
+      <div className="flex flex-wrap items-center gap-3 text-dense text-ink-2">
+        <Button onClick={() => inputRef.current?.click()}>{logo === "" ? "Chọn file logo" : "Đổi logo"}</Button>
+        <input
+          ref={inputRef}
+          id={id}
+          type="file"
+          className="hidden"
+          accept="image/png,image/jpeg,image/svg+xml"
+          onChange={(e) => {
+            const file = e.target.files?.[0];
+            e.target.value = "";
+            if (file !== undefined) void read(file);
+          }}
+        />
+        {logo !== "" && <Button onClick={() => onChange("")}>Bỏ logo</Button>}
+      </div>
+      {error !== null && (
+        <p role="alert" className="text-dense text-fail">
+          {error}
+        </p>
       )}
     </div>
   );

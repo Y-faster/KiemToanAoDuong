@@ -13,6 +13,10 @@
       "types": "./src/tccs39/labels.ts",
       "default": "./src/tccs39/labels.ts"
     },
+    "./brand": {
+      "types": "./src/brand.ts",
+      "default": "./src/brand.ts"
+    },
     "./docx": {
       "types": "./src/docx.ts",
       "default": "./src/docx.ts"

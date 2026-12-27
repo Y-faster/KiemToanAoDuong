@@ -47,6 +47,23 @@ test("tải Word: mở được, đủ số liệu, có hình mặt cắt", asyn
   expect((await png?.async("uint8array"))?.length ?? 0).toBeGreaterThan(5000);
 });
 
+test("logo đơn vị lập: hiện ở đầu trang, vào Word kèm phông nhúng, giữ khi tải lại, bỏ được", async ({ page }) => {
+  await openReport(page);
+  const head = page.getByTestId("report-letterhead");
+  const png = Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64");
+  await page.getByLabel(/^Logo đầu trang/).setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: png });
+  await expect(head.getByRole("img")).toHaveCount(1);
+  const zip = await JSZip.loadAsync((await download(page, "Tải Word")).bytes);
+  expect((await zip.file("word/header1.xml")?.async("string")) ?? "").toContain("<w:drawing>");
+  expect((await zip.file("word/fontTable.xml")?.async("string")) ?? "").toContain("w:embedBold");
+  await page.reload();
+  await expect(head.getByRole("img")).toHaveCount(1);
+  await page.getByRole("button", { name: "Bỏ logo" }).click();
+  await expect(head.getByRole("img")).toHaveCount(0);
+  await page.getByLabel(/^Logo đầu trang/).setInputFiles({ name: "logo.png", mimeType: "image/png", buffer: Buffer.from("không phải ảnh") });
+  await expect(page.getByText("Không đọc được file ảnh này")).toBeVisible();
+});
+
 test("tải Excel thẩm tra: mở được, công thức thật, kết quả đúng", async ({ page }) => {
   await openReport(page);
   const { name, bytes } = await download(page, "Tải Excel thẩm tra");

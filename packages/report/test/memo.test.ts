@@ -2,7 +2,10 @@ import { checkConstructive, computeNe, designJoints } from "@kiemtoan/tccs39";
 import ExcelJS from "exceljs";
 import JSZip from "jszip";
 import { describe, expect, it } from "vitest";
+import { BRAND, FONT, PT, logoSize, readLogo, splitSymbols } from "../src/brand.js";
 import { docxBytes } from "../src/docx.js";
+import { readFileSync } from "node:fs";
+import { join } from "node:path";
 import { buildRigidWorkbook, xlsxBytes } from "../src/tccs39/workbook.js";
 import { buildRigidMemo, parseInline, publicWording, sectionDrawing, sectionLayers, type ReportDocument, type RigidReportInput } from "../src/index.js";
 import { CASES, goldenInput, goldenTraffic, report } from "./fixtures.js";
@@ -28,16 +31,16 @@ describe("Thuyết minh áo đường cứng", () => {
   it("đủ 8 mục theo thứ tự của mẫu, kèm phụ lục nhận định kỹ thuật và truy vết", () => {
     const doc = buildRigidMemo(report(G3, goldenTraffic("vehicle-mix")));
     expect(h1(doc)).toEqual([
-      "1. CĂN CỨ TÍNH TOÁN",
-      "2. SỐ LIỆU GIAO THÔNG VÀ QUY ĐỔI TẢI TRỌNG TRỤC",
-      "3. VẬT LIỆU VÀ KẾT CẤU ÁO ĐƯỜNG DỰ KIẾN",
-      "4. TÍNH TOÁN ỨNG SUẤT TRONG TẤM BTXM",
-      "5. KIỂM TOÁN CÁC ĐIỀU KIỆN GIỚI HẠN (CƯỜNG ĐỘ)",
-      "6. KIỂM TRA CẤU TẠO VÀ PHẠM VI ÁP DỤNG",
-      "7. CẤU TẠO KHE NỐI ĐỀ XUẤT",
-      "8. KẾT LUẬN VÀ KIẾN NGHỊ",
-      "PHỤ LỤC A. NHẬN ĐỊNH KỸ THUẬT VÀ GIÁ TRỊ DO KỸ SƯ CHỌN",
-      "PHỤ LỤC B. BẢNG TRUY VẾT TÍNH TOÁN"
+      "1. Căn cứ tính toán",
+      "2. Số liệu giao thông và quy đổi tải trọng trục",
+      "3. Vật liệu và kết cấu áo đường dự kiến",
+      "4. Tính toán ứng suất trong tấm BTXM",
+      "5. Kiểm toán các điều kiện giới hạn (cường độ)",
+      "6. Kiểm tra cấu tạo và phạm vi áp dụng",
+      "7. Cấu tạo khe nối đề xuất",
+      "8. Kết luận và kiến nghị",
+      "Phụ lục A. Nhận định kỹ thuật và giá trị do kỹ sư chọn",
+      "Phụ lục B. Bảng truy vết tính toán"
     ]);
     expect(doc.blocks.some((b) => b.kind === "figure")).toBe(true);
   });
@@ -130,8 +133,8 @@ describe("Sửa theo thẩm tra độc lập: căn cứ, số nhập, cảnh bá
     throw new Error(symbol);
   };
   const appendixA = (doc: ReportDocument): string[] => {
-    const from = doc.blocks.findIndex((b) => b.kind === "heading" && b.text.startsWith("PHỤ LỤC A"));
-    const to = doc.blocks.findIndex((b) => b.kind === "heading" && b.text.startsWith("PHỤ LỤC B"));
+    const from = doc.blocks.findIndex((b) => b.kind === "heading" && b.text.startsWith("Phụ lục A"));
+    const to = doc.blocks.findIndex((b) => b.kind === "heading" && b.text.startsWith("Phụ lục B"));
     return doc.blocks.slice(from, to).flatMap((b) => (b.kind === "table" ? b.rows.map((r) => r.map((c) => (typeof c === "string" ? c : c.text)).join(" | ")) : []));
   };
   const G3B = goldenInput("G3b-lean-concrete.json");
@@ -275,21 +278,40 @@ describe("publicWording trên mọi công thức, căn cứ của lõi", () => {
 describe("DOCX", () => {
   const PNG = Uint8Array.from(Buffer.from("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==", "base64"));
 
-  it("mở được, có đủ chữ, khổ A4, phông Times New Roman, chỉ số dưới thật và ảnh nhúng", async () => {
+  it("mở được, có đủ chữ, khổ A4, phông thương hiệu nhúng kèm, chỉ số dưới thật và ảnh nhúng", async () => {
     const doc = buildRigidMemo(report(G3, goldenTraffic("vehicle-mix")));
     const zip = await JSZip.loadAsync(await docxBytes(doc, { rasterize: () => Promise.resolve(PNG) }));
     const xml = (await zip.file("word/document.xml")?.async("string")) ?? "";
     const styles = (await zip.file("word/styles.xml")?.async("string")) ?? "";
     const plain = xml.replace(/<\/w:p>/g, "\n").replace(/<[^>]+>/g, "");
-    expect(plain).toContain("8. KẾT LUẬN VÀ KIẾN NGHỊ");
+    expect(plain).toContain("8. Kết luận và kiến nghị");
     expect(plain).toContain("tỷ lệ sử dụng 9");
     expect(plain).not.toContain("σ_pr");
     expect(xml.includes('w:vertAlign w:val="subscript"')).toBe(true);
     const page = /<w:pgSz [^>]*>/.exec(xml)?.[0] ?? "";
     expect(page).toContain('w:w="11906"');
     expect(page).toContain('w:h="16838"');
-    expect(styles.includes("Times New Roman")).toBe(true);
+    expect(styles.includes(FONT)).toBe(true);
+    // Chữ Hy Lạp không có trong phông thương hiệu: phải chỉ định phông thay thế.
+    expect(xml).toMatch(/<w:rFonts[^>]*w:ascii="Arial"[^>]*\/>(?:(?!<\/w:r>).)*σ/);
+    const footer = (await zip.file("word/footer1.xml")?.async("string")) ?? "";
+    expect(footer).toContain(`w:fill="${BRAND.navy}"`);
+    expect(footer).toContain("TCCS 39:2022/TCĐBVN");
+    expect((await zip.file("word/header1.xml")?.async("string")) ?? "").toContain("Đơn vị tư vấn mẫu");
     expect(Object.keys(zip.files).some((f) => f.startsWith("word/media/") && f.endsWith(".png"))).toBe(true);
+  });
+
+  it("có logo thì đầu trang đặt logo, phông nhúng đủ hai độ đậm", async () => {
+    const base = report(G3);
+    const logo = `data:image/png;base64,${Buffer.from(PNG).toString("base64")}`;
+    const doc = buildRigidMemo({ ...base, header: { ...base.header, logo } });
+    const zip = await JSZip.loadAsync(await docxBytes(doc, { fonts: { regular: new Uint8Array(64), bold: new Uint8Array(64) } }));
+    expect((await zip.file("word/header1.xml")?.async("string")) ?? "").toContain("<w:drawing>");
+    const table = (await zip.file("word/fontTable.xml")?.async("string")) ?? "";
+    expect(table).toContain("w:embedRegular");
+    expect(table).toContain("w:embedBold");
+    const wb = buildRigidWorkbook({ ...base, header: { ...base.header, logo } });
+    for (const ws of wb.worksheets) expect(ws.getImages(), ws.name).toHaveLength(1);
   });
 
   it("không vẽ được hình thì ghi chú, không bỏ im lặng", async () => {
@@ -317,5 +339,32 @@ describe("Sơ đồ kết cấu", () => {
     expect(hatches({ type: "cement-treated", ...common, Eb: 1300, asphaltInterlayer: true }, "cement-treated")).toEqual(["hatch-btxm", "hatch-btn-fine", "hatch-cpdd-cem", "hatch-cpdd-cem", null]);
     expect(hatches({ type: "lean-concrete", ...common, Eb: 21000, fbr: 2.5, asphaltInterlayer: false })).toEqual(["hatch-btxm", "hatch-lean-concrete", "hatch-cpdd2", null]);
     expect(hatches({ type: "asphalt", ...common, Eb: 4000, asphaltInterlayer: false })).toEqual(["hatch-btxm", "hatch-btn-medium", "hatch-cpdd2", null]);
+  });
+});
+
+describe("Nhận diện hồ sơ", () => {
+  it("màu, cỡ chữ của Word, Excel trùng token bản in", () => {
+    const css = readFileSync(join(import.meta.dirname, "../../ui/src/styles/tokens.css"), "utf8");
+    const token = (name: string) => new RegExp(`--print-${name}: ([^;]+);`).exec(css)?.[1];
+    expect(token("head")).toBe(`#${BRAND.navy.toLowerCase()}`);
+    expect(token("accent")).toBe(`#${BRAND.red.toLowerCase()}`);
+    expect(token("muted")).toBe(`#${BRAND.steel.toLowerCase()}`);
+    expect(token("ink")).toBe(`#${BRAND.ink.toLowerCase()}`);
+    expect([token("title"), token("heading"), token("size"), token("table")]).toEqual([PT.title, PT.heading, PT.body, PT.small].map((x) => `${x}pt`));
+    expect(token("font")).toContain(FONT);
+  });
+
+  it("tách ký hiệu không có trong phông thương hiệu", () => {
+    expect(splitSymbols("ứng suất σ ≤ 1")).toEqual([
+      { text: "ứng suất ", symbol: false },
+      { text: "σ", symbol: true },
+      { text: " ≤ 1", symbol: false }
+    ]);
+  });
+
+  it("logo giữ tỷ lệ trong khung 60 × 12 mm; dữ liệu không phải PNG thì bỏ qua", () => {
+    expect(logoSize({ bytes: new Uint8Array(), base64: "", width: 870, height: 100 })).toEqual({ width: 227, height: 26 });
+    expect(logoSize({ bytes: new Uint8Array(), base64: "", width: 268, height: 100 })).toEqual({ width: 122, height: 45 });
+    for (const bad of ["", "data:image/png;base64,AAAA", "data:image/png;base64,***", "https://example.com/a.png"]) expect(readLogo(bad)).toBeNull();
   });
 });

@@ -45,6 +45,7 @@ export function report(base: PavementInput, traffic?: TrafficInput, patch: Parti
       owner: "CĐT",
       location: "",
       company: "Đơn vị tư vấn mẫu",
+      logo: "",
       preparedBy: "Người lập mẫu",
       checkedBy: "",
       segmentName: "Đoạn 1",

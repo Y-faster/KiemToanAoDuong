@@ -71,6 +71,7 @@ export function buildReport(project: Project, segment: Segment, alternative: Alt
         owner: project.owner,
         location: project.location,
         company: dossier.company,
+        logo: dossier.logo,
         preparedBy: project.preparedBy,
         checkedBy: project.checkedBy,
         segmentName: segment.name,

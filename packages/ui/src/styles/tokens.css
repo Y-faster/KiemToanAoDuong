@@ -76,8 +76,10 @@
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) { :root { --glass: var(--glass-solid); --glass-2: var(--glass-2-solid); --glass-window: var(--glass-window-solid); --glass-shell: var(--glass-shell-solid); } }
 /* Quy tắc kính: tối đa 2 lớp lồng nhau; không làm mờ từng hàng/ô; không animate phần tử có blur;
    không đặt ảnh, biểu đồ, sơ đồ phía sau kính: vẽ chúng trên --plate. */
-/* In: A4 đứng, lề 20/15/20/30 mm, Times New Roman 13pt (bảng 11pt), chỉ đen trắng */
-:root { --print-ink: #000000; --print-paper: #ffffff; --print-font: "Times New Roman", Times, serif; --print-size: 13pt; --print-table: 11pt;
-  --print-margin-top: 20mm; --print-margin-right: 15mm; --print-margin-bottom: 20mm; --print-margin-left: 30mm; }
-@page { size: A4 portrait; margin: 20mm 15mm 20mm 30mm; }
+/* In: A4 đứng, theo brand guideline kỹ sư cung cấp 27/12/2026 (thay bản đen trắng Times New Roman duyệt 10/12/2026).
+   Cùng trị số với packages/report/src/brand.ts. Lề trái 30 mm để đóng tập; lề trên, dưới chừa đầu trang và dải chân trang. */
+:root { --print-ink: #231f20; --print-paper: #ffffff; --print-head: #17406c; --print-on-head: #ffffff; --print-accent: #db2028; --print-muted: #6d6f71;
+  --print-font: "Be Vietnam Pro", Arial, sans-serif; --print-title: 20pt; --print-heading: 14pt; --print-size: 10.5pt; --print-table: 9pt;
+  --print-margin-top: 32mm; --print-margin-right: 15mm; --print-margin-bottom: 22mm; --print-margin-left: 30mm; }
+@page { size: A4 portrait; margin: 32mm 15mm 22mm 30mm; }
 @media print { :root { color-scheme: light; } * { backdrop-filter: none !important; box-shadow: none !important; } }

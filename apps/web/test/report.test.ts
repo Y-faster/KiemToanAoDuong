@@ -87,7 +87,7 @@ describe("dữ liệu hồ sơ của phương án", () => {
     const r = build(priced);
     expect(r.input.cost?.result.total).toBeGreaterThan(0);
     const memo = buildRigidMemo(r.input);
-    expect(memo.blocks.some((b) => b.kind === "heading" && b.text.startsWith("PHỤ LỤC C. CHI PHÍ"))).toBe(true);
+    expect(memo.blocks.some((b) => b.kind === "heading" && b.text.startsWith("Phụ lục C. Chi phí"))).toBe(true);
     expect(memo.blocks.some((b) => b.kind === "paragraph" && b.text.startsWith("Kết quả sơ bộ"))).toBe(true);
   });
 

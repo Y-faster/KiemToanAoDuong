@@ -17,6 +17,8 @@ export interface ReportHeader {
   location: string;
   /** Đơn vị lập hồ sơ. */
   company: string;
+  /** Logo đơn vị lập: PNG dạng data URL; "" = không có, đầu trang ghi tên đơn vị. */
+  logo: string;
   preparedBy: string;
   checkedBy: string;
   segmentName: string;

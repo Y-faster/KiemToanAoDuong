@@ -103,7 +103,7 @@ export function sectionDrawing(input: PavementInput, hDesign: number): SectionDr
   }
   const height = Math.ceil(y + 10);
   const svg =
-    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" font-family="'Times New Roman','Liberation Serif',serif" font-size="14">` +
+    `<svg xmlns="http://www.w3.org/2000/svg" width="${WIDTH}" height="${height}" viewBox="0 0 ${WIDTH} ${height}" font-family="Arial,'Liberation Sans',sans-serif" font-size="12.5">` +
     `<defs>${defs.join("")}</defs><rect width="${WIDTH}" height="${height}" fill="#fff"/>${parts.join("")}</svg>`;
   return { svg, widthPx: WIDTH, heightPx: height };
 }

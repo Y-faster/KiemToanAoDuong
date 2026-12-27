@@ -9,7 +9,7 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
 ## Quyết định
 1. **Một mô hình tài liệu, hai bản in.** `buildRigidMemo` dựng nội dung một lần (`src/document.ts`: đề mục, bảng, hình, chữ ký);
    `docx.ts` in ra Word, `ReportPage` trong app in ra trang A4. Word và PDF vì vậy không lệch nội dung.
-2. **PDF bằng lệnh in của trình duyệt** từ trang A4 xem trước (`@page`, A4 đứng, lề 20/15/20/30 mm, Times New Roman 13, số trang).
+2. **PDF bằng lệnh in của trình duyệt** từ trang A4 xem trước (`@page`, A4 đứng, số trang; định dạng ở mục 13).
    Không thêm thư viện PDF: phải nhúng phông tiếng Việt, tự ngắt trang và dựng lại bảng. Đổi lại, người dùng phải chọn "Lưu dưới dạng PDF".
 3. **Hồ sơ không tự tính, không tự kết luận**: số, công thức, điều khoản lấy từ kết quả và truy vết của lõi. Bảng tính gốc ghi lệch
    vài số hiệu biểu thức; hồ sơ theo truy vết của lõi.
@@ -37,6 +37,13 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
     Excel thẩm tra giữ phiên bản lõi và cột đối chiếu nhưng đặt bên phải vùng in, trang in không nhắc phần mềm (anh Yan, 27/12/2026). Test quét cả hai.
 12. **Ký hiệu vật liệu của Hình 1 theo mẫu đã duyệt 10/12/2026** (`src/hatches.ts`, tên như trong tokens.css); BTXM và bê tông nghèo
     theo ảnh mẫu anh Yan duyệt lại 27/12/2026 (cùng nền chấm và cốt liệu, BTXM thêm gạch chéo). BTN cách ly dùng ký hiệu hạt mịn, móng BTN dùng hạt trung vì đầu vào không khai báo cỡ hạt.
+13. **Định dạng Word, PDF, Excel theo brand guideline** (anh Yan, 27/12/2026; thay định dạng đen trắng, Times New Roman 13 duyệt 10/12/2026).
+    Tiêu đề, đầu bảng, chân trang màu navy; vạch đầu trang đỏ; chữ đỏ chỉ cho KHÔNG ĐẠT; phông Be Vietnam Pro 20/14/10,5/9 pt, căn trái, giãn dòng 1,4.
+    Trị số ở `packages/report/src/brand.ts` và token `--print-*`, test giữ hai nơi khớp nhau.
+    - Word nhúng phông Be Vietnam Pro (giấy phép OFL, `packages/ui/src/fonts`); chữ Hy Lạp và vài ký hiệu toán phông này không có thì dùng Arial.
+    - Excel không nhúng được phông nên dùng Arial (phông thay thế của guideline). Ô nhập nền xám nhạt, chữ xanh vì guideline không có màu vàng.
+    - Lề 32/15/22/30 mm: lề trái giữ 30 mm để đóng tập, lề trên và dưới chừa đầu trang có logo, dải chân trang.
+    - Logo do người dùng chọn trong màn "Xuất hồ sơ", lưu cùng dự án (PNG thu nhỏ); không có thì đầu trang ghi tên đơn vị lập. Repo không chứa tên, logo đơn vị.
 
 ## Còn mở
 - **f_br tối thiểu của Bảng 3** (móng BT nghèo, quy mô rất nặng và cực nặng): lõi chưa kiểm tra. Hồ sơ ghi rõ mục này chưa kiểm tra; thêm vào lõi hay không

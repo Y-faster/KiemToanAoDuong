@@ -146,10 +146,15 @@ export const pricingSchema = z.strictObject({
   map: z.record(z.string(), z.string())
 });
 
+/** Dự án lưu trong localStorage (khoảng 5 MB) nên giới hạn dung lượng logo. */
+export const LOGO_MAX_CHARS = 400_000;
+
 /** Thông tin chỉ dùng cho hồ sơ xuất (thuyết minh, Excel thẩm tra); chung cho mọi phương án của dự án. */
 export const dossierSchema = z.strictObject({
   /** Đơn vị lập hồ sơ. */
   company: z.string(),
+  /** Logo đơn vị lập ở đầu trang: PNG dạng data URL đã thu nhỏ (lib/browser.ts); "" = không có. */
+  logo: z.string().max(LOGO_MAX_CHARS).regex(/^(data:image\/png;base64,[A-Za-z0-9+/=]+)?$/).default(""),
   /** yyyy-mm-dd; "" = chưa nhập. */
   documentDate: z.string(),
   revision: z.string(),
@@ -215,7 +220,7 @@ export function newPricing(costDate: string): Pricing {
 }
 
 export function newDossier(): Dossier {
-  return { company: "", documentDate: "", revision: "", extraBases: "", includeCost: false };
+  return { company: "", logo: "", documentDate: "", revision: "", extraBases: "", includeCost: false };
 }
 
 export function newPriceItem(name = "", unit: PriceItemDraft["unit"] = null, id: string = newId()): PriceItemDraft {

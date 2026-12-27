@@ -1,4 +1,5 @@
 import { parseInline, type Block, type Cell, type ReportDocument } from "@kiemtoan/report";
+import { LOGO_BOX_MM } from "@kiemtoan/report/brand";
 import { cn } from "@kiemtoan/ui";
 
 /* Mô hình tài liệu của packages/report → trang A4 (CSS .report-page của packages/ui). Cùng nội dung với bản Word. */
@@ -10,7 +11,7 @@ function Inline({ text }: { text: string }) {
 function TableCell({ cell }: { cell: string | Cell }) {
   const { text, tone = "normal", align = "left" }: Cell = typeof cell === "string" ? { text: cell } : cell;
   return (
-    <td data-align={align} data-strong={tone !== "normal"}>
+    <td data-align={align} data-strong={tone !== "normal"} data-tone={tone}>
       <Inline text={text} />
     </td>
   );
@@ -28,7 +29,7 @@ function BlockView({ block: b }: { block: Block }) {
     }
     case "paragraph":
       return (
-        <p data-strong={b.tone !== undefined && b.tone !== "normal"}>
+        <p data-strong={b.tone !== undefined && b.tone !== "normal"} data-tone={b.tone}>
           <Inline text={b.text} />
         </p>
       );
@@ -94,9 +95,23 @@ function BlockView({ block: b }: { block: Block }) {
   }
 }
 
+/** Chuỗi CSS: mọi ký tự ngoài chữ, số viết dạng mã để chữ người dùng nhập không phá được cú pháp. */
+const cssString = (text: string): string => `"${text.replace(/[^\p{L}\p{N}]/gu, (c) => `\\${(c.codePointAt(0) ?? 32).toString(16)} `)}"`;
+
+/** Đầu trang, chân trang lặp lại ở mọi trang in: CSS chỉ nhận qua ô lề của @page, định dạng ở report.css. */
+function pageMarginCss({ letterhead: { name, logo }, footer }: ReportDocument): string {
+  const top = logo === "" ? `content: ${cssString(name)};` : `content: ""; background: url("${logo}") no-repeat left top / auto; background-size: contain; background-origin: content-box; padding: 0 calc(100% - ${LOGO_BOX_MM.width}mm) 2mm 0;`;
+  return `@page { @top-left { ${top} } @bottom-left { content: ${cssString(footer)}; } }`;
+}
+
 export function ReportPage({ document: d }: { document: ReportDocument }) {
   return (
     <article className="report-page" data-testid="report-page">
+      <style>{pageMarginCss(d)}</style>
+      <div className="report-letterhead" data-testid="report-letterhead">
+        {/* Ảnh data URL người dùng nhập; bản xuất tĩnh không tối ưu ảnh nên dùng <img>. */}
+        {d.letterhead.logo === "" ? d.letterhead.name : <img src={d.letterhead.logo} alt={`Logo ${d.letterhead.name}`.trim()} />}
+      </div>
       <h1>{d.title}</h1>
       <p className="report-subtitle">{d.subtitle}</p>
       <dl>

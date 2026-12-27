@@ -2,6 +2,7 @@ import ExcelJS from "exceljs";
 import type { TraceEntry } from "@kiemtoan/pave-common";
 import { CalcError } from "@kiemtoan/pave-common";
 import { coefficient, loadTccs39Data, type CheckStatus, type Tccs39Data } from "@kiemtoan/tccs39";
+import { BRAND, FALLBACK_FONT, PT, logoSize, readLogo } from "../brand.js";
 import { dateText, entered } from "../format.js";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, EB_BASIS, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, SUBGRADE_BASIS, TRAFFIC_CLASS_LABEL } from "./labels.js";
 import type { RigidReportInput } from "./types.js";
@@ -9,7 +10,7 @@ import { publicWording } from "./wording.js";
 
 /*
  * File Excel thẩm tra: tính lại toàn bộ chuỗi cường độ bằng công thức Excel thật, độc lập với lõi, và đặt cạnh kết quả lõi.
- * Sửa ô nhập (nền vàng) thì mọi công thức tính lại, kể cả đổi loại móng (mô hình 8.3 ↔ 8.4).
+ * Sửa ô nhập (nền xám nhạt, chữ xanh) thì mọi công thức tính lại, kể cả đổi loại móng (mô hình 8.3 ↔ 8.4).
  *
  * Quy ước:
  * - Mỗi đại lượng có tên vùng trùng ký hiệu (h_c, E_t, σ_pr → sigma_pr) nên công thức đọc được như trong tiêu chuẩn.
@@ -36,11 +37,21 @@ const MATCH_TOL = 0.001;
 /** Như limitState của lõi: kết luận không phụ thuộc làm tròn dấu phẩy động khi tỷ lệ sát 1. */
 const EPS = "1E-9";
 
-const FILL = {
-  head: { type: "pattern", pattern: "solid", fgColor: { argb: "FFE7E7E7" } },
-  input: { type: "pattern", pattern: "solid", fgColor: { argb: "FFFFF6D6" } }
-} as const;
-const THIN = { style: "thin", color: { argb: "FF9A9A9A" } } as const;
+const argb = (rgb: string) => ({ argb: `FF${rgb}` });
+const solid = (rgb: string) => ({ type: "pattern", pattern: "solid", fgColor: argb(rgb) }) as const;
+const FILL = { head: solid(BRAND.navy), input: solid(BRAND.mist) };
+// Excel không nhúng được phông nên dùng phông thay thế của guideline, máy nào cũng có.
+const font = (size: number, color: string, bold = false) => ({ name: FALLBACK_FONT, size, bold, color: argb(color) });
+const TEXT = {
+  title: font(PT.heading, BRAND.navy, true),
+  section: font(11, BRAND.navy, true),
+  head: font(10, BRAND.white, true),
+  body: font(10, BRAND.ink),
+  strong: font(10, BRAND.ink, true),
+  input: font(10, BRAND.blue),
+  note: font(PT.small, BRAND.steel)
+};
+const THIN = { style: "thin", color: argb(BRAND.steel) } as const;
 const BORDER = { top: THIN, bottom: THIN, left: THIN, right: THIN };
 
 type Scalar = number | string;
@@ -54,7 +65,8 @@ function displayFormat(value: Scalar | null): string {
 
 class Sheet {
   readonly ws: ExcelJS.Worksheet;
-  row = 1;
+  /** Hàng 1 dành cho đầu trang (letterhead). */
+  row = 2;
   constructor(
     private readonly wb: ExcelJS.Workbook,
     readonly name: string,
@@ -66,7 +78,10 @@ class Sheet {
   }
   title(text: string, note?: string): void {
     this.ws.getCell(this.row, 1).value = text;
-    this.ws.getCell(this.row, 1).font = { name: "Times New Roman", size: 14, bold: true };
+    const c = this.ws.getCell(this.row, 1);
+    c.font = TEXT.title;
+    c.alignment = { vertical: "middle" };
+    this.ws.getRow(this.row).height = 28;
     this.row++;
     if (note !== undefined) this.note(note);
     this.row++;
@@ -74,14 +89,37 @@ class Sheet {
   note(text: string): void {
     const c = this.ws.getCell(this.row, 1);
     c.value = text;
-    c.font = { name: "Times New Roman", size: 11, italic: true };
+    c.font = TEXT.note;
     this.row++;
   }
   section(text: string): void {
     const c = this.ws.getCell(this.row, 1);
     c.value = text;
-    c.font = { name: "Times New Roman", size: 12, bold: true };
+    c.font = TEXT.section;
     this.row++;
+  }
+  /** Hàng 1: logo hoặc tên đơn vị lập, vạch đỏ bên dưới. */
+  letterhead(name: string, logo: { imageId: number; ext: { width: number; height: number } } | null): void {
+    const row = this.ws.getRow(1);
+    row.height = 42;
+    if (logo === null) {
+      const c = row.getCell(1);
+      c.value = name;
+      c.font = TEXT.section;
+      c.alignment = { vertical: "middle" };
+    } else {
+      this.ws.addImage(logo.imageId, { tl: { col: 0, row: 0.06 }, ext: logo.ext, editAs: "oneCell" });
+    }
+    const area = /^A\$1:([A-Z]+)/.exec(this.ws.pageSetup.printArea ?? "")?.[1];
+    const last = area === undefined ? this.ws.columnCount : this.ws.getColumn(area).number;
+    for (let col = 1; col <= last; col++) row.getCell(col).border = { bottom: { style: "medium", color: argb(BRAND.red) } };
+  }
+  /** Ô nào ra KHÔNG ĐẠT thì chữ đỏ, kể cả sau khi sửa số nhập. */
+  flagFailures(): void {
+    this.ws.addConditionalFormatting({
+      ref: `A2:${this.ws.getColumn(this.ws.columnCount).letter}${this.ws.rowCount}`,
+      rules: [{ type: "cellIs", operator: "equal", priority: 1, formulae: ['"KHÔNG ĐẠT"'], style: { font: { bold: true, color: argb(BRAND.red) } } }]
+    });
   }
   /** Vùng in từ ô A1 đến cột `lastCol`, hàng cuối đã ghi. Phiên bản và kết quả đối chiếu phần mềm nằm bên phải vùng này. */
   printTo(lastCol: number): void {
@@ -91,7 +129,7 @@ class Sheet {
   head(cells: readonly string[], firstCol = 1): void {
     cells.forEach((text, i) => {
       const c = this.cell(this.row, firstCol + i, text);
-      c.font = { name: "Times New Roman", size: 11, bold: true };
+      c.font = TEXT.head;
       c.fill = FILL.head;
       c.alignment = { horizontal: "center", vertical: "middle", wrapText: true };
     });
@@ -117,10 +155,11 @@ class Sheet {
   input(row: number, col: number, value: Scalar | null, name?: string): ExcelJS.Cell {
     const c = this.cell(row, col, value, name);
     c.fill = FILL.input;
+    c.font = TEXT.input;
     return c;
   }
   private style(c: ExcelJS.Cell, name: string | undefined): void {
-    c.font = { name: "Times New Roman", size: 11 };
+    c.font = TEXT.body;
     c.border = BORDER;
     c.alignment = { vertical: "middle", wrapText: true };
     if (name !== undefined) this.wb.definedNames.add(this.ref(c.address, c.address), name);
@@ -157,9 +196,14 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
   checkSheet(sheets.check, r);
   detailSheet(sheets.detail, r, data);
   quantitySheet(sheets.quantity, r);
-  for (const ws of wb.worksheets) {
-    ws.headerFooter.oddFooter = "&C&9Trang &P/&N";
-    ws.views = [{ showGridLines: false }];
+  const image = readLogo(r.header.logo);
+  const logo = image === null ? null : { imageId: wb.addImage({ base64: image.base64, extension: "png" }), ext: logoSize(image) };
+  for (const s of Object.values(sheets)) {
+    if (s === null) continue;
+    s.letterhead(r.header.company.trim(), logo);
+    s.flagFailures();
+    s.ws.headerFooter.oddFooter = `&L&8&K${BRAND.steel}TCCS 39:2022/TCĐBVN&R&8&K${BRAND.steel}Trang &P/&N`;
+    s.ws.views = [{ showGridLines: false }];
   }
   return wb;
 }
@@ -167,7 +211,7 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
 // --- Bảng tra --------------------------------------------------------------------------------------
 
 function tablesSheet(s: Sheet, data: Tccs39Data): void {
-  s.title("BẢNG TRA VÀ HỆ SỐ TCCS 39:2022/TCĐBVN", "Chỉ gồm các giá trị file này dùng để tính lại.");
+  s.title("Bảng tra và hệ số TCCS 39:2022/TCĐBVN", "Chỉ gồm các giá trị file này dùng để tính lại.");
   const pairs = (title: string, head: string, rows: ReadonlyArray<readonly [string, number]>, name: string, source: string) => {
     s.section(title);
     s.head([head, "Giá trị", "", "", "Căn cứ"]);
@@ -385,7 +429,7 @@ const NO = "Không";
 function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   const { header: h, input } = r;
   const { slab, base } = input;
-  s.title("FILE THẨM TRA KIỂM TOÁN ÁO ĐƯỜNG CỨNG THEO TCCS 39:2022/TCĐBVN", "Ô nền vàng là số nhập, sửa được. Các sheet còn lại tính bằng công thức từ những ô này.");
+  s.title("File thẩm tra kiểm toán áo đường cứng theo TCCS 39:2022/TCĐBVN", "Ô nền xám nhạt, chữ xanh là số nhập, sửa được. Các sheet còn lại tính bằng công thức từ những ô này.");
   const info: ReadonlyArray<readonly [string, string]> = [
     ["Dự án", h.projectName],
     ["Hạng mục / Lý trình", [h.segmentName, h.chainage].filter((x) => x !== "").join(", ")],
@@ -492,7 +536,7 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
 
 function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<RigidReportInput["traffic"]>, alerts: RigidReportInput["trafficAlerts"]): void {
   const v = result.values;
-  s.title("QUY ĐỔI TẢI TRỌNG TRỤC RA N_e (PHỤ LỤC A)", sourceNote.trim() === "" ? "Chưa ghi nguồn số liệu trục xe." : `Nguồn số liệu: ${sourceNote.trim()}`);
+  s.title("Quy đổi tải trọng trục ra N_e (Phụ lục A)", sourceNote.trim() === "" ? "Chưa ghi nguồn số liệu trục xe." : `Nguồn số liệu: ${sourceNote.trim()}`);
   for (const w of alerts) s.note(`Cảnh báo: ${publicWording(w.message)}`);
   s.head(["Thông số", "Ký hiệu", "Giá trị", "Đơn vị"]);
   const put = (label: string, symbol: string, value: number, unit: string, name: string) => {
@@ -620,7 +664,7 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
   const trace = (symbol: string): TraceEntry | undefined => strength.trace.find((e) => e.symbol === symbol);
   const from: number[] = [];
 
-  s.title("KIỂM TOÁN CƯỜNG ĐỘ: CÔNG THỨC TÍNH LẠI");
+  s.title("Kiểm toán cường độ: công thức tính lại");
   const summaryRow = s.row;
   s.row += 2;
   s.head(["Đại lượng", "Ký hiệu", "Giá trị", "Đơn vị", "Công thức theo tiêu chuẩn", "Căn cứ", "Lõi tính", "Sai lệch"]);
@@ -705,7 +749,7 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
     s.ws.getCell(s.row - 1, 3).numFmt = "0.0%";
     s.ws.getCell(s.row - 1, 7).numFmt = "0.0%";
     line(`ĐK${n}: kết quả`, "", wrap(`IF(DK${n}_tyle<=1+${EPS},"ĐẠT","KHÔNG ĐẠT")`, "KHÔNG YÊU CẦU"), passText(verdict), "-", `DK${n}_ketqua`, { formula: "", clause: "" });
-    s.ws.getCell(s.row - 1, 3).font = { name: "Times New Roman", size: 11, bold: true };
+    s.ws.getCell(s.row - 1, 3).font = TEXT.strong;
   };
   dk(1, "gamma_r*(sigma_pr+sigma_tr)", "f_r", v.dk1Stress, v.dk1Ratio, v.dk1);
   dk(2, "gamma_r*(sigma_pmax+MAX(sigma_tmax,0))", "f_r", v.dk2Stress, v.dk2Ratio, v.dk2);
@@ -714,7 +758,7 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
   dk(3, "gamma_r*k_f_mong*k_c*sigma_bps", "f_br", v.dk3Stress, v.dk3Ratio, v.dk3, { formula: "γ_r·k_f·k_c·σ_bps ≤ f_br", clause: "BT (26), (8)" });
   if (lean !== (v.dk3 !== "not-required")) throw new CalcError("INVALID_INPUT", "Kết quả ĐK3 không khớp loại móng của đầu vào");
   line("KẾT LUẬN CƯỜNG ĐỘ", "KL", `IF(OR(DK1_ketqua="KHÔNG ĐẠT",DK2_ketqua="KHÔNG ĐẠT",DK3_ketqua="KHÔNG ĐẠT"),"KHÔNG ĐẠT","ĐẠT")`, passText(v.strengthOk), "-", "ket_luan_cuongdo", { formula: "", clause: "Điều 8.2.2" });
-  s.ws.getCell(s.row - 1, 3).font = { name: "Times New Roman", size: 11, bold: true };
+  s.ws.getCell(s.row - 1, 3).font = TEXT.strong;
   line("Chiều dày thiết kế", "h_tk", "h_c+h_maimon", v.hDesign, "m", "h_tk", { formula: "h_c + dự phòng mài mòn", clause: "Điều 4.1.2" });
 
   if (r.traffic !== null) {
@@ -723,7 +767,7 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
     const warn = "TỔNG TỶ LỆ KHÁC 100%";
     s.cell(s.row, 1, "Tổng tỷ lệ xe hoặc nhóm trục (N_e chỉ đúng khi bằng 100%)");
     s.cell(s.row, 2, null);
-    s.formula(s.row, 3, `IF(ABS(tong_tyle-1)>1E-4,"${warn}","Bằng 100%")`, off ? warn : "Bằng 100%", "canhbao_tyle").font = { name: "Times New Roman", size: 11, bold: true };
+    s.formula(s.row, 3, `IF(ABS(tong_tyle-1)>1E-4,"${warn}","Bằng 100%")`, off ? warn : "Bằng 100%", "canhbao_tyle").font = TEXT.strong;
     for (const col of [4, 5, 6]) s.cell(s.row, col, null);
     s.row++;
   }
@@ -748,7 +792,7 @@ const lookup = (table: string, column: string, key: string): string => `INDEX(${
 
 function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   const { input } = r;
-  s.title("KIỂM TRA CẤU TẠO VÀ KHE NỐI", "Giới hạn và kết quả đều tính bằng công thức từ sheet Đầu vào và Bảng tra, sửa số nhập thì kiểm tra lại theo.");
+  s.title("Kiểm tra cấu tạo và khe nối", "Giới hạn và kết quả đều tính bằng công thức từ sheet Đầu vào và Bảng tra, sửa số nhập thì kiểm tra lại theo.");
   if (r.constructive === null || r.constructiveTraffic === null) {
     s.note("Chưa đánh giá cấu tạo: thiếu thời hạn phục vụ, η hoặc trục đơn nặng nhất của phổ trục.");
     s.row++;
@@ -846,7 +890,7 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     conditional("Lớp BTN cách ly", "CK BTN cách ly", `${lookup("bang_mong", "btn", "loai_mong")}=1`, `btn_cachly="${YES}"`, c.interlayerCheck);
     const to = s.row - 1;
     s.defineRange("khop_cautao", "H", from, to);
-    const bold = { name: "Times New Roman", size: 11, bold: true };
+    const bold = TEXT.strong;
     const n = s.row;
     s.cell(n, 1, "KẾT LUẬN CẤU TẠO").font = bold;
     s.formula(n, 5, `IF(thieu_nhap>0,NA(),IF(COUNTIF(E${from}:E${to},"${label("fail")}")=0,IF(SUMPRODUCT(--ISERROR(E${from}:E${to}))=0,"${passText("pass")}",NA()),"${passText("fail")}"))`, passText(c.constructiveOk), "ket_luan_cautao").font = bold;
@@ -922,7 +966,7 @@ function etaRanges(data: Tccs39Data, roadClass: RigidReportInput["input"]["roadC
 const UNIT_TEXT: Record<string, string> = { m3: "m³", m2: "m²" };
 
 function quantitySheet(s: Sheet, r: RigidReportInput): void {
-  s.title("KHỐI LƯỢNG VÀ CHI PHÍ TRỰC TIẾP CHO 1 m² MẶT ĐƯỜNG", "Khối lượng tính theo kết cấu, chưa gồm hao hụt và định mức.");
+  s.title("Khối lượng và chi phí trực tiếp cho 1 m² mặt đường", "Khối lượng tính theo kết cấu, chưa gồm hao hụt và định mức.");
   const priced = r.cost !== null;
   s.head(["Công tác", "Đơn vị", "Khối lượng", "Đơn giá (đ)", "Thành tiền (đ)", "Diễn giải khối lượng"]);
   const from = s.row;
@@ -941,7 +985,7 @@ function quantitySheet(s: Sheet, r: RigidReportInput): void {
     s.note("Hồ sơ không kèm đơn giá.");
     return;
   }
-  s.cell(s.row, 1, "Tổng cộng cho 1 m²").font = { name: "Times New Roman", size: 11, bold: true };
+  s.cell(s.row, 1, "Tổng cộng cho 1 m²").font = TEXT.strong;
   s.formula(s.row, 5, `SUM(E${from}:E${s.row - 1})`, r.cost?.result.total ?? 0, "chi_phi_m2").numFmt = "#,##0";
   s.row++;
   if (r.cost?.result.provisional === true) s.note("Kết quả sơ bộ: có đơn giá giả định hoặc ngoài thời gian hiệu lực.");
