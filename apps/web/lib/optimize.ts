@@ -242,6 +242,8 @@ export interface OptimizeResult {
   counts: Record<CandidateStatus, number>;
   /** Số phương án đạt bị loại theo lựa chọn, theo lý do (một phương án có thể thuộc cả hai). */
   exclusions: { outsideRange: number; multiLift: number };
+  /** f_br tối thiểu (MPa, Bảng 3) khi móng BT nghèo của phương án gốc không đủ: lưới không thay f_br nên mọi phương án đều không đạt. */
+  fbrShortOf: number | null;
   /** Công tác chưa có đơn giá dùng được trong các phương án đạt, mỗi khóa đơn giá một dòng. */
   unpriced: CostRow[];
   /** Lý do chung làm chi phí không tính được (thiếu ngày tính, hạng mục thêm chưa đủ). */
@@ -270,11 +272,7 @@ export function stressCheck(c: StressCase): VariantCheck {
   return { ...strength, pass: false, reason: constructiveReason(v) };
 }
 
-const constructiveReason = (v: ConstructiveValues): string => {
-  if (v.frCheck === "fail") return `cấu tạo: f_r nhỏ hơn f_r,min ${formatNumber(v.frMin)} MPa`;
-  if (v.fbrCheck === "fail" && v.fbrMin !== null) return `cấu tạo: f_br nhỏ hơn mức tối thiểu ${formatNumber(v.fbrMin)} MPa`;
-  return "cấu tạo";
-};
+const constructiveReason = (v: ConstructiveValues): string => (v.frCheck === "fail" ? `cấu tạo: f_r nhỏ hơn f_r,min ${formatNumber(v.frMin)} MPa` : "cấu tạo");
 
 export function stressScenarios(data: Tccs39Data, stressPm: Num): Array<StressScenario<StressCase>> {
   return [
@@ -298,6 +296,7 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
   const unpriced = new Map<string, CostRow>();
   const costIssues = new Set<string>();
   const exclusions = { outsideRange: 0, multiLift: 0 };
+  let fbrShortOf: number | null = null;
 
   const found = search(
     grid.plans,
@@ -311,6 +310,7 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
       const v = strength.result.values;
       const feasible = overallVerdict(ev) === "pass";
       const k = constructive.result.values;
+      if (k.fbrCheck === "fail") fbrShortOf = k.fbrMin;
       const outsideRange = k.hbCheck === "warning" || k.subbaseThicknessCheck === "warning";
       const lifts = {
         baseLifts: draft.base.type === null || draft.base.hb === null ? null : constructionLifts(draft.base.type, draft.base.hb, data),
@@ -364,6 +364,7 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
       lowerLayers: base.subbaseLayers.slice(1).flatMap((l) => (l.h === null ? [] : [l.h])),
       counts: found.counts,
       exclusions,
+      fbrShortOf,
       unpriced: [...unpriced.values()],
       costIssues: [...costIssues],
       errors: [...new Set(found.evaluated.flatMap((e) => (e.error === null ? [] : [e.error])))]

@@ -228,6 +228,21 @@ describe("lựa chọn của kỹ sư (chốt 25/12/2026)", () => {
     expect(one.exclusions.multiLift).toBe(one.counts.excluded);
     expect(one.rows.filter((x) => x.status === "accepted").every((x) => x.plan.hb === 0.18 && x.plan.hsb <= 0.2)).toBe(true);
   });
+  it("móng BT nghèo quy mô rất nặng, f_br dưới Bảng 3: không phương án nào đạt, nêu mức tối thiểu; đủ f_br thì không nêu", () => {
+    const run = (fbr: number) => {
+      const alt: AlternativeDraft = {
+        ...draftFromInput(pavementInputSchema.parse({ ...g3Input, Ne: 3e7, base: { type: "lean-concrete", hb: 0.2, Eb: 21000, muB: 0.2, fbr, asphaltInterlayer: true } }), traffic, "PA", "a")
+      };
+      return solve({ ...space, fr: [5], hc: { from: 0.3, to: 0.35, step: 0.05 }, hb: { from: 0.2, to: 0.2, step: 0.01 }, subbase: { ...space.subbase, allowNone: false } }, newPricing(DATE), alt);
+    };
+    const short = run(2.4);
+    expect(short.fbrShortOf).toBe(2.5);
+    expect(short.counts.infeasible).toBe(short.rows.length);
+    const enough = run(2.5);
+    expect(enough.fbrShortOf).toBeNull();
+    expect(enough.counts.infeasible).toBeLessThan(enough.rows.length);
+  });
+
   it("h_c dưới Bảng 2 chỉ được nhắc, không loại", () => {
     const { row } = best({ ...space, hc: { from: 0.18, to: 0.25, step: 0.01 } });
     expect(row.plan.hc).toBe(0.21);
