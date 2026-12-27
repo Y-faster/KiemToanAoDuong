@@ -3,8 +3,8 @@ import ExcelJS from "exceljs";
 /*
  * File Excel để nhập vào G8 (File > Lấy công trình từ Excel, kiểu "Dự toán G8 - phiên bản 2020, từ 09/11/2024. Unicode").
  * Chỉ sinh sheet "Công trình"; hao phí, giá và tổng hợp do G8 tính. Bố cục theo file G8 xuất ra, đã nhập thử vào G8
- * Enterprise 2026 ngày 27/12/2026, gồm cả dòng tạm tính "TT". Sau lần nhập đó chỉ đổi
- * phông (xem FONT) và tên công tác.
+ * Enterprise 2026 ngày 27/12/2026, gồm cả dòng tạm tính "TT". Đổi bố cục hoặc phông thì
+ * phải nhập thử lại.
  */
 
 export interface G8Line {
