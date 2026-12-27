@@ -21,6 +21,10 @@
       "types": "./src/docx.ts",
       "default": "./src/docx.ts"
     },
+    "./g8": {
+      "types": "./src/g8.ts",
+      "default": "./src/g8.ts"
+    },
     "./xlsx": {
       "types": "./src/tccs39/workbook.ts",
       "default": "./src/tccs39/workbook.ts"

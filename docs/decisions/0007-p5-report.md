@@ -50,3 +50,11 @@ trong LibreOffice khớp lõi, file nhập được vào G8 thật.
   chờ kỹ sư quyết (docs/decisions/0002, U-16).
 - **File nhập G8**: chưa làm. Cần đọc trực tiếp sheet "Công trình" của file mẫu; không đoán định dạng (docs/plan.md). Làm ở PR sau.
 - Danh mục căn cứ (TCVN 8858, 8859, Thông tư 12/2025 và 19/2026) là danh sách cố định theo loại vật liệu; kiểm tra hiệu lực trước khi phát hành.
+
+## Bổ sung 27/12/2026: file nhập G8
+- `packages/report/src/g8.ts` chỉ sinh sheet "Công trình"; hao phí, giá, tổng hợp do G8 tính. Bố cục theo file G8 xuất ra. File thử cùng bố cục, chín dòng công tác, đã nhập được vào G8 Enterprise 2026.
+- Mã định mức lấy từ sổ đơn giá do kỹ sư gán. Đơn vị định mức lấy từ `apps/web/data/g8-norms.json` (mã đã đối chiếu trong G8, định mức 38/2026/TT-BXD); mã chưa có trong bảng ghi dòng tạm tính "TT" và báo, không đoán.
+- Khối lượng tính theo diện tích nhập (mặc định 1.000 m²) vì G8 làm tròn 4 số lẻ.
+- G8 không đọc mã vữa từ file: màn hình nhắc chuyển đổi vữa sau khi nhập.
+- Đã nhập file do phần mềm sinh (1.000 m², 10 công tác) vào G8 với bộ định mức 38/2026: đủ mã, đơn vị, khối lượng, diễn giải; dòng "TT" giữ đơn giá nhân công.
+- G8 nhận nhầm phông Calibri thành TCVN3 nên file dùng Times New Roman; chưa nhập lại sau khi đổi phông, hướng dẫn trên màn hình nhắc kiểm tra phông UNICODE.
