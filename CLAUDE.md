@@ -5,8 +5,8 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (sau P4, cập nhật 25/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
-- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006, chờ anh Yan dùng thử). Việc tiếp theo: P5 xuất hồ sơ.
+## Hiện trạng (P5 đang làm, cập nhật 27/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
+- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007). Việc tiếp theo: file nhập G8 (cần đọc file mẫu, không đoán định dạng).
 - Đã chốt, làm theo, không tự đổi:
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
   - U-11: n/3000 là đầu vào bắt buộc khi tính N_e theo phổ trục, không có mặc định.
@@ -40,6 +40,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - Đơn giá luôn kèm nguồn, kỳ công bố, ngày hiệu lực; không có thì đánh dấu giả định.
 - Giao diện: màu, phông, bề mặt chỉ lấy từ packages/ui (tokens.css đã duyệt); không viết mã màu trong apps/web (ESLint chặn). Kết luận đạt/không đạt lấy từ verdict của lõi, UI không tự so tỷ lệ. Xem docs/decisions/0003-p3-ui-foundation.md.
 - `packages/optimizer` không phụ thuộc tiêu chuẩn (không import tccs39 trong src/): dùng lại cho TCCS 38. Đạt/không đạt lấy từ hàm đánh giá của nơi gọi; thiếu đơn giá thì không xếp hạng, không coi là 0 đ.
+- `packages/report` chỉ trình bày kết quả của lõi, không tự tính hay tự kết luận; hồ sơ không được lộ mã việc nội bộ (U-xx), ô bảng tính, ngày chốt (test quét). Đổi công thức lõi thì sửa cả công thức Excel (`src/tccs39/workbook.ts`) đến khi `pnpm test:recalc` xanh.
 - Toán đồ (TCCS 38) chỉ lấy từ packages/nomograms; mọi thay đổi dữ liệu toán đồ phải chạy lại test đối chiếu Ví dụ D.1, D.2.
 
 ## Bảo mật và bản quyền (repo sẽ chuyển public)
@@ -70,6 +71,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - pnpm test — toàn bộ test (unit + golden)
 - pnpm test:unit — unit, schema data/golden (phải luôn xanh)
 - pnpm test:golden — chỉ golden (G1, G2, G2b, G3 + biến thể, G3m, G4, G5, G6 phải xanh)
+- pnpm test:recalc — Excel thẩm tra tính lại bằng LibreOffice, so với lõi (bỏ qua khi máy không có soffice; job CI "XLSX tính lại (LibreOffice)")
 - pnpm test:coverage — toàn bộ test kèm độ phủ tccs39 (ngưỡng 95% dòng lệnh)
 - pnpm lint && pnpm typecheck
 - pnpm verify — lint + typecheck + unit + golden (chạy cục bộ trước khi đẩy)
