@@ -170,7 +170,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
 
   // 8 ------------------------------------------------------------------------------------------
   h1("8. Kết luận và kiến nghị");
-  blocks.push(...conclusion(r, data));
+  blocks.push(...conclusion(r));
   blocks.push({
     kind: "signatures",
     columns: [
@@ -395,6 +395,8 @@ function constructiveRows(r: RigidReportInput, c: ConstructiveValues, trace: rea
     ["Cường độ kéo uốn tối thiểu của BTXM", "f_r,min", fixed(c.frMin, 1), "MPa", tc("f_r,min").clause],
     check("Cường độ kéo uốn của BTXM", "CK f_r", "frCheck"),
     check("Loại móng trên theo quy mô giao thông", "CK móng trên", "baseCheck"),
+    ...(c.fbrMin === null ? [] : [["Cường độ kéo uốn tối thiểu của móng trên", "f_br,min", entered(c.fbrMin, 1), "MPa", tc("CK f_br").clause] satisfies Row]),
+    check("Cường độ kéo uốn của móng trên", "CK f_br", "fbrCheck"),
     check("Có lớp móng dưới", "CK móng dưới", "subbaseCheck"),
     check("Chiều dày lớp móng dưới", "CK h móng dưới", "subbaseThicknessCheck"),
     check("Cấu tạo lề", "CK lề", "shoulderCheck"),
@@ -437,15 +439,7 @@ function jointRows(r: RigidReportInput): Row[] {
   ];
 }
 
-/** Bảng 3 có f_br tối thiểu cho móng BT nghèo mà lõi chưa kiểm tra: phải nói ra, không để người đọc hiểu là đã đạt. */
-function uncheckedFbr({ input, strength }: RigidReportInput, data: Tccs39Data): string | null {
-  const { base } = input;
-  const min = data.baseRequirements.records.find((x) => x.trafficClasses.includes(strength.values.trafficClass))?.requirements.fbrMinMPa;
-  if (base.type !== "lean-concrete" || min === undefined) return null;
-  return `Hồ sơ này chưa kiểm tra f_br tối thiểu của móng trên: Bảng 3 yêu cầu ${entered(min, 1)} MPa cho quy mô ${TRAFFIC_CLASS_LABEL[strength.values.trafficClass].toLowerCase()}, giá trị nhập là ${entered(base.fbr, 1)} MPa. Người kiểm tra đối chiếu riêng mục này.`;
-}
-
-function conclusion(r: RigidReportInput, data: Tccs39Data): Block[] {
+function conclusion(r: RigidReportInput): Block[] {
   const { input, joints } = r;
   const v = r.strength.values;
   const c = r.constructive?.values ?? null;
@@ -469,8 +463,6 @@ function conclusion(r: RigidReportInput, data: Tccs39Data): Block[] {
     `Khe co: ${j.contractionCutDepth.withDowel ? `thanh truyền lực ${dowel}` : "không bắt buộc thanh truyền lực"}; khe dọc: thanh liên kết ${tie}.`
   ];
   const notes: string[] = [];
-  const fbr = uncheckedFbr(r, data);
-  if (fbr !== null) notes.push(fbr);
   if (r.sweep !== null) {
     const { rows, hcMin } = r.sweep;
     const from = rows[0]?.hc;

@@ -185,9 +185,12 @@ describe("Sửa theo thẩm tra độc lập: căn cứ, số nhập, cảnh bá
     expect(next?.kind === "paragraph" ? next.text : "").toContain("khác 100");
   });
 
-  it("móng BT nghèo quy mô rất nặng: nói rõ phần mềm chưa kiểm tra f_br tối thiểu", () => {
-    expect(has(buildRigidMemo(CASES["đường cao tốc, móng BT nghèo, quy mô rất nặng"]?.() ?? report(G3)), "chưa kiểm tra f_br tối thiểu")).toBe(true);
-    expect(has(buildRigidMemo(report(G3)), "chưa kiểm tra f_br tối thiểu")).toBe(false);
+  it("móng BT nghèo quy mô rất nặng, f_br dưới 2,5 MPa: kết luận không đạt cấu tạo, nêu trị số tối thiểu", () => {
+    const doc = buildRigidMemo(report({ ...G3B, Ne: 3e7, base: { ...lean, fbr: 2.46 } }));
+    expect(rowOf(doc, "f_br,min")[3]).toBe("2,5");
+    expect(rowOf(doc, "CK f_br")[3]).toBe("KHÔNG ĐẠT");
+    expect(texts(doc).some((x) => x.startsWith("KẾT LUẬN: KHÔNG ĐẠT") && x.includes("cấu tạo (1 mục)"))).toBe(true);
+    expect(rowOf(buildRigidMemo(report(G3)), "CK f_br")[3]).toBe("KHÔNG XÉT");
   });
 
   it("h_c nhỏ nhất ngay dòng đầu khoảng quét: không khẳng định là nhỏ nhất", () => {

@@ -117,6 +117,7 @@ const EDITS: ReadonlyArray<{ name: string; from: RigidReportInput; set: Record<s
   { name: "cấp IV, quy mô nhẹ, không trục nặng", from: report(G3), set: { cap_duong: "Cấp IV", N_e: 20000, P_m: 100, f_r: 4.2, P_max_photruc: 95 }, to: recheck({ ...G3, roadClass: "IV", Ne: 20000, Pm: 100, slab: { ...G3.slab, fr: 4.2 } }, { maxAxleLoad: 95 }) },
   { name: "quy mô rất nặng", from: report(G3), set: { N_e: heavier }, to: report({ ...G3, Ne: heavier }) },
   { name: "BT nghèo, sửa lên quy mô rất nặng", from: report(G3B), set: { N_e: heavier }, to: report({ ...G3B, Ne: heavier }) },
+  { name: "BT nghèo rất nặng, f_br 2,4", from: report(G3B), set: { N_e: heavier, f_br: 2.4 }, to: G3B.base.type === "lean-concrete" ? report({ ...G3B, Ne: heavier, base: { ...G3B.base, fbr: 2.4 } }) : null },
   { name: "trục nặng nhất vượt P_m", from: report(G3), set: { P_max_photruc: 260 }, to: recheck(G3, { maxAxleLoad: 260 }) },
   { name: "T_g miền Bắc, L = 5 m", from: report(G3), set: { T_g: 86, L_tam: 5 }, to: report({ ...G3, Tg: 86, L: 5 }) },
   { name: "T_g miền Nam, L = 5 m", from: report(G3), set: { T_g: 92, L_tam: 5 }, to: report({ ...G3, Tg: 92, L: 5 }) },
@@ -233,11 +234,6 @@ describe.skipIf(!hasSoffice)("XLSX thẩm tra tính lại bằng LibreOffice", (
     expect(named(wb, "DK1_ketqua")).toEqual({ error: "#N/A" });
     expect(named(wb, "ket_luan_cuongdo")).toEqual({ error: "#N/A" });
     expect(named(wb, "ket_luan_cautao")).toEqual({ error: "#N/A" });
-  });
-
-  it("sửa N_e lên quy mô rất nặng với móng BT nghèo: nêu f_br chưa kiểm tra", () => {
-    expect(named(book("BT nghèo, sửa lên quy mô rất nặng"), "ghichu_fbr")).toBe("CHƯA KIỂM TRA");
-    expect(named(book("quy mô rất nặng"), "ghichu_fbr")).toBe("Không xét");
   });
 
   it("tổng tỷ lệ xe khác 100%: báo cạnh kết luận cường độ", () => {

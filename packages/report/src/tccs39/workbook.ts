@@ -488,7 +488,7 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   s.formula(s.row - 1, 5, entries(EB_BASIS).reduce((rest, [k, basis]) => `IF(loai_mong="${BASE_TYPE_LABEL[k]}","${basis}",${rest})`, '""'), EB_BASIS[base.type]).alignment = { vertical: "middle", wrapText: true };
   put("Hệ số Poisson móng trên", "μ_b", base.type === "granular" ? null : base.muB, "-", `Chỉ dùng cho mô hình 8.4; Điều 8.4.1 nêu ${entered(coefficient(data, "muBClause").value)}`, "mu_b");
   put("Lớp BTN cách ly", "-", base.type !== "granular" && base.asphaltInterlayer ? YES : NO, "-", "Điều 8.4.5; không áp dụng khi móng trên là BTN", "btn_cachly", { list: [YES, NO] });
-  put("Cường độ kéo uốn móng BT nghèo", "f_br", base.type === "lean-concrete" ? base.fbr : null, "MPa", "Chỉ dùng cho ĐK3", "f_br");
+  put("Cường độ kéo uốn móng BT nghèo", "f_br", base.type === "lean-concrete" ? base.fbr : null, "MPa", "Chỉ dùng cho móng BT nghèo: ĐK3 và Bảng 3", "f_br");
   put("Mô đun đàn hồi nền đất", "E_0", input.E0, "MPa", SUBGRADE_BASIS, "E_0");
   put("Bề rộng phần xe chạy", "W", input.carriagewayWidth ?? null, "m", "Để kiểm tra η theo Bảng A.2", "be_rong_xe_chay");
   put("Đặt thanh truyền lực ở khe co dù không bắt buộc", "-", input.joints?.dowels === true ? YES : NO, "-", "Điều 6.2.3, 6.2.4", "thanh_tl_chon", { list: [YES, NO] });
@@ -802,7 +802,7 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     const label = (x: CheckStatus) => CHECK_STATUS_TEXT[x];
     s.head(["Kiểm tra", "Giá trị", "Từ", "Đến", "Kết quả", "Căn cứ", "Lõi tính", "Khớp"]);
     const from = s.row;
-    type Limit = { formula: string; value: number | null } | null;
+    type Limit = { formula: string; value: Scalar | null } | null;
     const row = (name: string, symbol: string, value: { formula: string; value: Scalar } | null, min: Limit, max: Limit, result: string, status: CheckStatus) => {
       const n = s.row;
       s.cell(n, 1, name);
@@ -875,6 +875,18 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
       `IF(${lookup("bang_mong", "hang", "loai_mong")}>=${lookup("bang_qm", "hang_mong", "quy_mo")},"${label("pass")}","${label("fail")}")`,
       c.baseCheck
     );
+    const fbrMin = lookup("bang_qm", "fbr_min", "quy_mo");
+    const fbrApplies = `AND(loai_mong="${BASE_TYPE_LABEL["lean-concrete"]}",${fbrMin}>0)`;
+    const fbrValue = input.base.type === "lean-concrete" && c.fbrMin !== null ? input.base.fbr : "-";
+    row(
+      "Cường độ kéo uốn móng trên f_br (MPa)",
+      "CK f_br",
+      { formula: `IF(${fbrApplies},f_br,"-")`, value: fbrValue },
+      { formula: `IF(${fbrApplies},${fbrMin},"-")`, value: c.fbrMin ?? "-" },
+      null,
+      `IF(${fbrApplies},IF(f_br>=${fbrMin}*(1-${EPS}),"${label("pass")}","${label("fail")}"),"${label("not-required")}")`,
+      c.fbrCheck
+    );
     conditional("Có lớp móng dưới", "CK móng dưới", `${lookup("bang_qm", "mong_duoi", "quy_mo")}=1`, "COUNT(h_lop)>0", c.subbaseCheck);
     const outside = (material: "granular" | "cement-treated", id: string) => `SUMPRODUCT((vatlieu_lop="${SUBBASE_MATERIAL_LABEL[material]}")*((h_lop<h_${id}_min*(1-${EPS}))+(h_lop>h_${id}_max*(1+${EPS}))))`;
     row(
@@ -897,19 +909,6 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
     s.cell(n, 6, null);
     s.cell(n, 7, passText(c.constructiveOk)).font = bold;
     s.formula(n, 8, `IF(E${n}=G${n},1,0)`, 1);
-    s.row++;
-    // Bảng 3 có f_br tối thiểu nhưng lõi chưa kiểm tra: nêu giới hạn theo quy mô, loại móng đang nhập, không tự kết luận.
-    const fbrMin = data.baseRequirements.records.find((x) => x.trafficClasses.includes(c.trafficClass))?.requirements.fbrMinMPa ?? 0;
-    const lean = input.base.type === "lean-concrete" ? input.base : null;
-    const min = lookup("bang_qm", "fbr_min", "quy_mo");
-    const applies = `AND(loai_mong="${BASE_TYPE_LABEL["lean-concrete"]}",${min}>0)`;
-    const on = lean !== null && fbrMin > 0;
-    s.cell(s.row, 1, "Cường độ kéo uốn móng f_br (MPa), chưa gồm trong kết luận");
-    s.formula(s.row, 2, `IF(${applies},f_br,"-")`, on ? lean.fbr : "-");
-    s.formula(s.row, 3, `IF(${applies},${min},"-")`, on ? fbrMin : "-");
-    s.cell(s.row, 4, null);
-    s.formula(s.row, 5, `IF(${applies},"CHƯA KIỂM TRA","${label("not-required")}")`, on ? "CHƯA KIỂM TRA" : label("not-required"), "ghichu_fbr").font = bold;
-    s.cell(s.row, 6, "Bảng 3, Điều 8.2.3; người kiểm tra so cột Giá trị với cột Từ");
     s.row++;
     s.row++;
   }

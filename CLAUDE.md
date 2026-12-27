@@ -5,8 +5,8 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (P5 xong phần xuất hồ sơ, còn kiểm tra f_br; cập nhật 27/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
-- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007), file nhập G8 và bộ đơn giá mẫu (ADR 0007, ADR 0005, phần bổ sung 27/12/2026). Việc tiếp theo: kiểm tra f_br tối thiểu theo Bảng 3 (PR riêng).
+## Hiện trạng (P5 xong; cập nhật 27/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
+- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007), file nhập G8 và bộ đơn giá mẫu (ADR 0007, ADR 0005, phần bổ sung 27/12/2026), kiểm tra f_br tối thiểu theo Bảng 3 (U-16).
 - Đã chốt, làm theo, không tự đổi:
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
   - U-11: n/3000 là đầu vào bắt buộc khi tính N_e theo phổ trục, không có mặc định.
@@ -18,6 +18,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - U-14 (12/12/2026, anh Yan): f_r,min xét trục đơn bằng max(P_m, trục nặng nhất phổ trục) theo Điều 8.2.3 (khác bảng tính D109), cảnh báo U-14 khi khác; golden G3m M01 cập nhật kèm lý do trong `engineerDecisions`.
   - U-12 (14/12/2026, anh Yan): móng trên BTN luôn tính k_n theo BT (28) với E_b nhập (E_b ở 10–15 °C, Điều 9.2), không dùng 3000; móng BTN với `asphaltInterlayer: true` → INVALID_INPUT. ASPHALT-BASE-KN là thông tin. Golden G3e tính độc lập (không phải bảng tính).
   - U-04, U-05, U-06 (14/12/2026, anh Yan): giữ quy tắc của bảng tính (Bảng 6 dòng lớn hơn gần nhất, h < 200 → dòng 200 kèm cảnh báo ngoài bảng; Bảng 5 h ≤ 250 → Ø14, cấp B lớn hơn gần nhất; khe dọc xét móng trên, kể cả khi có lớp BTN cách ly). Cảnh báo ghi "kỹ sư chốt 14/12/2026", vẫn gắn cờ engineeringJudgment.
+  - U-16 (27/12/2026, anh Yan): f_br tối thiểu 2,5 MPa của móng BT nghèo, BTĐL khi quy mô rất nặng, cực nặng (Bảng 3) là kiểm tra cấu tạo, thiếu → không đạt (bảng tính không có).
   - f_r,min (14/12/2026, anh Yan): đường cấp III–VI quy mô nhẹ không có trục đơn > 100 kN lấy 4,0 MPa (Điều 8.2.3, "đường khác có quy mô nhẹ" là ngoại lệ của mức 4,5).
   - Data (19/12/2026, anh Yan): 11 file `data/*.json` đã soát với bản PDF, `reviewedByEngineer: true` kèm `reviewedBy`, `reviewedAt` (schema bắt buộc hai trường này khi true). Agent độc lập đối chiếu trước: 275/280 giá trị khớp, 0 sai, 5 giá trị ngoài TCCS đều gắn nhãn. Sửa số trong data/ thì đặt lại `reviewedByEngineer: false` cho file đó đến khi kỹ sư soát lại (19/12/2026: 3 file sửa ở PR 12 đã soát lại, xem dòng dưới).
   - Bộ tối ưu (25/12/2026, anh Yan; ADR 0006): mặc định loại chiều dày móng ngoài khoảng Điều 5.2.2, 5.2.6 (kỹ sư bật cho phép), lõi vẫn chỉ cảnh báo; h_c dưới Bảng 2 chỉ cảnh báo HC-TABLE2; kiểm tra bền vững xét lại cả cấu tạo, giữ quy mô giao thông; bậc tăng P_m để trống, gợi ý Điều A.5.

@@ -111,6 +111,7 @@ Nhận định của bảng tính (không có trong tiêu chuẩn): k_t = 0 khi 
 | γ_r trong khoảng | Bảng 9 | KT D107–D108 | gammaRRange, gammaRCheck |
 | f_r ≥ f_r,min | Điều 8.2.3 | KT D109–D110 | frMin, frCheck |
 | Loại móng trên | Bảng 3, Điều 5.2.1 | KT D111–D112 | baseRequired, baseCheck |
+| f_br ≥ f_br,min (móng BT nghèo, BTĐL; quy mô rất nặng, cực nặng) | Bảng 3, Điều 8.2.3 | không có (U-16) | fbrMin, fbrCheck |
 | Có móng dưới khi quy mô nặng trở lên | Điều 5.2.5 | KT D113 | subbaseCheck |
 | Lề cùng kết cấu (k_r = 0,87) | Điều 5.4.1, 8.3.1 | KT D114 | shoulderCheck |
 | h_c tham khảo | Bảng 2 | KT D115 | hcReference |

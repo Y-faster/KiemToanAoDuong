@@ -350,7 +350,7 @@ function Results({ result, space, stale, picked, saved, segmentRoute, base, onPi
         )}
         {result.errors.length > 0 && <IssueList title="Phương án không tính được" items={result.errors.map((label) => ({ label }))} />}
         {top.length === 0 ? (
-          <p className="text-ink-2">{counts.unpriced > 0 ? "Nhập đơn giá để xếp hạng." : counts.excluded > 0 ? "Các phương án đạt đều bị loại theo lựa chọn. Xem lại khoảng chiều dày móng, hai ô chọn, ngưỡng tỷ lệ ở Khoảng tìm và chiều dày các lớp giữ nguyên ở phương án gốc." : "Không có phương án nào đạt trong khoảng tìm. Tăng h_c, f_r hoặc nới ngưỡng tỷ lệ."}</p>
+          <p className="text-ink-2">{result.fbrShortOf !== null ? `Không có phương án nào đạt vì f_br của móng bê tông nghèo nhỏ hơn ${formatNumber(result.fbrShortOf)} MPa (Bảng 3). Tăng f_br ở phương án gốc; đổi h_c, f_r không khắc phục được.` : counts.unpriced > 0 ? "Nhập đơn giá để xếp hạng." : counts.excluded > 0 ? "Các phương án đạt đều bị loại theo lựa chọn. Xem lại khoảng chiều dày móng, hai ô chọn, ngưỡng tỷ lệ ở Khoảng tìm và chiều dày các lớp giữ nguyên ở phương án gốc." : "Không có phương án nào đạt trong khoảng tìm. Tăng h_c, f_r hoặc nới ngưỡng tỷ lệ."}</p>
         ) : (
           <>
             <div className="plate rounded-control p-4">
