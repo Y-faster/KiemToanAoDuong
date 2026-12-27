@@ -1,0 +1,56 @@
+import type { CalcWarning, CostResult, QuantityLine } from "@kiemtoan/pave-common";
+import type {
+  ConstructiveResult,
+  ConstructiveTraffic,
+  JointResult,
+  PavementInput,
+  PavementResult,
+  SweepResult,
+  TrafficInput,
+  TrafficResult
+} from "@kiemtoan/tccs39";
+
+/** Thông tin hành chính của hồ sơ; chuỗi rỗng = chưa nhập. */
+export interface ReportHeader {
+  projectName: string;
+  owner: string;
+  location: string;
+  /** Đơn vị lập hồ sơ. */
+  company: string;
+  preparedBy: string;
+  checkedBy: string;
+  segmentName: string;
+  chainage: string;
+  alternativeName: string;
+  /** yyyy-mm-dd. */
+  documentDate: string;
+  revision: string;
+  /** Căn cứ thêm của dự án (hồ sơ khảo sát số…, văn bản chấp thuận…), mỗi dòng một căn cứ. */
+  extraBases: readonly string[];
+}
+
+/**
+ * Dữ liệu của một hồ sơ kiểm toán. Mọi kết quả là đầu ra của lõi; report chỉ trình bày, không tự tính và không tự kết luận.
+ */
+export interface RigidReportInput {
+  header: ReportHeader;
+  engine: { coreVersion: string; data: ReadonlyArray<{ id: string; dataVersion: string }> };
+  input: PavementInput;
+  strength: PavementResult;
+  /** null khi chưa đủ số liệu giao thông cho kiểm tra cấu tạo. */
+  constructive: ConstructiveResult | null;
+  constructiveTraffic: ConstructiveTraffic | null;
+  joints: JointResult;
+  /** Bảng quy đổi trục xe của đoạn; null khi N_e nhập trực tiếp. */
+  traffic: { input: TrafficInput; result: TrafficResult; sourceNote: string } | null;
+  /** Mọi cảnh báo của phương án (đã bỏ trùng). */
+  warnings: readonly CalcWarning[];
+  /** Kết luận chung do nơi gọi lấy từ lõi. */
+  overall: "pass" | "fail" | "incomplete";
+  /** Quét h_c (điều kiện cường độ) để ghi chiều dày nhỏ nhất; null = không ghi. */
+  sweep: SweepResult | null;
+  /** Khối lượng cho 1 m² (rigidQuantities của lõi). */
+  quantities: readonly QuantityLine[];
+  /** Phụ lục chi phí /m²; null = không kèm. */
+  cost: { result: CostResult; date: string; region: string } | null;
+}
