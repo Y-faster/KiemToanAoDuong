@@ -36,3 +36,12 @@ Sau P3, anh Yan chốt (24/12/2026) làm màn quy đổi trục xe và chi phí 
 
 ## Hoãn lại
 Nạp giá công bố Sở Xây dựng, đọc file G8, giá riêng cho từng phương án khi cùng vật liệu, hoàn tác, sơ đồ kết cấu.
+
+## Bổ sung 27/12/2026: bộ đơn giá mẫu
+Anh Yan yêu cầu lập dự toán mẫu 1 m² bằng G8 và dùng đơn giá đó trong phần mềm (`apps/web/data/reference-prices.json`).
+- Chỉ nạp khi người dùng bấm "Dùng đơn giá mẫu (tạm tính)"; mọi dòng là giả định nên chi phí luôn ghi "SƠ BỘ".
+- Lưu thành phần vật liệu, nhân công, máy theo đơn vị định mức, quy đổi về đơn vị khối lượng của lõi khi nạp.
+- Chỉ tự gán khi vật liệu đúng với dự toán mẫu (f_r = 5 MPa, móng gia cố xi măng E_b = 1300 MPa, móng dưới CPĐD E = 260 MPa); không xét loại cốt liệu; đơn giá lập cho một chiều dày, dùng chung khi chiều dày đổi; vật liệu khác để trống.
+- Giá vật tư là giá 7/2023 dùng đồng bộ để so sánh phương án; đá 1x2 và cát thấp hơn giá 11/2026 khoảng 45% (Thông báo 44729/TB-SXD-KTVLXD của Sở Xây dựng TP.HCM ngày 9/12/2026, xem qua trang tổng hợp, chưa đối chiếu bản gốc).
+- Xoa mặt, tạo nhám và bảo dưỡng để 0 đ vì đã gồm trong thành phần công việc của AF.38200 (AF.38216); mã AL.19110 và khoản 5.000 đ/m² ban đầu là tính trùng, anh Yan đồng ý bỏ 27/12/2026. Chỉ tự gán 0 đ khi tấm BTXM dùng AF.38216.
+- M400 ứng với f_r = 5 MPa là số liệu kinh nghiệm (Bảng 11, Điều 9.5; anh Yan, 27/12/2026). Bảng 11 ghi R nén 42 MPa cho f_r = 5 MPa, cần thí nghiệm cấp phối chứng minh.

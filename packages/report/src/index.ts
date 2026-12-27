@@ -1,3 +1,14 @@
-// report: chưa cài đặt (xem docs/plan.md, giai đoạn P4/P5).
-export type PackageStatus = "not-implemented";
-export const PACKAGE_STATUS: PackageStatus = "not-implemented" satisfies PackageStatus;
+export { parseInline, verbatim, type Block, type Cell, type InlineRun, type ReportDocument, type TableBlock, type Tone } from "./document.js";
+export { buildRigidMemo } from "./tccs39/memo.js";
+export { sectionDrawing, sectionLayers, type SectionDrawing, type SectionLayer } from "./tccs39/section-drawing.js";
+export type { ReportHeader, RigidReportInput } from "./tccs39/types.js";
+export { publicWording } from "./tccs39/wording.js";
+export {
+  AGGREGATE_LABEL,
+  BASE_TYPE_LABEL,
+  CHECK_STATUS_TEXT,
+  ROAD_CLASS_LABEL,
+  SHOULDER_LABEL,
+  SUBBASE_MATERIAL_LABEL,
+  TRAFFIC_CLASS_LABEL
+} from "./tccs39/labels.js";

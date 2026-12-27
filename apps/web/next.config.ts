@@ -32,7 +32,7 @@ const config: NextConfig = {
   trailingSlash: true,
   reactStrictMode: true,
   env: { NEXT_PUBLIC_CORE_VERSION: coreVersion() },
-  transpilePackages: ["@kiemtoan/ui", "@kiemtoan/tccs39", "@kiemtoan/pave-common", "@kiemtoan/optimizer"],
+  transpilePackages: ["@kiemtoan/ui", "@kiemtoan/tccs39", "@kiemtoan/pave-common", "@kiemtoan/optimizer", "@kiemtoan/report"],
   experimental: {
     extensionAlias: { ".js": [".ts", ".tsx", ".js"] }
   }

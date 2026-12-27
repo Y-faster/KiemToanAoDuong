@@ -39,6 +39,9 @@ export type ConstructiveValues = {
   frCheck: CheckStatus;
   baseRequired: BaseType[];
   baseCheck: CheckStatus;
+  /** f_br tối thiểu của móng BT nghèo, BTĐL theo Bảng 3 (MPa); null = Bảng 3 không quy định cho quy mô, loại móng này. */
+  fbrMin: number | null;
+  fbrCheck: CheckStatus;
   subbaseCheck: CheckStatus;
   /** Chiều dày từng lớp móng dưới theo Điều 5.2.6 (U-08) – chỉ xét lớp có khai báo `material`. */
   subbaseThicknessCheck: CheckStatus;
@@ -71,6 +74,7 @@ const CHECK_KEYS = [
   "gammaRCheck",
   "frCheck",
   "baseCheck",
+  "fbrCheck",
   "subbaseCheck",
   "subbaseThicknessCheck",
   "shoulderCheck",
@@ -146,6 +150,17 @@ export function checkConstructive(
     rec.warn({ code: "U-13", message: `Móng trên ${base.type} không có trong Bảng 3 cho quy mô ${trafficClass} nhưng được xếp loại tốt hơn loại yêu cầu nên coi là đạt (nhận định của bảng tính D112, kỹ sư chốt 12/12/2026).`, clause: "Bảng 3", engineeringJudgment: true });
   }
 
+  // f_br tối thiểu của móng BT nghèo, BTĐL – Bảng 3, Điều 8.2.3 (U-16, kỹ sư chốt 27/12/2026: thiếu là không đạt).
+  const lean = base.type === "lean-concrete" ? base : null;
+  const fbrMin = lean === null ? null : (baseRule.requirements.fbrMinMPa ?? null);
+  const fbrCheck = rec.record(
+    "CK f_br",
+    lean !== null && fbrMin !== null ? pf(atLeast(lean.fbr, fbrMin)) : "not-required",
+    "-",
+    fbrMin === null ? "chỉ xét móng bê tông nghèo, BT đầm lăn với quy mô rất nặng, cực nặng" : `f_br ≥ ${fbrMin} MPa`,
+    "Bảng 3, Điều 8.2.3"
+  );
+
   // Móng dưới – Điều 5.2.5, 5.2.6.
   const sb = data.baseRequirements.subbase;
   const subbaseRequired = sb.requiredForTrafficClasses.includes(trafficClass);
@@ -211,6 +226,7 @@ export function checkConstructive(
     gammaRCheck,
     frCheck,
     baseCheck,
+    fbrCheck,
     subbaseCheck,
     subbaseThicknessCheck,
     shoulderCheck,
@@ -234,6 +250,7 @@ export function checkConstructive(
       gammaRRange,
       frMin,
       baseRequired,
+      fbrMin,
       hcReference,
       hcReferenceCheck,
       ...checks,

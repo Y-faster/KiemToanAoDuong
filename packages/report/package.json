@@ -2,8 +2,43 @@
   "name": "@kiemtoan/report",
   "version": "0.0.0",
   "private": true,
-  "description": "Xuất hồ sơ DOCX/PDF/XLSX/G8 (P5) – chưa cài đặt",
+  "description": "Xuất hồ sơ kiểm toán: thuyết minh (mô hình tài liệu, DOCX), sơ đồ kết cấu, XLSX có công thức để thẩm tra",
   "type": "module",
-  "exports": { ".": { "types": "./src/index.ts", "default": "./src/index.ts" } },
-  "dependencies": { "@kiemtoan/pave-common": "workspace:*" }
+  "exports": {
+    ".": {
+      "types": "./src/index.ts",
+      "default": "./src/index.ts"
+    },
+    "./labels": {
+      "types": "./src/tccs39/labels.ts",
+      "default": "./src/tccs39/labels.ts"
+    },
+    "./brand": {
+      "types": "./src/brand.ts",
+      "default": "./src/brand.ts"
+    },
+    "./docx": {
+      "types": "./src/docx.ts",
+      "default": "./src/docx.ts"
+    },
+    "./g8": {
+      "types": "./src/g8.ts",
+      "default": "./src/g8.ts"
+    },
+    "./xlsx": {
+      "types": "./src/tccs39/workbook.ts",
+      "default": "./src/tccs39/workbook.ts"
+    }
+  },
+  "dependencies": {
+    "@kiemtoan/pave-common": "workspace:*",
+    "@kiemtoan/tccs39": "workspace:*",
+    "docx": "9.21.0",
+    "exceljs": "4.4.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.20.7",
+    "jszip": "^3.10.2",
+    "zod": "^4.1.13"
+  }
 }

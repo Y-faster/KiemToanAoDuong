@@ -14,6 +14,7 @@
   "dependencies": {
     "@kiemtoan/optimizer": "workspace:*",
     "@kiemtoan/pave-common": "workspace:*",
+    "@kiemtoan/report": "workspace:*",
     "@kiemtoan/tccs39": "workspace:*",
     "@kiemtoan/ui": "workspace:*",
     "lucide-react": "^1.94.0",
@@ -25,6 +26,8 @@
   "devDependencies": {
     "@playwright/test": "1.63.0",
     "@tailwindcss/postcss": "^4.3.5",
+    "exceljs": "4.4.0",
+    "jszip": "^3.10.2",
     "@types/react": "^19.3.4",
     "@types/react-dom": "^19.3.0",
     "tailwindcss": "^4.3.5",

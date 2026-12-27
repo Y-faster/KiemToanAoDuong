@@ -5,8 +5,8 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (sau P4, cập nhật 25/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
-- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006, chờ anh Yan dùng thử). Việc tiếp theo: P5 xuất hồ sơ.
+## Hiện trạng (P5 xong; cập nhật 27/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
+- Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007), file nhập G8 và bộ đơn giá mẫu (ADR 0007, ADR 0005, phần bổ sung 27/12/2026), kiểm tra f_br tối thiểu theo Bảng 3 (U-16).
 - Đã chốt, làm theo, không tự đổi:
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
   - U-11: n/3000 là đầu vào bắt buộc khi tính N_e theo phổ trục, không có mặc định.
@@ -18,10 +18,12 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   - U-14 (12/12/2026, anh Yan): f_r,min xét trục đơn bằng max(P_m, trục nặng nhất phổ trục) theo Điều 8.2.3 (khác bảng tính D109), cảnh báo U-14 khi khác; golden G3m M01 cập nhật kèm lý do trong `engineerDecisions`.
   - U-12 (14/12/2026, anh Yan): móng trên BTN luôn tính k_n theo BT (28) với E_b nhập (E_b ở 10–15 °C, Điều 9.2), không dùng 3000; móng BTN với `asphaltInterlayer: true` → INVALID_INPUT. ASPHALT-BASE-KN là thông tin. Golden G3e tính độc lập (không phải bảng tính).
   - U-04, U-05, U-06 (14/12/2026, anh Yan): giữ quy tắc của bảng tính (Bảng 6 dòng lớn hơn gần nhất, h < 200 → dòng 200 kèm cảnh báo ngoài bảng; Bảng 5 h ≤ 250 → Ø14, cấp B lớn hơn gần nhất; khe dọc xét móng trên, kể cả khi có lớp BTN cách ly). Cảnh báo ghi "kỹ sư chốt 14/12/2026", vẫn gắn cờ engineeringJudgment.
+  - U-16 (27/12/2026, anh Yan): f_br tối thiểu 2,5 MPa của móng BT nghèo, BTĐL khi quy mô rất nặng, cực nặng (Bảng 3) là kiểm tra cấu tạo, thiếu → không đạt (bảng tính không có).
   - f_r,min (14/12/2026, anh Yan): đường cấp III–VI quy mô nhẹ không có trục đơn > 100 kN lấy 4,0 MPa (Điều 8.2.3, "đường khác có quy mô nhẹ" là ngoại lệ của mức 4,5).
   - Data (19/12/2026, anh Yan): 11 file `data/*.json` đã soát với bản PDF, `reviewedByEngineer: true` kèm `reviewedBy`, `reviewedAt` (schema bắt buộc hai trường này khi true). Agent độc lập đối chiếu trước: 275/280 giá trị khớp, 0 sai, 5 giá trị ngoài TCCS đều gắn nhãn. Sửa số trong data/ thì đặt lại `reviewedByEngineer: false` cho file đó đến khi kỹ sư soát lại (19/12/2026: 3 file sửa ở PR 12 đã soát lại, xem dòng dưới).
   - Bộ tối ưu (25/12/2026, anh Yan; ADR 0006): mặc định loại chiều dày móng ngoài khoảng Điều 5.2.2, 5.2.6 (kỹ sư bật cho phép), lõi vẫn chỉ cảnh báo; h_c dưới Bảng 2 chỉ cảnh báo HC-TABLE2; kiểm tra bền vững xét lại cả cấu tạo, giữ quy mô giao thông; bậc tăng P_m để trống, gợi ý Điều A.5.
   - `data/construction-lifts.json` (số lớp thi công, TCVN 8858:2023, TCVN 8859:2023, ngoài TCCS 39) `reviewedByEngineer: true` (27/12/2026, anh Yan) theo báo cáo đối chiếu của agent độc lập với các bản đăng trên mạng; chưa xem trực tiếp bản gốc. Hai trị số là mức "thông thường", không dùng để kết luận đạt/không đạt.
+  - Đơn giá mẫu (27/12/2026): `apps/web/data/reference-prices.json` lấy từ dự toán mẫu 1 m² lập bằng G8, tất cả là giả định, chỉ nạp khi người dùng bấm; tạo nhám, bảo dưỡng đã gồm trong AF.38216, không tính riêng (anh Yan, 27/12/2026); M400 cho f_r = 5 MPa là số liệu kinh nghiệm. Mã, đơn vị định mức cho file nhập G8 ở `apps/web/data/g8-norms.json`: chỉ thêm mã đã đối chiếu trong G8. Đổi bố cục `packages/report/src/g8.ts` thì phải nhập thử lại vào G8.
 - 19/12/2026: Điều 5.2.4, 6.2.2 (khe ngừng, Hình 7), 6.2.5 (khe dãn), ngưỡng vệt rải 4,5 m (6.1.2) và chiều sâu cắt khe ngừng (1/5–1/4)h đã vào data, lõi đọc từ data. `base-requirements.json`, `coefficients.json`, `dowels.json` anh Yan ký soát lại 19/12/2026 (agent độc lập đối chiếu ảnh trang: 19/20 đạt, 0 sai; bỏ câu viện dẫn Điều 6.1.1 chưa đối chiếu được). UI P3 cần ô nhập chiều rộng vệt rải `pavingWidth` (bỏ trống → cảnh báo PAVING-WIDTH). Kỹ sư chốt 19/12/2026: khe ngừng cắt theo Hình 7 (1/5–1/4)·h dù có thanh truyền lực; `pavingWidth` tùy chọn; chiều sâu cắt khe dọc ngừng thi công (Hình 6(a)) chưa tính.
 - U-15 bốn mục còn lại (13/12/2026): `rigidQuantities` sinh thêm `dowel-bars` (kg/m², Bảng 6, Điều 6.2.2, 6.2.3), `separation-layer` (móng CPĐD, Điều 5.2.4), ván khuôn ngang tại khe ngừng (1/L_đổ) và khe dọc (⌈W/B⌉ − 1)/W. L_đổ = 100 m (`pourLengthPerDay`) là mặc định kỹ sư chấp nhận 14/12/2026.
 - G4 (sheet Kich Ban Tai Trung Binh, revision 155) đã có golden `G4-scenario-medium-load.json`: chi phí so theo cách tính của bảng tính (h_tk, chiều dài mép khuôn 1 m/m², hạng mục cố định nhập như dòng `user:`, bỏ cắt khe – U-15, phương án C). Tiêu chí P4 "tìm lại phương án rẻ nhất" là TB-4 (TB-3 khi giới hạn tỷ lệ ≤ 0,90, TB-2 khi ≤ 0,87); `packages/optimizer/test/golden/g4-optimizer.test.ts` khóa tiêu chí này (25/12/2026).
@@ -40,6 +42,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - Đơn giá luôn kèm nguồn, kỳ công bố, ngày hiệu lực; không có thì đánh dấu giả định.
 - Giao diện: màu, phông, bề mặt chỉ lấy từ packages/ui (tokens.css đã duyệt); không viết mã màu trong apps/web (ESLint chặn). Kết luận đạt/không đạt lấy từ verdict của lõi, UI không tự so tỷ lệ. Xem docs/decisions/0003-p3-ui-foundation.md.
 - `packages/optimizer` không phụ thuộc tiêu chuẩn (không import tccs39 trong src/): dùng lại cho TCCS 38. Đạt/không đạt lấy từ hàm đánh giá của nơi gọi; thiếu đơn giá thì không xếp hạng, không coi là 0 đ.
+- `packages/report` chỉ trình bày kết quả của lõi, không tự tính hay tự kết luận; hồ sơ không được lộ mã việc nội bộ (U-xx), ô bảng tính, ngày chốt (test quét). Thuyết minh nộp không nhắc phần mềm, phiên bản lõi hay bảng tra; lưu ý đó chỉ hiện trên màn hình; Excel thẩm tra để phiên bản và cột đối chiếu ngoài vùng in (anh Yan, 27/12/2026). Màu, phông, cỡ chữ của Word, Excel lấy từ `src/brand.ts` (brand guideline, anh Yan, 27/12/2026; ADR 0007 mục 13), trùng token `--print-*`; logo, tên đơn vị là dữ liệu người dùng nhập, không đưa vào repo. Ký hiệu vật liệu lấy từ `src/hatches.ts` theo mẫu đã duyệt, không tự vẽ mẫu mới. Đổi công thức lõi thì sửa cả công thức Excel (`src/tccs39/workbook.ts`) đến khi `pnpm test:recalc` xanh.
 - Toán đồ (TCCS 38) chỉ lấy từ packages/nomograms; mọi thay đổi dữ liệu toán đồ phải chạy lại test đối chiếu Ví dụ D.1, D.2.
 
 ## Bảo mật và bản quyền (repo sẽ chuyển public)
@@ -58,7 +61,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 
 ## Quy trình
 - Một đầu việc = một thread = một nhánh = một PR. Tối đa 2–3 luồng song song, không hai luồng cùng sửa một module lõi.
-- CI có hai check, cả hai phải xanh trước khi review: "Lint, typecheck, unit" (job id `verify`: lint, typecheck, unit, rồi độ phủ tccs39 ≥ 95% chạy toàn bộ test nên golden đỏ cũng làm check này đỏ) và "Golden (G1–G6)". Trên GitHub không có check nào tên "verify"; `pnpm verify` là lệnh chạy cục bộ.
+- CI có bốn check, cả bốn phải xanh trước khi review: "XLSX tính lại (LibreOffice)", "Web (build, E2E)" và hai check bắt buộc của ruleset: "Lint, typecheck, unit" (job id `verify`: lint, typecheck, unit, rồi độ phủ tccs39 ≥ 95% chạy toàn bộ test nên golden đỏ cũng làm check này đỏ) và "Golden (G1–G6)". Trên GitHub không có check nào tên "verify"; `pnpm verify` là lệnh chạy cục bộ.
 - Review độc lập (agent khác, không phải agent viết code): đúng tiêu chuẩn, golden, chất lượng code. Tối đa 2 vòng sửa; vướng tiêu chuẩn hoặc golden thì hỏi kỹ sư, không tự quyết.
 - Kết thúc giai đoạn: cập nhật mục "Trạng thái" của docs/plan.md, docs/decisions/0002 và mục "Hiện trạng" ở trên (mục nào đã chốt ghi ngày và người chốt).
 - Kỹ sư (anh Yan) duyệt và merge bằng squash. Khi báo sẵn sàng merge, soạn sẵn:
@@ -70,6 +73,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - pnpm test — toàn bộ test (unit + golden)
 - pnpm test:unit — unit, schema data/golden (phải luôn xanh)
 - pnpm test:golden — chỉ golden (G1, G2, G2b, G3 + biến thể, G3m, G4, G5, G6 phải xanh)
+- pnpm test:recalc — Excel thẩm tra tính lại bằng LibreOffice, so với lõi (bỏ qua khi máy không có soffice; job CI "XLSX tính lại (LibreOffice)")
 - pnpm test:coverage — toàn bộ test kèm độ phủ tccs39 (ngưỡng 95% dòng lệnh)
 - pnpm lint && pnpm typecheck
 - pnpm verify — lint + typecheck + unit + golden (chạy cục bộ trước khi đẩy)

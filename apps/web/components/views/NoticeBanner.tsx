@@ -11,7 +11,7 @@ const LABEL = { pass: "Thông tin", near: "Lưu ý", fail: "Cảnh báo" } as co
 
 export function NoticeBanner({ notice, onClose }: { notice: Notice; onClose?: () => void }) {
   return (
-    <div role="status" className="glass rounded-card flex items-start gap-3 p-4 text-dense" data-testid="notice">
+    <div role="status" className="glass rounded-card flex print:hidden items-start gap-3 p-4 text-dense" data-testid="notice">
       <StatusBadge status={notice.tone} label={LABEL[notice.tone]} />
       <div className="grid flex-1 gap-1">
         <p className="font-semibold text-ink">{notice.title}</p>

@@ -12,6 +12,7 @@
     "test": "vitest run",
     "test:golden": "vitest run --project golden",
     "test:unit": "vitest run --project unit",
+    "test:recalc": "vitest run --project recalc",
     "test:coverage": "vitest run --coverage",
     "lint": "eslint .",
     "typecheck": "tsc -b && pnpm --filter @kiemtoan/web typecheck",
