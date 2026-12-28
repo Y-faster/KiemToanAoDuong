@@ -89,7 +89,9 @@ describe("Thuyết minh áo đường cứng", () => {
       const loads = buildRigidMemo(oldAsphaltReport("B_fwd", (d) => ({ ...d, points: d.points.map((p, i) => ({ ...p, loadKN: i % 2 === 0 ? 40 : 60 })) })));
       expect(has(loads, "lực đo từng điểm xem phụ lục")).toBe(true);
       expect(has(loads, "Lực đo (kN)")).toBe(true);
-      expect(has(buildRigidMemo(oldAsphaltReport("B_fwd")), "Lực đo (kN)")).toBe(false);
+      const same = buildRigidMemo(oldAsphaltReport("B_fwd", (d) => ({ ...d, points: d.points.map((p) => ({ ...p, loadKN: 50 })) })));
+      expect(has(same, "Lực đo (kN)")).toBe(false);
+      expect(has(same, "lực đo 50 kN")).toBe(true);
     });
     it("lý trình làm tròn lên đủ 1000 m thì sang km kế tiếp", () => {
       expect(chainageText(999.996)).toBe("Km1+000");
