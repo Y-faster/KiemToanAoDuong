@@ -254,11 +254,14 @@ describe("kiểm toán tấm trên mặt đường nhựa cũ (KB3)", () => {
     expect(pavementInputSchema.safeParse({ ...g1, E0: null }).success).toBe(false);
   });
 
-  it("cấu tạo móng không kết luận, kỹ sư xác nhận; khối lượng không có móng; khe nối như móng có chất liên kết", () => {
+  it("cấu tạo móng không kết luận, kỹ sư xác nhận; khối lượng không có móng; cắt khe dọc 1/4·h do kỹ sư chọn", () => {
     const c = checkConstructive({ ...over(200), Ne: 5e6 }, { designLife: 20, eta: 0.35, maxAxleLoad: 100 });
     expect([c.values.baseCheck, c.values.subbaseCheck, c.values.hbCheck, c.values.interlayerCheck]).toEqual(["not-evaluated", "not-evaluated", "not-evaluated", "not-required"]);
     expect(c.warnings.map((w) => w.code)).toContain("OLD-BASE");
     expect(rigidQuantities(over(200)).some((q) => /^(base|subbase|separation|tack)/.test(q.work))).toBe(false);
-    expect(designJoints(over(200)).values.longitudinalCutDepth.ratio).toBe(0.4);
+    const joints = designJoints(over(200));
+    expect(joints.values.longitudinalCutDepth.ratio).toBe(0.25);
+    expect(joints.warnings.map((w) => w.code)).toContain("OLD-LONG-CUT");
+    expect(joints.warnings.map((w) => w.code)).not.toContain("U-06");
   });
 });

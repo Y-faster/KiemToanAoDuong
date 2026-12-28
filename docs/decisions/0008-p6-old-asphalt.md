@@ -24,7 +24,7 @@ Không có hồ sơ đo võng thực tế để đối chiếu.
 13. Phần mềm đánh dấu tối đa hai điểm nghi sai số thô mỗi đoạn (`outlier.suggestMaxPoints`); kỹ sư quyết định loại hay giữ. Đoạn yếu ngắn bị gộp vẫn nêu riêng thành "đoạn yếu cục bộ".
 14. Mỗi bảng chỉ một phương pháp đo. Mô đun E_đh của TCVN 8867 không thay cho E_t.
 15. Tối ưu cho phương án cải tạo chỉ đổi f_r, h_c. Độ nhạy đổi E_t thay cho E_0.
-16. Chiều sâu cắt khe dọc trên mặt đường nhựa cũ lấy như móng có gia cố (0,4·h), chờ anh Yan xác nhận: Điều 6.1.2 không nói về mặt đường cũ.
+16. Chiều sâu cắt khe dọc giả trên mặt đường nhựa cũ lấy 1/4·h (anh Yan chọn 28/12/2026). Điều 6.1.2 không nói về mặt đường cũ, chỉ nêu 1/3 (cấp phối đá dăm) và 2/5 (móng gia cố); 1/4 thấp hơn cả hai nên lõi gắn cờ nhận định và cảnh báo OLD-LONG-CUT. Trị số ở `deflection-processing.json`.
 17. File dự án phiên bản 4 thêm bảng đo võng; vẫn đọc phiên bản 1–3.
 
 ## Kiểm chứng
@@ -33,5 +33,4 @@ Không có hồ sơ đo võng thực tế để đối chiếu.
 - Nhãn "chưa đối chiếu hồ sơ thực tế" hiện trên màn hình và ngoài vùng in của Excel thẩm tra. Thuyết minh nộp không nhắc phần mềm (ADR 0007 mục 11) nên không in nhãn này.
 
 ## Còn mở
-- Chiều sâu cắt khe dọc trên mặt đường nhựa cũ (mục 16) chờ anh Yan xác nhận.
 - Đối chiếu với một hồ sơ đo võng thật khi có.

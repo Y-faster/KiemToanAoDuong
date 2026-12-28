@@ -160,6 +160,7 @@ export const deflectionProcessingSchema = dataFile(
     ),
     seasonNote: src,
     reliabilityK: z.array(z.strictObject({ roadClasses: z.array(roadClass).min(1), K: z.number(), source: src })),
+    longitudinalCutDepth: z.strictObject({ ratio: z.number().positive(), engineeringJudgment: z.literal(true), source: src, note }),
     sections: z.strictObject({
       minLengthM: z.number(),
       minPointsPerLane: z.number().int(),

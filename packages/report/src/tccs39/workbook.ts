@@ -198,7 +198,7 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
     quantity: new Sheet(wb, QUANTITY, [52, 10, 14, 16, 16, 60], cached),
     tables: new Sheet(wb, TABLES, [34, 16, 16, 16, 40, 12, 12, 12, 12, 12], cached)
   };
-  tablesSheet(sheets.tables, data);
+  tablesSheet(sheets.tables, data, r.input.base.type === "old-asphalt");
   inputSheet(sheets.input, r, data);
   if (sheets.traffic !== null && r.traffic !== null) trafficSheet(sheets.traffic, r.traffic, r.trafficAlerts);
   if (sheets.deflection !== null && r.deflection !== null) deflectionSheet(sheets.deflection, r, r.deflection, data);
@@ -219,7 +219,7 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
 
 // --- Bảng tra --------------------------------------------------------------------------------------
 
-function tablesSheet(s: Sheet, data: Tccs39Data): void {
+function tablesSheet(s: Sheet, data: Tccs39Data, oldAsphalt: boolean): void {
   s.title("Bảng tra và hệ số TCCS 39:2022/TCĐBVN", "Chỉ gồm các giá trị file này dùng để tính lại.");
   const pairs = (title: string, head: string, rows: ReadonlyArray<readonly [string, number]>, name: string, source: string) => {
     s.section(title);
@@ -300,11 +300,11 @@ function tablesSheet(s: Sheet, data: Tccs39Data): void {
     s.row++;
   }
   s.row++;
-  detailTables(s, data);
+  detailTables(s, data, oldAsphalt);
 }
 
 /** Điều kiện cấu tạo và khe nối; 1 = có, 0 = không. Cột E để căn cứ cho mọi bảng. */
-function detailTables(s: Sheet, data: Tccs39Data): void {
+function detailTables(s: Sheet, data: Tccs39Data, oldAsphalt: boolean): void {
   type Column = readonly [head: string, id: string];
   const table = (title: string, id: string, columns: readonly Column[], rows: ReadonlyArray<readonly [key: string, ...values: number[]]>, source: string) => {
     const colOf = (i: number) => (i < 3 ? i + 2 : i + 3); // B, C, D rồi F trở đi, chừa cột E ghi căn cứ
@@ -414,6 +414,7 @@ function detailTables(s: Sheet, data: Tccs39Data): void {
   const long = coefficient(data, "longitudinalCutDepthRatio");
   put("Cắt khe dọc, móng hạt", long.cases.granular, "h", long.source, "khe_doc_hat");
   put("Cắt khe dọc, móng có chất liên kết", long.cases.bound, "h", long.source, "khe_doc_lienket");
+  if (oldAsphalt) put("Cắt khe dọc, mặt đường nhựa cũ", data.deflectionProcessing.longitudinalCutDepth.ratio, "h", "Kỹ sư chọn; Điều 6.1.2 không quy định", "khe_doc_nhuacu");
   const stop = coefficient(data, "constructionJointCutDepthRatio");
   put("Cắt khe ngừng thi công, từ", stop.min, "h", stop.source, "khe_ngung_min");
   put("Cắt khe ngừng thi công, đến", stop.max, "h", stop.source, "khe_ngung_max");
@@ -1139,7 +1140,8 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   const dowels = `OR(${lookup("bang_qm", "thanh_tl", "quy_mo")}=1,thanh_tl_chon="${YES}")`;
   cut("Chiều sâu cắt khe co giả", (e) => `IF(${dowels},khe_co_tl_${e},khe_co_${e})`, j.contractionCutDepth.minMm, j.contractionCutDepth.maxMm, "cat_khe_co", jt("cắt khe co"));
   const long = j.longitudinalCutDepth.depthMm;
-  cut("Chiều sâu cắt khe dọc giả", () => `IF(loai_mong="${BASE_TYPE_LABEL.granular}",khe_doc_hat,khe_doc_lienket)`, long, long, "cat_khe_doc", jt("cắt khe dọc"));
+  const longCut = `IF(loai_mong="${BASE_TYPE_LABEL.granular}",khe_doc_hat,khe_doc_lienket)`;
+  cut("Chiều sâu cắt khe dọc giả", () => (input.base.type === "old-asphalt" ? `IF(loai_mong="${OLD_ASPHALT}",khe_doc_nhuacu,${longCut})` : longCut), long, long, "cat_khe_doc", jt("cắt khe dọc"));
   cut("Chiều sâu cắt khe ngừng", (e) => `khe_ngung_${e}`, j.constructionJoint.cutDepth.minMm, j.constructionJoint.cutDepth.maxMm, "cat_khe_ngung", jt("cắt khe ngừng"));
   // Kích thước thanh tra Bảng 5, 6 theo h và B: chỉ đúng cho số liệu gốc, đổi h hoặc B thì báo phải tra lại bảng.
   const text = (name: string, value: string, clause: string) => {
