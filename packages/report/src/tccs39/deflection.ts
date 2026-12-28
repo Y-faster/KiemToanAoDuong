@@ -1,3 +1,4 @@
+import { compareClose } from "@kiemtoan/pave-common";
 import type { DeflectionInput } from "@kiemtoan/tccs39";
 import { verbatim, type Block, type Cell } from "../document.js";
 import { entered, fixed, num, ratioText, upTo } from "../format.js";
@@ -19,10 +20,16 @@ const center = (text: string, tone: Cell["tone"] = "normal"): Cell => ({ text, a
 /** Lý trình theo mét: 1512,5 → "Km1+512,5". */
 export function chainageText(metres: number): string {
   const sign = metres < 0 ? "−" : "";
-  const abs = Math.abs(metres);
+  // Làm tròn trước khi tách km để 999,996 m không thành "Km0+1.000".
+  const abs = Math.round(Math.abs(metres) * 100) / 100;
   const km = Math.floor(abs / 1000);
   const rest = abs - km * 1000;
   return `${sign}Km${km}+${num(rest, { minimumIntegerDigits: 3, maximumFractionDigits: 2 })}`;
+}
+
+/** FWD có điểm đo ở lực khác lực chung của bảng. */
+function hasPointLoads({ measurement: m, points }: DeflectionReport["input"]): boolean {
+  return m.method === "fwd" && points.some((p) => p.loadKN !== undefined && !compareClose(p.loadKN, m.loadKN, { rel: 1e-9 }).ok);
 }
 
 export function correctionText({ input: d, result }: DeflectionReport): { load: string; temperature: string; season: string } {
@@ -30,13 +37,15 @@ export function correctionText({ input: d, result }: DeflectionReport): { load: 
   const m = d.measurement;
   const load =
     m.method === "fwd"
-      ? `Quy tuyến tính về 50 kN; lực đo ${entered(m.loadKN)} kN, bản ép bán kính ${entered(m.plateRadius * 1000)} mm`
+      ? `Quy tuyến tính về 50 kN; lực đo ${hasPointLoads(d) ? "từng điểm xem phụ lục số liệu đo" : `${entered(m.loadKN)} kN`}, bản ép bán kính ${entered(m.plateRadius * 1000)} mm`
       : m.axle === undefined
         ? "K_q = 1 (coi là xe đo tiêu chuẩn)"
         : `1/K_q = ${fixed(first?.loadFactor ?? 1, 4)}; trục ${entered(m.axle.loadKN)} kN, vệt bánh đôi ${entered(m.axle.contactAreaCm2)} cm²`;
   const t = d.temperature;
   const temperature =
-    t.mode === "formula"
+    t.mode === "formula" && result.warnings.some((w) => w.code === "KT-THIN")
+      ? `K_t = 1; lớp nhựa cũ dày ${entered(t.asphaltThickness * 100)} cm, TCVN 8867:2011 mục 5.2.2 không yêu cầu đo nhiệt độ`
+      : t.mode === "formula"
       ? `K_t theo nhiệt độ từng điểm, lớp nhựa cũ dày ${entered(t.asphaltThickness * 100)} cm`
       : t.mode === "manual"
         ? `K_t = ${entered(t.factor)}; ${verbatim(t.source)}`
@@ -117,6 +126,8 @@ export function sectionCheckBlocks({ values: v }: RigidReportInput["strength"]):
 /** Toàn bộ điểm đo, kể cả điểm đã loại (phụ lục). */
 export function pointsTable({ input, result }: DeflectionReport): Block[] {
   const withTemperature = input.points.some((p) => p.temperature !== undefined);
+  const withLoad = hasPointLoads(input);
+  const load = new Map(input.points.map((p) => [p.chainage, p.loadKN ?? (input.measurement.method === "fwd" ? input.measurement.loadKN : undefined)]));
   const temperature = new Map(input.points.map((p) => [p.chainage, p.temperature]));
   const outliers = result.sections.flatMap((s) => {
     const o = s.outlier;
@@ -129,14 +140,16 @@ export function pointsTable({ input, result }: DeflectionReport): Block[] {
     ...(outliers.length === 0 ? [] : [{ kind: "bullets" as const, items: outliers }]),
     {
       kind: "table",
-      head: ["Lý trình", "Độ võng đo", ...(withTemperature ? ["Nhiệt độ (°C)"] : []), "Hệ số tải", "K_t", "K_m", "Độ võng tính toán", "Đoạn"],
-      widths: withTemperature ? [18, 12, 12, 11, 11, 11, 13, 12] : [21, 14, 13, 13, 12, 15, 12],
+      head: ["Lý trình", "Độ võng đo", ...(withTemperature ? ["Nhiệt độ (°C)"] : []), ...(withLoad ? ["Lực đo (kN)"] : []), "Hệ số tải", "K_t", "K_m", "Độ võng tính toán", "Đoạn"],
+      widths: withTemperature ? (withLoad ? [17, 11, 11, 10, 10, 10, 9, 12, 10] : [18, 12, 12, 11, 11, 11, 13, 12]) : withLoad ? [18, 12, 12, 11, 11, 11, 13, 12] : [21, 14, 13, 13, 12, 15, 12],
       rows: result.points.map((p) => {
         const T = temperature.get(p.chainage);
+        const P = load.get(p.chainage);
         return [
           chainageText(p.chainage),
           center(entered(p.measured)),
           ...(withTemperature ? [center(T === undefined ? "–" : entered(T))] : []),
+          ...(withLoad ? [center(P === undefined ? "–" : entered(P))] : []),
           center(fixed(p.loadFactor, 4)),
           center(fixed(p.Kt, 4)),
           center(upTo(p.Km, 4)),

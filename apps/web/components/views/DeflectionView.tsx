@@ -5,7 +5,7 @@ import { DEFLECTION_METHOD_LABEL, OLD_SURFACE_LABEL, chainageText } from "@kiemt
 import { Button, ClauseHint, NumberField, Panel, StatusBadge, Sym, TabsList, TabsPanel, TabsRoot, TabsTab, cn, formatNumber } from "@kiemtoan/ui";
 import { ClipboardPaste, Plus, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
-import { evaluateDeflection, parseBoundaries, parsePastedPoints, suggestBoundaries, type DeflectionEvaluation } from "../../lib/deflection";
+import { effectiveModes, evaluateDeflection, parseBoundaries, parsePastedPoints, suggestBoundaries, type DeflectionEvaluation } from "../../lib/deflection";
 import { SEASON_MODE_LABEL, SEASON_MONTHS_LABEL, SEASON_REGION_LABEL, SEASON_SURFACE_LABEL, TEMPERATURE_MODE_LABEL, fieldLabel } from "../../lib/labels";
 import { newDeflection, newId, type DeflectionDraft, type DeflectionPointDraft, type Project, type Segment } from "../../lib/model";
 import { formatRoute } from "../../lib/route";
@@ -36,8 +36,12 @@ const n = (x: number, digits = 2) => formatNumber(x, { maximumFractionDigits: di
 export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; project: Project; segment: Segment }) {
   const data = useMemo(() => loadTccs39Data().deflectionProcessing, []);
   const d = useMemo(() => segment.deflection ?? newDeflection(), [segment.deflection]);
-  const onChange = (next: DeflectionDraft) => ctx.dispatch({ type: "update-segment", projectId: project.id, segmentId: segment.id, patch: { deflection: next } });
   const { invalid, onFieldError, onRemapErrors } = useFieldErrors();
+  const onChange = (next: DeflectionDraft) => {
+    // Điểm đo đầu đổi thì ô ranh giới dựng lại từ số đã lưu, nên bỏ lỗi của chữ đang gõ dở.
+    if (next.points[0]?.id !== d.points[0]?.id) onFieldError("boundaries", null);
+    ctx.dispatch({ type: "update-segment", projectId: project.id, segmentId: segment.id, patch: { deflection: next } });
+  };
   const { roadClass } = segmentRoad(segment);
   const evaluation = useMemo(() => evaluateDeflection(segment.deflection, roadClass), [segment.deflection, roadClass]);
   const suggestions: SuggestionMap = {
@@ -48,6 +52,7 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
   };
   const { bind, field } = useNumberBinding<DeflectionDraft>(suggestions, onChange, onFieldError);
   const fwd = d.method === "fwd";
+  const { temperatureMode, seasonMode } = effectiveModes(d);
   const temperatureModes = options(TEMPERATURE_MODE_LABEL, fwd ? ["manual", "none"] : ["formula", "manual", "none"]);
   const seasonModes = options(SEASON_MODE_LABEL, fwd ? ["manual", "none"] : ["table", "manual", "none"]);
   /** Đổi lựa chọn làm một số ô biến mất: bỏ lỗi đang gõ của các ô đó. */
@@ -66,7 +71,7 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
               onChange={(method) => {
                 hide("loadKN", "plateRadius", "axleLoadKN", "contactAreaCm2", "asphaltThickness");
                 onRemapErrors((p) => (/^points\.\d+\.loadKN$/.test(p) ? null : p));
-                onChange({ ...d, method, ...(method === "fwd" ? { temperatureMode: d.temperatureMode === "formula" ? "none" : d.temperatureMode, seasonMode: d.seasonMode === "table" ? "none" : d.seasonMode } : {}) });
+                onChange({ ...d, method });
               }}
               hint={<ClauseHint clause="Điều 8.3.4">Mỗi bảng một phương pháp, một làn. FWD dùng BT (17), cần Benkelman dùng BT (18).</ClauseHint>}
             />
@@ -85,7 +90,7 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
             )}
             <SelectField
               label="Hiệu chỉnh nhiệt độ về 30 °C"
-              value={d.temperatureMode}
+              value={temperatureMode}
               options={temperatureModes}
               onChange={(mode) => {
                 hide("asphaltThickness", "Kt");
@@ -93,8 +98,8 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
               }}
               hint={<ClauseHint clause="TCVN 8867 Phụ lục D">{data.temperature.note}</ClauseHint>}
             />
-            {d.temperatureMode === "formula" && <NumberField label="Tổng chiều dày lớp nhựa cũ" unit="cm" factor={100} required {...field("asphaltThickness", d.asphaltThickness, (asphaltThickness) => ({ ...d, asphaltThickness }))} />}
-            {d.temperatureMode === "manual" && (
+            {temperatureMode === "formula" && <NumberField label="Tổng chiều dày lớp nhựa cũ" unit="cm" factor={100} required {...field("asphaltThickness", d.asphaltThickness, (asphaltThickness) => ({ ...d, asphaltThickness }))} />}
+            {temperatureMode === "manual" && (
               <>
                 <NumberField label={<>Hệ số nhiệt độ <Sym sub="t">K</Sym></>} required {...bind("Kt", d.Kt, (Kt) => ({ ...d, Kt }))} />
                 <TextField label="Nguồn hệ số K_t" value={d.KtSource} onChange={(KtSource) => onChange({ ...d, KtSource })} />
@@ -102,7 +107,7 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
             )}
             <SelectField
               label="Hiệu chỉnh về mùa bất lợi"
-              value={d.seasonMode}
+              value={seasonMode}
               options={seasonModes}
               onChange={(mode) => {
                 hide("Km");
@@ -110,14 +115,14 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
               }}
               hint={<ClauseHint clause="TCVN 8867 Bảng D.2">{data.seasonNote}</ClauseHint>}
             />
-            {d.seasonMode === "table" && (
+            {seasonMode === "table" && (
               <>
                 <SelectField label="Vùng" value={d.seasonRegion} options={REGIONS} required onChange={(seasonRegion) => onChange({ ...d, seasonRegion })} />
                 <SelectField label="Tình trạng mặt đường khi đo" value={d.seasonSurface} options={SEASON_SURFACES} required onChange={(seasonSurface) => onChange({ ...d, seasonSurface })} />
                 <SelectField label="Tháng đo" value={d.seasonMonths} options={MONTHS} required onChange={(seasonMonths) => onChange({ ...d, seasonMonths })} />
               </>
             )}
-            {d.seasonMode === "manual" && (
+            {seasonMode === "manual" && (
               <>
                 <NumberField label={<>Hệ số mùa <Sym sub="m">K</Sym></>} required {...bind("Km", d.Km, (Km) => ({ ...d, Km }))} />
                 <TextField label="Nguồn hệ số K_m" value={d.KmSource} onChange={(KmSource) => onChange({ ...d, KmSource })} />

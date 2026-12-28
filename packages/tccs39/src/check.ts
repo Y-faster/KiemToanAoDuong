@@ -98,7 +98,7 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
   if (inp.base.type !== "old-asphalt") return checkSection(inp, data, null);
 
   // KB3: kiểm toán riêng từng đoạn đồng nhất, lấy đoạn bất lợi nhất làm kết quả chung.
-  const results = inp.base.sections.map((section) => ({ section, result: checkSection(inp, data, section) }));
+  const results: SectionRun[] = inp.base.sections.map((section) => ({ section, result: checkSection(inp, data, section) }));
   const worst = (r: PavementResult): number => Math.max(r.values.dk1Ratio, r.values.dk2Ratio);
   const governing = results.reduce((a, b) => (worst(b.result) > worst(a.result) ? b : a));
   const sections = results.map(({ section, result: { values: v } }): SectionCheck => ({
@@ -122,7 +122,23 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
     strengthOk: v.strengthOk
   }));
   // Đoạn có tỷ lệ lớn nhất cũng là đoạn quyết định đạt hay không đạt, nên strengthOk của nó là kết luận chung.
-  return { ...governing.result, values: { ...governing.result.values, sections, governingSection: governing.section.name } };
+  return {
+    ...governing.result,
+    values: { ...governing.result.values, sections, governingSection: governing.section.name },
+    warnings: sectionWarnings(governing, results)
+  };
+}
+
+interface SectionRun {
+  section: { name: string; Et: number };
+  result: PavementResult;
+}
+
+/** Cảnh báo của đoạn quyết định, thêm cảnh báo chỉ có ở đoạn khác (ví dụ σ_tmax âm ở đoạn yếu) kèm tên đoạn. */
+function sectionWarnings(governing: SectionRun, results: readonly SectionRun[]): CalcWarning[] {
+  const codes = new Set(governing.result.warnings.map((w) => w.code));
+  const others = results.flatMap(({ section, result }) => result.warnings.filter((w) => !codes.has(w.code)).map((w) => ({ ...w, message: `${section.name}: ${w.message}` })));
+  return [...governing.result.warnings, ...others];
 }
 
 /** Một lần kiểm toán; `measured` là đoạn có E_t từ đo võng (KB3), null khi E_t tính từ các lớp móng và nền. */

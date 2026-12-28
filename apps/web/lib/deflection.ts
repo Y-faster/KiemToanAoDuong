@@ -16,6 +16,12 @@ export const UNVERIFIED_NOTE = "Phần cải tạo mặt đường nhựa cũ m�
 export type DeflectionBuild = { ok: true; input: DeflectionInput } | { ok: false; missing: string[]; issues: InputIssue[] };
 type RoadClass = DeflectionInput["roadClass"];
 
+/** Cách hiệu chỉnh đang áp dụng. CT (D.1), Bảng D.2 chỉ cho cần Benkelman; đo FWD thì coi là chưa hiệu chỉnh, lựa chọn cũ vẫn giữ trong bản nháp. */
+export function effectiveModes(d: DeflectionDraft): Pick<DeflectionDraft, "temperatureMode" | "seasonMode"> {
+  if (d.method !== "fwd") return { temperatureMode: d.temperatureMode, seasonMode: d.seasonMode };
+  return { temperatureMode: d.temperatureMode === "formula" ? "none" : d.temperatureMode, seasonMode: d.seasonMode === "table" ? "none" : d.seasonMode };
+}
+
 /** Bản nháp → đầu vào lõi; thiếu ô nào báo ô đó. Ô của lựa chọn không dùng (ví dụ lực FWD khi đo cần) bị bỏ qua. */
 export function buildDeflection(d: DeflectionDraft | null, roadClass: RoadClass): DeflectionBuild {
   if (d === null) return { ok: false, missing: ["deflection"], issues: [] };
@@ -26,23 +32,24 @@ export function buildDeflection(d: DeflectionDraft | null, roadClass: RoadClass)
     return undefined;
   };
   const fwd = d.method === "fwd";
+  const { temperatureMode, seasonMode } = effectiveModes(d);
   need("method", d.method);
   const axleGiven = d.axleLoadKN !== null || d.contactAreaCm2 !== null;
   const measurement = fwd
     ? { method: "fwd", loadKN: need("loadKN", d.loadKN), plateRadius: need("plateRadius", d.plateRadius) }
     : { method: "benkelman", ...(axleGiven && d.method !== null ? { axle: { loadKN: need("axleLoadKN", d.axleLoadKN), contactAreaCm2: need("contactAreaCm2", d.contactAreaCm2) } } : {}) };
   const temperature =
-    d.temperatureMode === "formula"
-      ? { mode: d.temperatureMode, asphaltThickness: need("asphaltThickness", d.asphaltThickness) }
-      : d.temperatureMode === "manual"
-        ? { mode: d.temperatureMode, factor: need("Kt", d.Kt), source: need("KtSource", d.KtSource) }
-        : { mode: d.temperatureMode };
+    temperatureMode === "formula"
+      ? { mode: temperatureMode, asphaltThickness: need("asphaltThickness", d.asphaltThickness) }
+      : temperatureMode === "manual"
+        ? { mode: temperatureMode, factor: need("Kt", d.Kt), source: need("KtSource", d.KtSource) }
+        : { mode: temperatureMode };
   const season =
-    d.seasonMode === "table"
-      ? { mode: d.seasonMode, region: need("seasonRegion", d.seasonRegion), surface: need("seasonSurface", d.seasonSurface), months: need("seasonMonths", d.seasonMonths) }
-      : d.seasonMode === "manual"
-        ? { mode: d.seasonMode, factor: need("Km", d.Km), source: need("KmSource", d.KmSource) }
-        : { mode: d.seasonMode };
+    seasonMode === "table"
+      ? { mode: seasonMode, region: need("seasonRegion", d.seasonRegion), surface: need("seasonSurface", d.seasonSurface), months: need("seasonMonths", d.seasonMonths) }
+      : seasonMode === "manual"
+        ? { mode: seasonMode, factor: need("Km", d.Km), source: need("KmSource", d.KmSource) }
+        : { mode: seasonMode };
   if (d.points.length < 2) missing.push("points");
   const candidate = {
     roadClass,
@@ -123,11 +130,12 @@ const PASTE_COLUMNS = ["lý trình", "độ võng", "nhiệt độ", "lực đo"
 export function parsePastedPoints(text: string, method: DeflectionDraft["method"]): PasteResult {
   const rows = text
     .split(/\r?\n/)
-    .map((line, i) => ({ row: i + 1, cells: line.split(/\t|;| {2,}/).map((c) => c.trim()) }))
+    .map((line, i) => ({ row: i + 1, cells: line.split(line.includes("\t") ? "\t" : /;| {2,}/).map((c) => c.trim()) }))
     .filter((r) => r.cells.some((c) => c !== ""));
-  const first = rows.findIndex((r) => /\d/.test(r.cells[0] ?? ""));
+  // Chỉ dòng không có ô nào đọc được thành số mới là tiêu đề; dòng có số mà thiếu lý trình phải báo lỗi, không bỏ qua.
+  const first = rows.findIndex((r) => r.cells.some((c) => parseChainage(c) !== null || parseNumber(c).ok));
   const problems: string[] = [];
-  if (first < 0) return { ok: false, problems: ["Không thấy dòng số liệu nào. Cột đầu tiên phải là lý trình."] };
+  if (first < 0) return { ok: false, problems: ["Không thấy dòng số liệu nào. Cột đầu tiên là lý trình, cột sau là độ võng."] };
   const points = rows.slice(first).map(({ row, cells }): DeflectionPointDraft => {
     const columns = method === "fwd" ? 4 : 3;
     if (cells.slice(columns).some((c) => c !== "")) problems.push(`Dòng ${row}: thừa cột${method === "fwd" ? "" : " (cột lực đo chỉ dùng khi đo FWD)"}`);

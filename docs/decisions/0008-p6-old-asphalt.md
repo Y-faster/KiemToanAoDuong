@@ -1,6 +1,6 @@
 # ADR 0008: Tấm BTXM trên mặt đường nhựa cũ, E_t từ đo võng (P6, KB3)
 
-Ngày: 28/12/2026. Trạng thái: mục 1–10 anh Yan duyệt 28/12/2026; mục 11–16 là cách cài đặt.
+Ngày: 28/12/2026. Trạng thái: mục 1–10 anh Yan duyệt 28/12/2026; mục 11–17 là cách cài đặt.
 
 ## Bối cảnh
 TCCS 39:2022 Điều 8.3.4 chỉ cho BT (17)–(19) từ độ võng đại diện đến E_t, không nói cách xử lý số liệu đo. Phần thiếu lấy theo TCVN 8867:2011.
@@ -24,7 +24,8 @@ Không có hồ sơ đo võng thực tế để đối chiếu.
 13. Phần mềm đánh dấu tối đa hai điểm nghi sai số thô mỗi đoạn (`outlier.suggestMaxPoints`); kỹ sư quyết định loại hay giữ. Đoạn yếu ngắn bị gộp vẫn nêu riêng thành "đoạn yếu cục bộ".
 14. Mỗi bảng chỉ một phương pháp đo. Mô đun E_đh của TCVN 8867 không thay cho E_t.
 15. Tối ưu cho phương án cải tạo chỉ đổi f_r, h_c. Độ nhạy đổi E_t thay cho E_0.
-16. File dự án phiên bản 4 thêm bảng đo võng; vẫn đọc phiên bản 1–3.
+16. Chiều sâu cắt khe dọc trên mặt đường nhựa cũ lấy như móng có gia cố (0,4·h), chờ anh Yan xác nhận: Điều 6.1.2 không nói về mặt đường cũ.
+17. File dự án phiên bản 4 thêm bảng đo võng; vẫn đọc phiên bản 1–3.
 
 ## Kiểm chứng
 - Golden G7: số liệu giả định, agent độc lập tính lại từ tiêu chuẩn, không xem code; lệch ≤ 0,1%.

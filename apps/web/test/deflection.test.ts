@@ -57,6 +57,13 @@ describe("bảng đo võng của đoạn", () => {
     expect(ev.outcome?.ok === true && ev.outcome.result.warnings.map((w) => w.code)).toContain("AXLE-ASSUMED");
   });
 
+  it("đổi sang FWD rồi đổi lại: giữ cách hiệu chỉnh đã chọn", () => {
+    const d = draftOf("A_benkelman");
+    const fwd = buildDeflection({ ...d, method: "fwd", loadKN: 50, plateRadius: 0.15 }, null);
+    expect(fwd.ok && [fwd.input.temperature.mode, fwd.input.season.mode]).toEqual(["none", "none"]);
+    expect(d.temperatureMode).toBe("formula");
+  });
+
   it("cào bóc sau khi đo: lõi từ chối", () => {
     const ev = evaluateDeflection({ ...draftOf("A_benkelman"), milledAfterMeasurement: true }, null);
     expect(ev.outcome).toMatchObject({ ok: false, message: expect.stringContaining("phải đo lại") });
@@ -89,6 +96,11 @@ describe("dán số liệu từ Excel", () => {
     expect(parsePastedPoints("0\t32\n50\tabc\n100\t", "benkelman")).toEqual({ ok: false, problems: ["Dòng 2: độ võng “abc” không đọc được", "Dòng 3: độ võng để trống"] });
     expect(parsePastedPoints("0\t32\t27\t50", "benkelman")).toMatchObject({ ok: false, problems: [expect.stringContaining("thừa cột")] });
     expect(parsePastedPoints("ghi chú", "fwd").ok).toBe(false);
+    // Dòng đầu có số đo mà thiếu lý trình không được bỏ như dòng tiêu đề.
+    expect(parsePastedPoints("\t90\t27\n50\t32\t27", "benkelman")).toEqual({ ok: false, problems: ["Dòng 1: lý trình để trống"] });
+    expect(parsePastedPoints("đầu tuyến\t90\t27\n50\t32\t27", "benkelman").ok).toBe(false);
+    // Có tab thì dấu cách thừa cuối ô không tách thành cột mới.
+    expect(values("50\t32  \t27", "fwd")).toEqual([[50, 32, 27, null]]);
   });
   it("1.250 không đoán là 1,25 m hay 1250 m", () => {
     expect(parseChainage("1.250")).toBeNull();
@@ -203,6 +215,15 @@ describe("file dự án và hồ sơ của phương án cải tạo", () => {
     if (!r.ok) throw new Error(r.problems.join("; "));
     expect(r.input.deflection).toBeNull();
     expect(r.input.engine.data.map((d) => d.id)).not.toContain("deflection-processing");
+  });
+
+  it("cột tham khảo hệ số K theo cấp đường của chính phương án", () => {
+    const p = sampleProject();
+    const rehab = p.segments[1];
+    if (rehab === undefined) throw new Error("thiếu đoạn");
+    const other = { ...first(rehab), id: "khac", roadClass: "I" as const };
+    const r = buildReport(p, { ...rehab, alternatives: [first(rehab), other] }, first(rehab), reviewed());
+    expect(r.ok && r.input.deflection?.result.sections[0]?.reference?.K).toBe(1.3);
   });
 
   it("khi bảng tra đã soát: hồ sơ có số liệu đo võng, thiếu nguồn số liệu thì nhắc", () => {

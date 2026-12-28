@@ -1,6 +1,7 @@
 import { coefficient, sweepThickness, loadTccs39Data, type Tccs39Data } from "@kiemtoan/tccs39";
 import type { RigidReportInput } from "@kiemtoan/report";
 import { evaluateCost } from "./cost";
+import { evaluateDeflection } from "./deflection";
 import { overallVerdict, run } from "./evaluate";
 import { fieldLabel } from "./labels";
 import type { AlternativeDraft, Project, Segment } from "./model";
@@ -28,7 +29,9 @@ export function buildReport(project: Project, segment: Segment, alternative: Alt
   if (unreviewed.length > 0) return { ok: false, problems: unreviewed.map((f) => `Bảng tra chưa được kỹ sư soát: ${f.title}`) };
 
   const sources = evaluateSources(segment, data);
-  const { traffic, deflection } = sources;
+  const { traffic } = sources;
+  // Cột tham khảo hệ số K của TCVN 8867 theo cấp đường của chính phương án này; E_t không phụ thuộc cấp đường.
+  const deflection = evaluateDeflection(segment.deflection, alternative.roadClass, data);
   const { resolved, evaluation: ev, trafficAlerts, deflectionAlerts } = evaluateInSegment(alternative, sources, data);
   if (!ev.build.ok) return { ok: false, problems: [...ev.build.missing.map((m) => `Chưa nhập: ${fieldLabel(m)}`), ...ev.build.issues.map((i) => `${fieldLabel(i.path)}: ${i.message}`)] };
   const failed = [ev.strength, ev.constructive, ev.joints].flatMap((o) => (o !== null && !o.ok ? [o.message] : []));

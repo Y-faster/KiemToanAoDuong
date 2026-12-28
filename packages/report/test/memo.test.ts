@@ -7,7 +7,7 @@ import { docxBytes } from "../src/docx.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildRigidWorkbook, xlsxBytes } from "../src/tccs39/workbook.js";
-import { buildRigidMemo, parseInline, publicWording, sectionDrawing, sectionLayers, type ReportDocument, type RigidReportInput } from "../src/index.js";
+import { buildRigidMemo, chainageText, parseInline, publicWording, sectionDrawing, sectionLayers, type ReportDocument, type RigidReportInput } from "../src/index.js";
 import { CASES, goldenInput, goldenTraffic, oldAsphaltReport, report } from "./fixtures.js";
 
 const G3 = goldenInput("G3-sheet-current.json");
@@ -79,6 +79,21 @@ describe("Thuyết minh áo đường cứng", () => {
     it("thiếu số liệu đo võng thì không dựng hồ sơ", () => {
       expect(() => buildRigidMemo({ ...r, deflection: null })).toThrow(/đo võng/);
       expect(() => buildRigidWorkbook({ ...r, deflection: null })).toThrow(/đo võng/);
+    });
+    it("lớp nhựa mỏng hơn 5 cm: ghi K_t = 1, không ghi hiệu chỉnh theo nhiệt độ", () => {
+      const thin = buildRigidMemo(oldAsphaltReport("A_benkelman", (d) => ({ ...d, temperature: { mode: "formula", asphaltThickness: 0.03 } })));
+      expect(has(thin, "K_t = 1; lớp nhựa cũ dày 3 cm")).toBe(true);
+      expect(has(thin, "theo nhiệt độ từng điểm")).toBe(false);
+    });
+    it("FWD ghi lực riêng từng điểm: phụ lục có cột lực, mục 3 không ghi một lực chung", () => {
+      const loads = buildRigidMemo(oldAsphaltReport("B_fwd", (d) => ({ ...d, points: d.points.map((p, i) => ({ ...p, loadKN: i % 2 === 0 ? 40 : 60 })) })));
+      expect(has(loads, "lực đo từng điểm xem phụ lục")).toBe(true);
+      expect(has(loads, "Lực đo (kN)")).toBe(true);
+      expect(has(buildRigidMemo(oldAsphaltReport("B_fwd")), "Lực đo (kN)")).toBe(false);
+    });
+    it("lý trình làm tròn lên đủ 1000 m thì sang km kế tiếp", () => {
+      expect(chainageText(999.996)).toBe("Km1+000");
+      expect(chainageText(1012.5)).toBe("Km1+012,5");
     });
     it("nhãn chưa đối chiếu hồ sơ thực tế chỉ ở ngoài vùng in của Excel, không vào thuyết minh", () => {
       expect(has(doc, "chưa đối chiếu")).toBe(false);

@@ -53,7 +53,7 @@ export const FIELD_LABEL: Record<string, string> = {
   axleSpectrum: "Bảng phổ trục (chưa có nhóm trục nào)",
   vehicleMix: "Bảng thành phần xe (chưa có loại xe nào)",
   traffic: "Bảng quy đổi trục xe của đoạn",
-  oldAsphaltSections: "E_t từ bảng đo võng của đoạn (chưa có)",
+  oldAsphaltSections: "E_t từ bảng đo võng của đoạn (chưa có hoặc còn lỗi, xem màn Đo võng)",
   oldAsphaltEt: "Mô đun E_t của mặt đường nhựa cũ",
   deflection: "Bảng đo võng của đoạn",
   method: "Phương pháp đo",

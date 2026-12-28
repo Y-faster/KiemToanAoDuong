@@ -133,6 +133,9 @@ const squares = (xs: readonly number[]): number => {
   return sum(xs.map((x) => (x - m) ** 2));
 };
 
+/** Mọi giá trị bằng nhau (trong sai số dấu phẩy động): không xét được sai số thô. */
+const allEqual = (xs: readonly number[]): boolean => compareClose(Math.min(...xs), Math.max(...xs), EDGE).ok;
+
 /** Độ lệch chuẩn mẫu, mẫu số n − 1: TCVN 8867 CT (7). */
 export function sampleStd(xs: readonly number[]): number {
   if (xs.length < 2) throw new CalcError("INVALID_INPUT", "Cần ít nhất 2 điểm đo để tính độ lệch chuẩn", { n: xs.length });
@@ -163,6 +166,7 @@ export function axleFactor(loadKN: number, contactAreaCm2: number, data: Tccs39D
 export function temperatureFactor(T: number, surface: DeflectionInput["surface"], data: Tccs39Data = loadTccs39Data()): number {
   const t = data.deflectionProcessing.temperature;
   const denominator = t.A[surface] * (T / t.referenceC - 1) + 1;
+  if (!(denominator > 0)) throw new CalcError("INVALID_INPUT", `Nhiệt độ mặt đường ${T} °C nằm ngoài phạm vi của CT (D.1): hệ số K_t không dương. Kiểm tra lại số liệu nhiệt độ.`, { T });
   return 1 / denominator;
 }
 
@@ -171,7 +175,7 @@ export function outlierStatistic(values: readonly number[], k1: number, k2: numb
   const sorted = [...values].sort((a, b) => a - b);
   const rest = sorted.slice(k2, sorted.length - k1);
   const total = squares(sorted);
-  if (rest.length < 1 || !(total > 0)) throw new CalcError("INVALID_INPUT", "Không tính được L_k: hết điểm hoặc mọi điểm bằng nhau", { n: values.length, k1, k2 });
+  if (rest.length < 1 || allEqual(sorted)) throw new CalcError("INVALID_INPUT", "Không tính được L_k: hết điểm hoặc mọi điểm bằng nhau", { n: values.length, k1, k2 });
   return squares(rest) / total;
 }
 
@@ -183,7 +187,7 @@ export function outlierCritical(n: number, k: number, data: Tccs39Data = loadTcc
 
 function testOutliers(all: readonly number[], k1: number, k2: number, data: Tccs39Data): OutlierTest {
   const C = k1 + k2 < all.length ? outlierCritical(all.length, k1 + k2, data) : null;
-  if (C === null || !(squares(all) > 0)) return { k1, k2, L: null, C: null, verdict: "not-justified" };
+  if (C === null || allEqual(all)) return { k1, k2, L: null, C: null, verdict: "not-justified" };
   const L = outlierStatistic(all, k1, k2);
   return { k1, k2, L, C, verdict: L < C ? "justified" : "not-justified" };
 }
@@ -471,7 +475,7 @@ export function deflectionSections(input: DeflectionInput, data: Tccs39Data = lo
 
   if (short.length > 0) rec.warn({ code: "SECTION-SHORT", message: `${short.join(", ")} ngắn hơn ${dp.sections.minLengthM} m: thường nhập với đoạn kề, trừ đoạn quá yếu cần xử lý riêng.`, clause: "TCVN 8867:2011 mục F.2" });
   if (few.length > 0) rec.warn({ code: "FEW-POINTS", message: `${few.join(", ")} có ít hơn ${dp.sections.minPointsPerLane} điểm đo trên một làn: độ võng đại diện chưa đủ tin cậy.`, clause: "TCVN 8867:2011 mục 5.1.2.2" });
-  if (unjustified.length > 0) rec.warn({ code: "EXCLUDED-UNJUSTIFIED", message: `${unjustified.join(", ")}: các điểm đã loại không đủ căn cứ theo tiêu chuẩn loại trừ giá trị cực trị (L_k không nhỏ hơn C hoặc không phải giá trị cực trị). Khôi phục điểm đo hoặc ghi rõ lý do.`, clause: "TCVN 8867:2011 mục 6.1.3, Phụ lục E", engineeringJudgment: true });
+  if (unjustified.length > 0) rec.warn({ code: "EXCLUDED-UNJUSTIFIED", message: `${unjustified.join(", ")}: các điểm đã loại không đủ căn cứ theo tiêu chuẩn loại trừ giá trị cực trị (L_k không nhỏ hơn C, không phải giá trị cực trị, hoặc nhiều hơn số điểm Bảng E.1 cho phép xét). Khôi phục điểm đo hoặc ghi rõ lý do.`, clause: "TCVN 8867:2011 mục 6.1.3, Phụ lục E", engineeringJudgment: true });
   if (points.some((p) => p.suspect)) rec.warn({ code: "OUTLIER-SUSPECT", message: "Có điểm đo có thể là sai số thô, cần xem lại trước khi dùng. Điểm võng lớn cũng có thể là chỗ mặt đường yếu thật, khi đó giữ lại hoặc tách đoạn xử lý riêng.", clause: "TCVN 8867:2011 mục 6.1.3, Phụ lục E" });
   rec.warn({ code: "OLD-SURFACE-CONDITION", message: `Tình trạng mặt đường cũ do kỹ sư ghi nhận: ${inp.surfaceCondition}. TCCS 39 không quy định ngưỡng hư hỏng hay E_t tối thiểu; kỹ sư đánh giá việc đặt tấm trực tiếp.`, clause: "Điều 8.3.4", engineeringJudgment: true });
   return { points, sections, trace: rec.trace, warnings: rec.warnings };

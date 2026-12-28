@@ -70,6 +70,7 @@ describe("hiệu chỉnh từng điểm – TCVN 8867 CT (1)–(4), (D.1), Bản
 
   it("K_t = 1 ở 30 °C, lớn hơn 1 khi mặt đường nguội hơn", () => {
     expect(temperatureFactor(30, "dense")).toBe(1);
+    expect(errorOf(() => temperatureFactor(-60, "dense"))).toBe("INVALID_INPUT");
     expect(temperatureFactor(15, "dense")).toBeCloseTo(1 / (1 - 0.35 / 2), 12);
     expect(temperatureFactor(15, "other")).toBeCloseTo(1 / (1 - 0.3 / 2), 12);
   });
@@ -130,6 +131,17 @@ describe("số liệu không dùng được", () => {
 });
 
 describe("sai số thô – Phụ lục E", () => {
+  it("mọi số đo bằng nhau sau hiệu chỉnh: không gợi ý loại, không xác nhận điểm đã loại", () => {
+    const season = { mode: "manual" as const, factor: 1.14, source: "giả định" };
+    for (const v of [50, 47.3, 33.3]) {
+      const r = deflectionSections(survey(Array.from({ length: 7 }, () => v), { season }));
+      expect(r.points.some((p) => p.suspect)).toBe(false);
+      const input = survey(Array.from({ length: 7 }, () => v), { season });
+      const removed = deflectionSections({ ...input, points: input.points.map((p, i) => ({ ...p, excluded: i === 0 })) });
+      expect(removed.sections[0]?.outlier?.verdict).toBe("not-justified");
+    }
+  });
+
   it("tái lập ví dụ của tiêu chuẩn: 0,435 (k = 2) và 0,274 (k = 4), đều nhỏ hơn C", () => {
     expect(outlierStatistic(annexE, 2, 0)).toBeCloseTo(0.435, 3);
     expect(outlierStatistic(annexE, 2, 2)).toBeCloseTo(0.274, 3);
@@ -202,6 +214,13 @@ describe("chia đoạn đồng nhất – Phụ lục F", () => {
 });
 
 describe("kiểm toán tấm trên mặt đường nhựa cũ (KB3)", () => {
+  it("cảnh báo chỉ có ở đoạn không quyết định vẫn được nêu, kèm tên đoạn", () => {
+    const r = checkRigidPavement({ ...g1, L: 3.5, Pm: 150, slab: { ...g1.slab, hc: 0.26 }, E0: null, subbaseLayers: [], base: { type: "old-asphalt", sections: [{ name: "Đoạn 1", Et: 60 }, { name: "Đoạn 2", Et: 700 }] } });
+    expect(r.values.governingSection).toBe("Đoạn 2");
+    expect(r.warnings.find((w) => w.code === "U-10")?.message).toMatch(/^Đoạn 1: /);
+    expect(new Set(r.warnings.map((w) => w.code)).size).toBe(r.warnings.length);
+  });
+
   const over = (...Ets: number[]): PavementInput => ({ ...g1, base: { type: "old-asphalt", sections: Ets.map((Et, i) => ({ name: `Đoạn ${i + 1}`, Et })) }, subbaseLayers: [], E0: null });
 
   it("cùng E_t thì trùng kết quả mô hình 8.3 của móng hạt", () => {

@@ -68,3 +68,18 @@ test("phương án: kiểm toán mọi đoạn, chỉ rõ đoạn bất lợi nh
   await page.getByRole("link", { name: "Xuất hồ sơ" }).click();
   await expect(page.getByTestId("report-problems")).toContainText("đo võng");
 });
+
+test("đổi phương pháp đo rồi đổi lại không mất cách hiệu chỉnh; lỗi ranh giới không kẹt lại", async ({ page }) => {
+  await openRehab(page);
+  await page.getByRole("link", { name: "Mở bảng đo võng" }).click();
+  const before = await et(page, "Đoạn 1");
+  const method = page.getByLabel("Phương pháp đo");
+  await method.selectOption({ index: 1 });
+  await expect(page.getByLabel("Tổng chiều dày lớp nhựa cũ")).toHaveCount(0);
+  await method.selectOption({ index: 2 });
+  await expect.poll(() => et(page, "Đoạn 1")).toBe(before);
+  await page.locator('input[name="boundaries"]').fill("abc");
+  await expect(page.getByTestId("deflection-results")).not.toHaveAttribute("data-state", "ok");
+  await page.getByRole("button", { name: "Xóa điểm đo 1", exact: true }).click();
+  await expect(page.getByTestId("deflection-results")).toHaveAttribute("data-state", "ok");
+});
