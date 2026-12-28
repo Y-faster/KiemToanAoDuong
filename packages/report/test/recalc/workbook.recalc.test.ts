@@ -112,13 +112,12 @@ const recheck = (input: PavementInput, patch: { designLife?: number; eta?: numbe
 /** Ô của sheet Đo võng: cột `col` ở dòng điểm đo có lý trình `chainage`, hoặc ô "Từ" của đoạn thứ `section`. */
 const KB3 = oldAsphaltReport("A_benkelman");
 function surveyCell(find: { chainage: number; col: string } | { section: string }): string {
-  let row = 0;
   const label = "chainage" in find ? find.chainage : find.section;
   const all: number[] = [];
   buildRigidWorkbook(KB3).getWorksheet("Đo võng")?.eachRow((r, n) => {
     if (r.getCell(1).value === label) all.push(n);
   });
-  row = ("chainage" in find ? all.at(-1) : all[0]) ?? 0;
+  const row = ("chainage" in find ? all.at(-1) : all[0]) ?? 0;
   if (row === 0) throw new Error(String(label));
   return `Đo võng!${"chainage" in find ? find.col : "B"}${row}`;
 }

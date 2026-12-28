@@ -5,9 +5,13 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (P5 xong; cập nhật 27/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
+## Hiện trạng (P5 xong, P6 phần cải tạo xong; cập nhật 28/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
 - Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007), file nhập G8 và bộ đơn giá mẫu (ADR 0007, ADR 0005, phần bổ sung 27/12/2026), kiểm tra f_br tối thiểu theo Bảng 3 (U-16).
+- P6 phần cải tạo (KB3, ADR 0008): tấm BTXM trên mặt đường nhựa cũ, E_t từ đo võng. Chưa làm: phát hành nội bộ, hướng dẫn sử dụng.
 - Đã chốt, làm theo, không tự đổi:
+  - KB3 (28/12/2026, anh Yan; ADR 0008): W₀ = W̄ + 1,04·S_w cho mọi cấp đường, hệ số K của TCVN 8867 chỉ hiện tham khảo từ cấp III trở lên; gợi ý chia đoạn, loại điểm đo do kỹ sư xác nhận; móng làm mới giữa mặt đường cũ và tấm ngoài phạm vi; không tự đặt ngưỡng hư hỏng, E_t tối thiểu. Giao diện không cho nhập tay E_t.
+  - Nhãn "chưa đối chiếu hồ sơ thực tế" của KB3 giữ đến khi có dự án đo võng thật: hiện trên màn hình và ngoài vùng in của Excel, không in trong thuyết minh nộp.
+  - `data/deflection-processing.json` còn `reviewedByEngineer: false`: chặn xuất hồ sơ KB3, không chặn hồ sơ khác. Khi anh Yan ký: đổi cờ, sửa kỳ vọng ở `apps/web/e2e/dev-ui.spec.ts`, `deflection.spec.ts`.
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
   - U-11: n/3000 là đầu vào bắt buộc khi tính N_e theo phổ trục, không có mặc định.
   - Khối lượng BTXM /m² mặc định theo h_c (chiều dày kiểm toán); h_tk = h_c + 6 mm chỉ khi người dùng chọn.
@@ -33,7 +37,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
   Bộ hệ số hồi quy có nguồn riêng (a_t/b_t/c_t, 18621, 13739 và −1,04, 1,04, số mũ 16…) cũng nằm trong data/.
   Chỉ hằng số nằm trong thân một biểu thức (ví dụ 1,47·10⁻³ của BT 11, 0,70, 1,21) để trong code, ghi số hiệu biểu thức ngay cạnh.
 - Thiếu căn cứ → dừng và hỏi, không đoán. Không "làm cho test qua" bằng cách sửa golden.
-- Golden từ ví dụ tiêu chuẩn (G1, G2) có dung sai 0,5% vì ví dụ làm tròn trung gian; golden từ bảng tính (G2b, G3 và biến thể, G3m, G4, G5, G6) dung sai 0,1%.
+- Golden từ ví dụ tiêu chuẩn (G1, G2) có dung sai 0,5% vì ví dụ làm tròn trung gian; golden từ bảng tính (G2b, G3 và biến thể, G3m, G4, G5, G6) dung sai 0,1%; G7 (đo võng giả định, tính độc lập) 0,1%.
   Mục `errata` trong golden ghi chỗ ví dụ tự mâu thuẫn; làm theo `decision` đã ghi, cần đổi thì hỏi kỹ sư.
 - Đơn vị nội bộ: MPa, m, kN, °C/m. Quy đổi đơn vị chỉ ở UI (bảng tính nhập T_g theo °C/cm).
 - Phân biệt: theo TCCS / kỹ sư chọn trong khoảng cho phép / engineeringJudgment (ngoài TCCS).
@@ -72,7 +76,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 ## Lệnh
 - pnpm test — toàn bộ test (unit + golden)
 - pnpm test:unit — unit, schema data/golden (phải luôn xanh)
-- pnpm test:golden — chỉ golden (G1, G2, G2b, G3 + biến thể, G3m, G4, G5, G6 phải xanh)
+- pnpm test:golden — chỉ golden (G1, G2, G2b, G3 + biến thể, G3m, G4, G5, G6, G7 phải xanh)
 - pnpm test:recalc — Excel thẩm tra tính lại bằng LibreOffice, so với lõi (bỏ qua khi máy không có soffice; job CI "XLSX tính lại (LibreOffice)")
 - pnpm test:coverage — toàn bộ test kèm độ phủ tccs39 (ngưỡng 95% dòng lệnh)
 - pnpm lint && pnpm typecheck
