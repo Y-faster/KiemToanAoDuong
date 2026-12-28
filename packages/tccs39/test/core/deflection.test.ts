@@ -1,0 +1,245 @@
+import { CalcError, compareClose } from "@kiemtoan/pave-common";
+import { describe, expect, it } from "vitest";
+import {
+  axleFactor,
+  checkConstructive,
+  checkRigidPavement,
+  deflectionModulus,
+  deflectionSections,
+  designJoints,
+  outlierCritical,
+  outlierStatistic,
+  pavementInputSchema,
+  rigidQuantities,
+  sampleStd,
+  suggestSections,
+  sweepThickness,
+  temperatureFactor,
+  type DeflectionInput,
+  type PavementInput
+} from "../../src/index.js";
+import { readGoldenFile } from "../helpers/golden.js";
+
+const g1 = pavementInputSchema.parse(readGoldenFile("G1-B1.json").input);
+/** Ví dụ của Phụ lục E, TCVN 8867:2011. */
+const annexE = [0.28, 0.38, 0.58, 0.65, 0.73, 0.79, 0.8, 0.94, 0.95, 1.05, 1.15, 1.23, 1.28, 1.29, 1.52, 1.57, 1.59, 1.63, 2.31, 2.63];
+
+const survey = (values: readonly number[], patch: Partial<DeflectionInput> = {}, step = 50): DeflectionInput => ({
+  roadClass: "III",
+  measurement: { method: "benkelman" },
+  surface: "dense",
+  temperature: { mode: "none" },
+  season: { mode: "none" },
+  surfaceCondition: "không nứt",
+  milledAfterMeasurement: false,
+  points: values.map((deflection, i) => ({ chainage: i * step, deflection, excluded: false })),
+  boundaries: [],
+  ...patch
+});
+const fwd = (values: readonly number[], patch: Partial<DeflectionInput> = {}): DeflectionInput => survey(values, { measurement: { method: "fwd", loadKN: 50, plateRadius: 0.15 }, ...patch });
+const alternate = (n: number, mean: number, d: number): number[] => Array.from({ length: n }, (_, i) => mean + (i % 2 === 0 ? d : -d));
+const close = (a: number, b: number, rel = 1e-9): boolean => compareClose(a, b, { rel }).ok;
+const codes = (input: DeflectionInput): string[] => deflectionSections(input).warnings.map((w) => w.code);
+function errorOf(fn: () => unknown): string | undefined {
+  try {
+    fn();
+  } catch (e) {
+    return e instanceof CalcError ? e.code : "not-CalcError";
+  }
+  return undefined;
+}
+
+describe("E_t từ độ võng – BT (17), (18), (19)", () => {
+  it("W̄ = 60, S_w = 15: W_0 = 75,6; FWD 246,3 MPa, Benkelman 152,9 MPa", () => {
+    expect(close(deflectionModulus("fwd", 75.6), 18621 / 75.6)).toBe(true);
+    expect(deflectionModulus("fwd", 75.6)).toBeCloseTo(246.31, 2);
+    expect(deflectionModulus("benkelman", 75.6)).toBeCloseTo(152.86, 1);
+    expect(errorOf(() => deflectionModulus("fwd", 0))).toBe("INVALID_INPUT");
+  });
+
+  it("S_w dùng n − 1", () => {
+    expect(sampleStd([1, 3])).toBeCloseTo(Math.SQRT2, 12);
+    expect(errorOf(() => sampleStd([1]))).toBe("INVALID_INPUT");
+  });
+});
+
+describe("hiệu chỉnh từng điểm – TCVN 8867 CT (1)–(4), (D.1), Bảng D.2", () => {
+  it("K_q của trục 100 kN, vệt bánh đường kính 33 cm: 0,977 (Bảng 1 tự làm tròn nên không đúng bằng 1)", () => {
+    expect(axleFactor(100, (33 / 1.13) ** 2)).toBeCloseTo(0.977, 3);
+  });
+
+  it("K_t = 1 ở 30 °C, lớn hơn 1 khi mặt đường nguội hơn", () => {
+    expect(temperatureFactor(30, "dense")).toBe(1);
+    expect(temperatureFactor(15, "dense")).toBeCloseTo(1 / (1 - 0.35 / 2), 12);
+    expect(temperatureFactor(15, "other")).toBeCloseTo(1 / (1 - 0.3 / 2), 12);
+  });
+
+  it("CT (D.1) chỉ cho cần Benkelman, lớp nhựa ≤ 10 cm, đủ nhiệt độ; mỏng hơn 5 cm lấy K_t = 1", () => {
+    const formula = (h: number): DeflectionInput["temperature"] => ({ mode: "formula", asphaltThickness: h });
+    const v = [50, 60, 55];
+    expect(errorOf(() => deflectionSections(survey(v, { temperature: formula(0.12) })))).toBe("OUT_OF_RANGE");
+    expect(errorOf(() => deflectionSections(survey(v, { temperature: formula(0.1) })))).toBe("INVALID_INPUT");
+    expect(errorOf(() => deflectionSections(fwd(v, { temperature: formula(0.07) })))).toBe("INVALID_INPUT");
+    const thin = deflectionSections(survey(v, { temperature: formula(0.04) }));
+    expect(thin.points.map((p) => p.corrected)).toEqual(v);
+    expect(thin.warnings.map((w) => w.code)).toContain("KT-THIN");
+  });
+
+  it("Bảng D.2 theo miền, tình trạng, tháng; không dùng cho FWD", () => {
+    const season: DeflectionInput["season"] = { mode: "table", region: "north", surface: "cracked", months: "oct-jan" };
+    expect(deflectionSections(survey([50, 60], { season })).points[0]?.corrected).toBeCloseTo(50 * 1.47, 9);
+    expect(errorOf(() => deflectionSections(fwd([50, 60], { season })))).toBe("INVALID_INPUT");
+  });
+
+  it("hệ số nhập tay nhân thẳng; để trống thì 1,0 kèm cảnh báo", () => {
+    const r = deflectionSections(survey([50, 60], { temperature: { mode: "manual", factor: 1.1, source: "toán đồ" }, season: { mode: "manual", factor: 1.2, source: "quan trắc" } }));
+    expect(r.points[0]?.corrected).toBeCloseTo(66, 9);
+    expect(codes(survey([50, 60]))).toEqual(expect.arrayContaining(["AXLE-ASSUMED", "KM-ASSUMED", "KT-ASSUMED"]));
+  });
+
+  it("FWD: quy tuyến tính về 50 kN kèm cảnh báo, bản ép khác 150 mm không dùng được", () => {
+    const r = deflectionSections(fwd([40, 60], { measurement: { method: "fwd", loadKN: 40, plateRadius: 0.15 } }));
+    expect(r.points[0]?.corrected).toBeCloseTo(50, 9);
+    expect(r.warnings.map((w) => w.code)).toContain("FWD-LOAD");
+    expect(codes(fwd([40, 60]))).not.toContain("FWD-LOAD");
+    expect(errorOf(() => deflectionSections(fwd([40, 60], { measurement: { method: "fwd", loadKN: 50, plateRadius: 0.225 } })))).toBe("OUT_OF_RANGE");
+  });
+
+  it("xe đo lệch quá 5% và mặt đường nóng hơn 40 °C thì cảnh báo", () => {
+    expect(codes(survey([50, 60], { measurement: { method: "benkelman", axle: { loadKN: 110, contactAreaCm2: 860 } } }))).toContain("AXLE-TOLERANCE");
+    expect(codes(survey([50, 60], { measurement: { method: "benkelman", axle: { loadKN: 100, contactAreaCm2: 700 } } }))).toContain("AXLE-TOLERANCE");
+    expect(codes(survey([50, 60], { measurement: { method: "benkelman", axle: { loadKN: 100, contactAreaCm2: 853 } } }))).not.toContain("AXLE-TOLERANCE");
+    const hot = survey([50, 60]);
+    expect(codes({ ...hot, points: hot.points.map((p) => ({ ...p, temperature: 42 })) })).toContain("HOT-SURFACE");
+  });
+});
+
+describe("số liệu không dùng được", () => {
+  it("cào bóc sau khi đo, trùng lý trình, lực theo điểm khi đo cần, chưa ghi hư hỏng", () => {
+    const s = survey([50, 60, 55]);
+    expect(errorOf(() => deflectionSections({ ...s, milledAfterMeasurement: true }))).toBe("INVALID_INPUT");
+    expect(errorOf(() => deflectionSections({ ...s, points: s.points.map((p) => ({ ...p, chainage: 0 })) }))).toBe("INVALID_INPUT");
+    expect(errorOf(() => deflectionSections({ ...s, points: s.points.map((p) => ({ ...p, loadKN: 50 })) }))).toBe("INVALID_INPUT");
+    expect(errorOf(() => deflectionSections({ ...s, surfaceCondition: " " }))).toBe("INVALID_INPUT");
+  });
+
+  it("ranh giới ngoài tuyến hoặc đoạn còn dưới 2 điểm", () => {
+    expect(errorOf(() => deflectionSections(survey([50, 60, 55], { boundaries: [500] })))).toBe("INVALID_INPUT");
+    expect(errorOf(() => deflectionSections(survey([50, 60, 55], { boundaries: [25] })))).toBe("INVALID_INPUT");
+  });
+});
+
+describe("sai số thô – Phụ lục E", () => {
+  it("tái lập ví dụ của tiêu chuẩn: 0,435 (k = 2) và 0,274 (k = 4), đều nhỏ hơn C", () => {
+    expect(outlierStatistic(annexE, 2, 0)).toBeCloseTo(0.435, 3);
+    expect(outlierStatistic(annexE, 2, 2)).toBeCloseTo(0.274, 3);
+    expect(outlierCritical(20, 2)).toBe(0.484);
+    expect(outlierCritical(20, 4)).toBe(0.299);
+  });
+
+  it("n ngoài bảng lấy dòng nhỏ hơn gần nhất; không có dòng hoặc cột thì null", () => {
+    expect(outlierCritical(24, 1)).toBe(outlierCritical(20, 1));
+    expect(outlierCritical(80, 1)).toBe(outlierCritical(50, 1));
+    expect(outlierCritical(2, 1)).toBeNull();
+    expect(outlierCritical(10, 6)).toBeNull();
+  });
+
+  it("gợi ý hai điểm lớn nhất của ví dụ nhưng không tự loại; kỹ sư loại cả bốn điểm thì đủ căn cứ", () => {
+    const values = annexE.map((x) => x * 100);
+    const s = survey(values);
+    const before = deflectionSections(s);
+    expect(before.points.filter((p) => p.suspect).map((p) => p.measured)).toEqual([231, 263]);
+    expect(before.sections[0]?.nUsed).toBe(20);
+    const drop = new Set([0, 1, 18, 19]);
+    const after = deflectionSections({ ...s, points: s.points.map((p, i) => ({ ...p, excluded: drop.has(i) })) });
+    expect(after.sections[0]?.outlier?.verdict).toBe("justified");
+    expect(after.sections[0]?.nUsed).toBe(16);
+  });
+
+  it("loại điểm không cực trị hoặc không đủ khác biệt: vẫn tính nhưng cảnh báo thiếu căn cứ", () => {
+    const s = survey(annexE.map((x) => x * 100));
+    const drop = (k: number) => ({ ...s, points: s.points.map((p, i) => ({ ...p, excluded: i === k })) });
+    expect(codes(drop(10))).toContain("EXCLUDED-UNJUSTIFIED");
+    expect(codes(drop(0))).toContain("EXCLUDED-UNJUSTIFIED");
+  });
+
+  it("các điểm bằng nhau: không chia cho 0", () => {
+    expect(errorOf(() => outlierStatistic([5, 5, 5], 1, 0))).toBe("INVALID_INPUT");
+    expect(deflectionSections(survey([50, 50, 50])).sections[0]?.std).toBe(0);
+  });
+});
+
+describe("chia đoạn đồng nhất – Phụ lục F", () => {
+  it("hai đoạn chênh lớn: một ranh giới giữa hai điểm đo", () => {
+    expect(suggestSections(survey([...alternate(20, 40, 2), ...alternate(20, 80, 2)])).boundaries).toEqual([975]);
+  });
+
+  it("chênh dưới 10% (BTN chặt) thì gộp; lớp mặt cấp thấp gộp đến 15%", () => {
+    const values = [...alternate(20, 50, 0.5), ...alternate(20, 56, 0.5)];
+    expect(suggestSections(survey(values)).boundaries).toHaveLength(1);
+    expect(suggestSections(survey(values, { surface: "other" })).boundaries).toEqual([]);
+    expect(suggestSections(survey([...alternate(20, 50, 0.5), ...alternate(20, 52, 0.5)])).boundaries).toEqual([]);
+  });
+
+  it("đoạn yếu ngắn hơn 500 m bị nhập nhưng được nhắc xem xét tách riêng", () => {
+    const s = suggestSections(survey([...alternate(20, 40, 2), ...alternate(4, 90, 2), ...alternate(20, 40, 2)]));
+    expect(s.boundaries).not.toContain(975);
+    expect(s.weakSpots).toHaveLength(1);
+    expect(s.weakSpots[0]).toMatchObject({ from: 975, to: 1175 });
+  });
+
+  it("tuyến đều hoặc hết điểm", () => {
+    expect(suggestSections(survey([50, 50, 50])).boundaries).toEqual([]);
+    const s = survey([50, 60]);
+    expect(errorOf(() => suggestSections({ ...s, points: s.points.map((p) => ({ ...p, excluded: true })) }))).toBe("INVALID_INPUT");
+  });
+
+  it("cảnh báo đoạn ngắn, ít điểm; K tham khảo chỉ khi lớn hơn 1,04", () => {
+    expect(codes(survey([50, 60, 55]))).toEqual(expect.arrayContaining(["SECTION-SHORT", "FEW-POINTS", "OLD-SURFACE-CONDITION"]));
+    expect(deflectionSections(survey([50, 60], { roadClass: "I" })).sections[0]?.reference?.K).toBe(2);
+    expect(deflectionSections(survey([50, 60], { roadClass: "V" })).sections[0]?.reference).toBeNull();
+  });
+});
+
+describe("kiểm toán tấm trên mặt đường nhựa cũ (KB3)", () => {
+  const over = (...Ets: number[]): PavementInput => ({ ...g1, base: { type: "old-asphalt", sections: Ets.map((Et, i) => ({ name: `Đoạn ${i + 1}`, Et })) }, subbaseLayers: [], E0: null });
+
+  it("cùng E_t thì trùng kết quả mô hình 8.3 của móng hạt", () => {
+    const a = checkRigidPavement(g1).values;
+    const b = checkRigidPavement(over(a.Et)).values;
+    expect([b.model, b.r, b.sigmaPr, b.sigmaTr, b.dk1Ratio, b.dk2Ratio]).toEqual(["8.3", a.r, a.sigmaPr, a.sigmaTr, a.dk1Ratio, a.dk2Ratio]);
+    expect([b.hx, b.Ex, b.alpha]).toEqual([0, null, null]);
+    expect(a.sections).toBeNull();
+  });
+
+  it("đoạn bất lợi nhất lấy theo tỷ lệ sử dụng, có thể là đoạn E_t lớn (ứng suất nhiệt)", () => {
+    const v = checkRigidPavement(over(120, 600)).values;
+    const worst = [...(v.sections ?? [])].sort((x, y) => Math.max(y.dk1Ratio, y.dk2Ratio) - Math.max(x.dk1Ratio, x.dk2Ratio))[0];
+    expect(v.governingSection).toBe(worst?.name);
+    expect(v.sections).toHaveLength(2);
+  });
+
+  it("một đoạn không đạt thì cả kết cấu không đạt; quét h_c xét mọi đoạn", () => {
+    const base = over(30, 300);
+    const thin = { ...base, slab: { ...base.slab, hc: 0.18 } };
+    expect(checkRigidPavement(thin).values.strengthOk).toBe("fail");
+    const both = sweepThickness(base, [0.2, 0.22, 0.24, 0.26, 0.28]);
+    const each = [30, 300].map((Et) => sweepThickness(over(Et), [0.2, 0.22, 0.24, 0.26, 0.28]));
+    both.rows.forEach((r, i) => expect(r.maxRatio).toBe(Math.max(...each.map((s) => s.rows[i]?.maxRatio ?? Number.NaN))));
+  });
+
+  it("schema: không khai báo thêm móng, không nhập E_0; loại móng khác vẫn bắt buộc E_0", () => {
+    expect(pavementInputSchema.safeParse(over(200)).success).toBe(true);
+    expect(pavementInputSchema.safeParse({ ...over(200), E0: 40 }).success).toBe(false);
+    expect(pavementInputSchema.safeParse({ ...over(200), subbaseLayers: [{ h: 0.15, E: 250 }] }).success).toBe(false);
+    expect(pavementInputSchema.safeParse({ ...g1, E0: null }).success).toBe(false);
+  });
+
+  it("cấu tạo móng không kết luận, kỹ sư xác nhận; khối lượng không có móng; khe nối như móng có chất liên kết", () => {
+    const c = checkConstructive({ ...over(200), Ne: 5e6 }, { designLife: 20, eta: 0.35, maxAxleLoad: 100 });
+    expect([c.values.baseCheck, c.values.subbaseCheck, c.values.hbCheck, c.values.interlayerCheck]).toEqual(["not-evaluated", "not-evaluated", "not-evaluated", "not-required"]);
+    expect(c.warnings.map((w) => w.code)).toContain("OLD-BASE");
+    expect(rigidQuantities(over(200)).some((q) => /^(base|subbase|separation|tack)/.test(q.work))).toBe(false);
+    expect(designJoints(over(200)).values.longitudinalCutDepth.ratio).toBe(0.4);
+  });
+});

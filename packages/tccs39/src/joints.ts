@@ -1,6 +1,6 @@
 import { CalcError, compareClose, type CalcWarning, type TraceEntry } from "@kiemtoan/pave-common";
 import { coefficient, loadTccs39Data, type Tccs39Data } from "./data.js";
-import { pavementInputSchema, type PavementInput } from "./input.js";
+import { hasInterlayer, pavementInputSchema, type PavementInput } from "./input.js";
 import { trafficClassOf, type TrafficClass } from "./materials.js";
 import { Recorder } from "./trace.js";
 
@@ -108,7 +108,7 @@ export function designJoints(input: PavementInput, data: Tccs39Data = loadTccs39
   const lr = coefficient(data, "longitudinalCutDepthRatio").cases;
   const lRatio = inp.base.type === "granular" ? lr.granular : lr.bound;
   const longitudinalCutDepth = { depthMm: hMm * lRatio, ratio: lRatio };
-  rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h theo móng trên ${inp.base.type}${inp.base.type !== "granular" && inp.base.asphaltInterlayer ? " (có lớp BTN cách ly, vẫn xét móng trên)" : ""}`, "Điều 6.1.2", "engineering-judgment");
+  rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h theo móng trên ${inp.base.type}${hasInterlayer(inp.base) ? " (có lớp BTN cách ly, vẫn xét móng trên)" : ""}`, "Điều 6.1.2", "engineering-judgment");
   rec.warn({ code: "U-06", message: "Chiều sâu cắt khe dọc xét theo lớp ngay dưới tấm (móng trên); có lớp BTN cách ly vẫn xét theo móng trên. Điều 6.1.2 ghi 'lớp móng dưới' – cách hiểu do kỹ sư chốt 14/12/2026.", clause: "Điều 6.1.2", engineeringJudgment: true });
 
   // Ngưỡng vệt rải của khe dọc giả – Điều 6.1.2 ("chiều rộng vệt rải > 4,5 m", lớn hơn hẳn: đúng bằng ngưỡng thì không).
