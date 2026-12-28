@@ -99,6 +99,8 @@ describe("dán số liệu từ Excel", () => {
     // Dòng đầu có số đo mà thiếu lý trình không được bỏ như dòng tiêu đề.
     expect(parsePastedPoints("\t90\t27\n50\t32\t27", "benkelman")).toEqual({ ok: false, problems: ["Dòng 1: lý trình để trống"] });
     expect(parsePastedPoints("đầu tuyến\t90\t27\n50\t32\t27", "benkelman").ok).toBe(false);
+    expect(parsePastedPoints("50m\t32mm\n100\t40", "benkelman").ok).toBe(false);
+    expect(parsePastedPoints("0*\t90*\n50\t32", "benkelman").ok).toBe(false);
     // Có tab thì dấu cách thừa cuối ô không tách thành cột mới.
     expect(values("50\t32  \t27", "fwd")).toEqual([[50, 32, 27, null]]);
   });

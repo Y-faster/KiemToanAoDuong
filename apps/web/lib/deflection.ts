@@ -132,8 +132,8 @@ export function parsePastedPoints(text: string, method: DeflectionDraft["method"
     .split(/\r?\n/)
     .map((line, i) => ({ row: i + 1, cells: line.split(line.includes("\t") ? "\t" : /;| {2,}/).map((c) => c.trim()) }))
     .filter((r) => r.cells.some((c) => c !== ""));
-  // Chỉ dòng không có ô nào đọc được thành số mới là tiêu đề; dòng có số mà thiếu lý trình phải báo lỗi, không bỏ qua.
-  const first = rows.findIndex((r) => r.cells.some((c) => parseChainage(c) !== null || parseNumber(c).ok));
+  // Tiêu đề là dòng không có ô nào đọc được thành số và ô đầu không bắt đầu như một lý trình ("50m", "0*"); dòng khác mà sai thì báo lỗi, không bỏ qua.
+  const first = rows.findIndex((r) => /^(km\s*)?\d/i.test(r.cells[0] ?? "") || r.cells.some((c) => parseChainage(c) !== null || parseNumber(c).ok));
   const problems: string[] = [];
   if (first < 0) return { ok: false, problems: ["Không thấy dòng số liệu nào. Cột đầu tiên là lý trình, cột sau là độ võng."] };
   const points = rows.slice(first).map(({ row, cells }): DeflectionPointDraft => {
