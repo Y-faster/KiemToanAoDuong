@@ -72,7 +72,11 @@ export type RigidValues = {
   governingSection: string | null;
 };
 
-export type SectionCheck = { name: string; Et: number; sigmaPr: number; sigmaTr: number; sigmaPmax: number; sigmaTmax: number; dk1Ratio: number; dk1: Verdict; dk2Ratio: number; dk2: Verdict; strengthOk: Verdict };
+/** Các đại lượng phụ thuộc E_t của một đoạn đồng nhất. */
+export type SectionCheck = { name: string } & Pick<
+  RigidValues,
+  "Et" | "r" | "sigmaPs" | "sigmaPr" | "sigmaPm" | "sigmaPmax" | "t" | "CL" | "BL" | "sigmaTmax" | "kt" | "sigmaTr" | "dk1Ratio" | "dk1" | "dk2Ratio" | "dk2" | "strengthOk"
+>;
 
 export interface PavementResult {
   values: RigidValues;
@@ -100,10 +104,17 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
   const sections = results.map(({ section, result: { values: v } }): SectionCheck => ({
     name: section.name,
     Et: v.Et,
+    r: v.r,
+    sigmaPs: v.sigmaPs,
     sigmaPr: v.sigmaPr,
-    sigmaTr: v.sigmaTr,
+    sigmaPm: v.sigmaPm,
     sigmaPmax: v.sigmaPmax,
+    t: v.t,
+    CL: v.CL,
+    BL: v.BL,
     sigmaTmax: v.sigmaTmax,
+    kt: v.kt,
+    sigmaTr: v.sigmaTr,
     dk1Ratio: v.dk1Ratio,
     dk1: v.dk1,
     dk2Ratio: v.dk2Ratio,

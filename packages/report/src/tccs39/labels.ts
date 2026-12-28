@@ -30,7 +30,8 @@ export const BASE_TYPE_LABEL: Record<PavementInput["base"]["type"], string> = {
   granular: "Cấp phối đá dăm (móng hạt)",
   "cement-treated": "CPĐD gia cố xi măng",
   "lean-concrete": "Bê tông nghèo",
-  asphalt: "Bê tông nhựa"
+  asphalt: "Bê tông nhựa",
+  "old-asphalt": "Mặt đường nhựa cũ"
 };
 
 export const SUBBASE_MATERIAL_LABEL: Record<NonNullable<PavementInput["subbaseLayers"][number]["material"]>, string> = {
@@ -59,7 +60,8 @@ export const EB_BASIS: Record<PavementInput["base"]["type"], string> = {
   granular: "Điều 9.1; Phụ lục C TCCS 38",
   "cement-treated": "Điều 9.3; thí nghiệm mẫu 90 ngày tuổi",
   "lean-concrete": "Điều 9.5; thí nghiệm hoặc Bảng 11",
-  asphalt: "Điều 9.2; ở 10–15 °C, thí nghiệm hoặc Phụ lục C TCCS 38"
+  asphalt: "Điều 9.2; ở 10–15 °C, thí nghiệm hoặc Phụ lục C TCCS 38",
+  "old-asphalt": "Điều 8.3.4; E_t từ đo võng"
 };
 export const SUBGRADE_BASIS = "Điều 9.1; Phụ lục B TCCS 38, khảo sát";
 export const SUBBASE_MODULUS_BASIS = "Điều 9.1, 9.3; Phụ lục C TCCS 38";

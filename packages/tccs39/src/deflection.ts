@@ -53,7 +53,8 @@ export const deflectionMeasurementSchema = z.discriminatedUnion("method", [
 ]);
 
 export const deflectionInputSchema = z.strictObject({
-  roadClass: roadClassSchema,
+  /** Chỉ dùng cho kết quả tham khảo với K của TCVN 8867; null = không xét. */
+  roadClass: roadClassSchema.nullable(),
   measurement: deflectionMeasurementSchema,
   /** Lớp mặt cũ: "dense" = BTN chặt có bột đá; "other" = BTN không bột đá, thấm nhập nhựa và loại thấp hơn. */
   surface: z.enum(["dense", "other"]),
@@ -425,7 +426,8 @@ export function deflectionSections(input: DeflectionInput, data: Tccs39Data = lo
   const dp = data.deflectionProcessing;
   const method = inp.measurement.method;
   const corrected = correct(inp, data, rec).map((p): CorrectedPoint => ({ ...p, suspect: false, section: 0 }));
-  const K = dp.reliabilityK.find((r) => r.roadClasses.includes(inp.roadClass))?.K;
+  const roadClass = inp.roadClass;
+  const K = roadClass === null ? undefined : dp.reliabilityK.find((r) => r.roadClasses.includes(roadClass))?.K;
   const multiplier = coefficient(data, "deflectionCharacteristic").value.stdMultiplier;
   const etSource = method === "fwd" ? "E_t = 18621/W_0" : "E_t = 13739·W_0^−1,04";
 

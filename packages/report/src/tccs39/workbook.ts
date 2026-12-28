@@ -1,11 +1,12 @@
 import ExcelJS from "exceljs";
 import type { TraceEntry } from "@kiemtoan/pave-common";
 import { CalcError } from "@kiemtoan/pave-common";
-import { coefficient, loadTccs39Data, type CheckStatus, type Tccs39Data } from "@kiemtoan/tccs39";
+import { coefficient, hasInterlayer, loadTccs39Data, type CheckStatus, type Tccs39Data } from "@kiemtoan/tccs39";
 import { BRAND, FALLBACK_FONT, PT, logoSize, readLogo } from "../brand.js";
 import { dateText, entered } from "../format.js";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, EB_BASIS, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, SUBGRADE_BASIS, TRAFFIC_CLASS_LABEL } from "./labels.js";
-import type { RigidReportInput } from "./types.js";
+import { DEFLECTION_METHOD_LABEL, OLD_SURFACE_LABEL } from "./deflection.js";
+import type { DeflectionReport, RigidReportInput } from "./types.js";
 import { publicWording } from "./wording.js";
 
 /*
@@ -29,6 +30,7 @@ export interface WorkbookOptions {
 const INPUT = "Đầu vào";
 const TABLES = "Bảng tra";
 const TRAFFIC = "Quy đổi N_e";
+const DEFLECTION = "Đo võng";
 const CHECK = "Kiểm toán";
 const DETAIL = "Cấu tạo";
 const QUANTITY = "Khối lượng";
@@ -174,10 +176,15 @@ class Sheet {
   }
 }
 
+const OLD_ASPHALT = BASE_TYPE_LABEL["old-asphalt"];
+/** Công thức chỉ đúng khi không đặt trên mặt đường nhựa cũ; hồ sơ không có số liệu đo võng thì giữ nguyên công thức. */
+const exceptOld = (r: RigidReportInput, formula: string, otherwise: string): string => (r.deflection === null ? formula : `IF(loai_mong="${OLD_ASPHALT}",${otherwise},${formula})`);
+
 const passText = (v: "pass" | "fail" | "not-required"): string => (v === "pass" ? "ĐẠT" : v === "fail" ? "KHÔNG ĐẠT" : "KHÔNG YÊU CẦU");
 
 export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions = {}, data: Tccs39Data = loadTccs39Data()): ExcelJS.Workbook {
   const cached = options.cachedResults ?? true;
+  if ((r.input.base.type === "old-asphalt") !== (r.deflection !== null)) throw new CalcError("INVALID_INPUT", "Hồ sơ đặt tấm trên mặt đường nhựa cũ phải kèm số liệu đo võng và ngược lại");
   const wb = new ExcelJS.Workbook();
   wb.creator = "KiemToanAoDuong";
   // Excel tính lại toàn bộ khi mở, không tin kết quả ghi sẵn.
@@ -185,6 +192,7 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
   const sheets = {
     input: new Sheet(wb, INPUT, [38, 14, 24, 11, 48, 4, 18, 26], cached),
     traffic: r.traffic === null ? null : new Sheet(wb, TRAFFIC, [44, ...Array.from({ length: 14 }, () => 14)], cached),
+    deflection: r.deflection === null ? null : new Sheet(wb, DEFLECTION, [20, ...Array.from({ length: 14 }, () => 12), 4, 14, 13, 60], cached),
     check: new Sheet(wb, CHECK, [40, 11, 18, 11, 46, 22, 18, 13, 4, 60], cached),
     detail: new Sheet(wb, DETAIL, [40, 13, 13, 13, 18, 48, 18, 13], cached),
     quantity: new Sheet(wb, QUANTITY, [52, 10, 14, 16, 16, 60], cached),
@@ -193,6 +201,7 @@ export function buildRigidWorkbook(r: RigidReportInput, options: WorkbookOptions
   tablesSheet(sheets.tables, data);
   inputSheet(sheets.input, r, data);
   if (sheets.traffic !== null && r.traffic !== null) trafficSheet(sheets.traffic, r.traffic, r.trafficAlerts);
+  if (sheets.deflection !== null && r.deflection !== null) deflectionSheet(sheets.deflection, r, r.deflection, data);
   checkSheet(sheets.check, r);
   detailSheet(sheets.detail, r, data);
   quantitySheet(sheets.quantity, r);
@@ -481,15 +490,15 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   put("Hệ số Poisson BTXM", "μ_c", slab.muC, "-", "Điều 8.3.2", "mu_c");
   put("Loại cốt liệu", "-", AGGREGATE_LABEL[slab.aggregate], "-", "Bảng 10", "cot_lieu", { range: "bang_alpha_khoa" });
   put("α_c nhập thay bảng (nếu có)", "α_c", slab.alphaCOverride ?? null, "1/°C", "Để trống: tra Bảng 10", "alpha_c_nhap");
-  put("Loại móng trên", "-", BASE_TYPE_LABEL[base.type], "-", "Móng hạt: mô hình 8.3; còn lại: mô hình 8.4", "loai_mong", { list: Object.values(BASE_TYPE_LABEL) });
-  put("Chiều dày móng trên", "h_b", base.hb, "m", "Điều 5.2.2", "h_b");
-  put("Mô đun đàn hồi móng trên", "E_b", base.Eb, "MPa", "", "E_b");
+  put("Loại móng trên", "-", BASE_TYPE_LABEL[base.type], "-", r.deflection === null ? "Móng hạt: mô hình 8.3; còn lại: mô hình 8.4" : "Móng hạt, mặt đường nhựa cũ: mô hình 8.3; còn lại: mô hình 8.4", "loai_mong", { list: Object.values(BASE_TYPE_LABEL).filter((x) => x !== OLD_ASPHALT || r.deflection !== null) });
+  put("Chiều dày móng trên", "h_b", base.type === "old-asphalt" ? null : base.hb, "m", "Điều 5.2.2", "h_b");
+  put("Mô đun đàn hồi móng trên", "E_b", base.type === "old-asphalt" ? null : base.Eb, "MPa", "", "E_b");
   // Căn cứ đổi theo loại móng đang chọn.
-  s.formula(s.row - 1, 5, entries(EB_BASIS).reduce((rest, [k, basis]) => `IF(loai_mong="${BASE_TYPE_LABEL[k]}","${basis}",${rest})`, '""'), EB_BASIS[base.type]).alignment = { vertical: "middle", wrapText: true };
-  put("Hệ số Poisson móng trên", "μ_b", base.type === "granular" ? null : base.muB, "-", `Chỉ dùng cho mô hình 8.4; Điều 8.4.1 nêu ${entered(coefficient(data, "muBClause").value)}`, "mu_b");
-  put("Lớp BTN cách ly", "-", base.type !== "granular" && base.asphaltInterlayer ? YES : NO, "-", "Điều 8.4.5; không áp dụng khi móng trên là BTN", "btn_cachly", { list: [YES, NO] });
+  s.formula(s.row - 1, 5, entries(EB_BASIS).filter(([k]) => k !== "old-asphalt" || r.deflection !== null).reduce((rest, [k, basis]) => `IF(loai_mong="${BASE_TYPE_LABEL[k]}","${basis}",${rest})`, '""'), EB_BASIS[base.type]).alignment = { vertical: "middle", wrapText: true };
+  put("Hệ số Poisson móng trên", "μ_b", "muB" in base ? base.muB : null, "-", `Chỉ dùng cho mô hình 8.4; Điều 8.4.1 nêu ${entered(coefficient(data, "muBClause").value)}`, "mu_b");
+  put("Lớp BTN cách ly", "-", hasInterlayer(base) ? YES : NO, "-", "Điều 8.4.5; không áp dụng khi móng trên là BTN", "btn_cachly", { list: [YES, NO] });
   put("Cường độ kéo uốn móng BT nghèo", "f_br", base.type === "lean-concrete" ? base.fbr : null, "MPa", "Chỉ dùng cho móng BT nghèo: ĐK3 và Bảng 3", "f_br");
-  put("Mô đun đàn hồi nền đất", "E_0", input.E0, "MPa", SUBGRADE_BASIS, "E_0");
+  put("Mô đun đàn hồi nền đất", "E_0", input.E0, "MPa", r.deflection === null ? SUBGRADE_BASIS : `Để trống khi đặt trên mặt đường nhựa cũ: E_t lấy từ sheet ${DEFLECTION}`, "E_0");
   put("Bề rộng phần xe chạy", "W", input.carriagewayWidth ?? null, "m", "Để kiểm tra η theo Bảng A.2", "be_rong_xe_chay");
   put("Đặt thanh truyền lực ở khe co dù không bắt buộc", "-", input.joints?.dowels === true ? YES : NO, "-", "Điều 6.2.3, 6.2.4", "thanh_tl_chon", { list: [YES, NO] });
   if (r.traffic === null && r.constructiveTraffic !== null) {
@@ -516,17 +525,18 @@ function inputSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
   s.row++;
   // Ô trống được Excel coi là 0, ô chữ lớn hơn mọi số: đều có thể làm kết luận thành ĐẠT sai.
   // Đếm ô bắt buộc còn trống hoặc không hợp lệ; khác 0 thì điều kiện giới hạn và hai kết luận báo #N/A.
-  const needed = ["gamma_r", "N_e", "P_s", "P_m", "T_g", "L_tam", "B_tam", "h_c", "f_r", "h_b", "E_b", "E_0", ...(r.constructiveTraffic === null ? [] : ["t_phucvu", "eta", "P_max_photruc"])].map(notPositive);
+  const needed = ["gamma_r", "N_e", "P_s", "P_m", "T_g", "L_tam", "B_tam", "h_c", "f_r", ...(r.constructiveTraffic === null ? [] : ["t_phucvu", "eta", "P_max_photruc"])].map(notPositive).concat(["h_b", "E_b", "E_0"].map((x) => exceptOld(r, notPositive(x), "0")));
   const known = (["cap_duong:bang_cap", "loai_mong:bang_mong", "loai_le:bang_kr"] as const).map((x) => {
     const [cell = "", table = ""] = x.split(":");
-    return `ISNA(MATCH(${cell},${table}_khoa,0))*1`;
+    const unknown = `ISNA(MATCH(${cell},${table}_khoa,0))*1`;
+    return cell === "loai_mong" ? exceptOld(r, unknown, "0") : unknown;
   });
-  const bound = `IF(loai_mong="${BASE_TYPE_LABEL.granular}",0,(1-ISNUMBER(mu_b))+(btn_cachly<>"${YES}")*(btn_cachly<>"${NO}"))`;
+  const bound = exceptOld(r, `IF(loai_mong="${BASE_TYPE_LABEL.granular}",0,(1-ISNUMBER(mu_b))+(btn_cachly<>"${YES}")*(btn_cachly<>"${NO}"))`, "0");
   const lean = `IF(loai_mong="${BASE_TYPE_LABEL["lean-concrete"]}",${notPositive("f_br")},0)`;
   const layers = "SUMPRODUCT(--((h_lop>0)<>(E_lop>0)))+SUMPRODUCT(--ISTEXT(h_lop))+SUMPRODUCT(--ISTEXT(E_lop))";
   s.cell(s.row, 1, "Số ô bắt buộc còn trống hoặc không hợp lệ");
   s.cell(s.row, 2, null);
-  s.formula(s.row, 3, [...needed, "(1-ISNUMBER(mu_c))", ...known, bound, lean, layers, ...(r.traffic === null ? [] : ["thieu_quydoi"])].join("+"), 0, "thieu_nhap");
+  s.formula(s.row, 3, [...needed, "(1-ISNUMBER(mu_c))", ...known, bound, lean, layers, ...(r.traffic === null ? [] : ["thieu_quydoi"]), ...(r.deflection === null ? [] : [`IF(loai_mong="${OLD_ASPHALT}",thieu_dovong+COUNT(h_lop),0)`])].join("+"), 0, "thieu_nhap");
   s.cell(s.row, 4, "ô");
   s.cell(s.row, 5, "Phải bằng 0; khác 0 thì điều kiện giới hạn và kết luận báo #N/A");
   s.printTo(5);
@@ -653,6 +663,191 @@ function trafficSheet(s: Sheet, { input: t, result, sourceNote }: NonNullable<Ri
 const deviation = (row: number, value: string, core: string): string =>
   `IF(AND(ISNUMBER(${value}${row}),ISNUMBER(${core}${row})),IF(${core}${row}=0,ABS(${value}${row}),ABS(${value}${row}/${core}${row}-1)),IF(${value}${row}=${core}${row},0,1))`;
 
+// --- Đo võng --------------------------------------------------------------------------------------------
+
+/**
+ * E_t từng đoạn từ số liệu đo võng (Điều 8.3.4) và kiểm toán riêng từng đoạn; sheet Kiểm toán lấy E_t của đoạn bất lợi nhất.
+ * Chuỗi ứng suất mỗi đoạn là một hàng, dùng chung các đại lượng không phụ thuộc E_t của sheet Kiểm toán (D_c, k_r, k_c, k_f, α_c).
+ */
+function deflectionSheet(s: Sheet, r: RigidReportInput, d: DeflectionReport, data: Tccs39Data): void {
+  const { input, result } = d;
+  const { points, sections } = result;
+  const dp = data.deflectionProcessing;
+  const m = input.measurement;
+  const PRINTED = 15;
+  const CORE = PRINTED + 2;
+  const coreCol = s.ws.getColumn(CORE).letter;
+  s.title("E_t từ đo võng mặt đường nhựa cũ (Điều 8.3.4)", d.sourceNote.trim() === "" ? "Chưa ghi nguồn số liệu đo." : `Nguồn số liệu: ${d.sourceNote.trim()}`);
+  s.cell(s.row, CORE, "Lưu ý (không in)");
+  s.ws.mergeCells(s.row, CORE + 1, s.row, CORE + 2);
+  s.cell(s.row, CORE + 1, "Phần đo võng chưa đối chiếu hồ sơ thực tế: mới kiểm chứng bằng số liệu giả định do bên độc lập tính lại.");
+  s.note(`Thiết bị: ${DEFLECTION_METHOD_LABEL[m.method]}. Lớp mặt cũ: ${OLD_SURFACE_LABEL[input.surface]}. Tình trạng: ${input.surfaceCondition}.`);
+  s.row++;
+
+  const wide = (text: string) => {
+    s.ws.mergeCells(s.row, 5, s.row, PRINTED);
+    s.cell(s.row, 5, text).alignment = { vertical: "middle", wrapText: true };
+  };
+  const label = (text: string, symbol: string, unit: string, basis: string) => {
+    s.ws.mergeCells(s.row, 1, s.row, 2);
+    s.cell(s.row, 1, `${text}, ${symbol}`);
+    s.cell(s.row, 4, unit);
+    wide(basis);
+    s.row++;
+  };
+  const put = (text: string, symbol: string, value: number, unit: string, basis: string, name: string) => {
+    s.input(s.row, 3, value, name);
+    label(text, symbol, unit, basis);
+  };
+  const constant = (text: string, symbol: string, value: number, unit: string, basis: string, name: string) => {
+    s.cell(s.row, 3, value, name);
+    label(text, symbol, unit, basis);
+  };
+  s.head(["Thông số", "", "Giá trị", "Đơn vị", "Căn cứ", ...Array.from({ length: PRINTED - 5 }, () => "")]);
+  const gaps: string[] = [];
+  const first = points[0];
+  if (m.method === "fwd") {
+    constant("Lực tiêu chuẩn", "P", dp.fwd.loadKN, "kN", dp.fwd.source, "P_FWD_chuan");
+  } else if (m.axle === undefined) {
+    put("Hệ số quy đổi tải trọng trục", "K_q", 1, "-", "Coi là xe đo tiêu chuẩn", "K_q");
+    gaps.push(notPositive("K_q"));
+  } else {
+    const a = dp.standardAxle;
+    put("Tải trọng trục xe đo", "Q", m.axle.loadKN, "kN", "Số liệu xe đo", "Q_xedo");
+    put("Diện tích vệt bánh đôi", "F", m.axle.contactAreaCm2, "cm²", "Số liệu xe đo", "F_vetbanh");
+    gaps.push(notPositive("Q_xedo"), notPositive("F_vetbanh"));
+    const factor = first === undefined ? 1 : 1 / first.loadFactor;
+    s.formula(s.row, 3, `(10*Q_xedo/(2*F_vetbanh))*(${a.contactDiameterFactor}*SQRT(F_vetbanh))^${a.diameterExponent}/(${a.pressureMPa}*${a.diameterCm}^${a.diameterExponent})`, factor, "K_q");
+    label("Hệ số quy đổi tải trọng trục", "K_q", "-", "TCVN 8867:2011 CT (1), (2), (4)");
+  }
+  const byPoint = input.temperature.mode === "formula" && !result.warnings.some((w) => w.code === "KT-THIN");
+  if (byPoint) {
+    constant("Hệ số của lớp mặt cũ", "A", dp.temperature.A[input.surface], "-", dp.temperature.source, "A_nhietdo");
+    constant("Nhiệt độ quy về", "T_c", dp.temperature.referenceC, "°C", dp.temperature.source, "T_chuan");
+  } else {
+    put("Hệ số hiệu chỉnh nhiệt độ", "K_t", first?.Kt ?? 1, "-", input.temperature.mode === "manual" ? input.temperature.source : "Không hiệu chỉnh", "K_t_chung");
+    gaps.push(notPositive("K_t_chung"));
+  }
+  put("Hệ số hiệu chỉnh mùa", "K_m", first?.Km ?? 1, "-", input.season.mode === "manual" ? input.season.source : input.season.mode === "table" ? "TCVN 8867:2011 Bảng D.2" : "Không hiệu chỉnh", "K_m");
+  gaps.push(notPositive("K_m"));
+  const w0 = coefficient(data, "deflectionCharacteristic");
+  constant("Hệ số của S_w trong W_0", "-", w0.value.stdMultiplier, "-", w0.source, "hs_W0");
+  let modulus: (W: string) => string;
+  if (m.method === "fwd") {
+    const c = coefficient(data, "deflectionFWD");
+    constant("Tử số của E_t = a/W_0", "a", c.value.numerator, "-", c.source, "hs_Et");
+    modulus = (W) => `hs_Et/${W}`;
+  } else {
+    const c = coefficient(data, "deflectionBenkelman");
+    constant("Hệ số của E_t = a·W_0^b", "a", c.value.coefficient, "-", c.source, "hs_Et");
+    constant("Số mũ của E_t = a·W_0^b", "b", c.value.exponent, "-", c.source, "mu_Et");
+    modulus = (W) => `hs_Et*${W}^mu_Et`;
+  }
+  s.row++;
+
+  // Bảng điểm đo đặt dưới cùng nên vị trí tính trước để bảng đoạn tham chiếu được.
+  const nSec = sections.length;
+  const secFrom = s.row + 2;
+  const secTo = secFrom + nSec - 1;
+  const chainFrom = secTo + 4;
+  const chainTo = chainFrom + nSec - 1;
+  const ptFrom = chainTo + 7;
+  const ptTo = ptFrom + points.length - 1;
+  const col = (letter: string) => `$${letter}$${ptFrom}:$${letter}$${ptTo}`;
+  const [X, USED, W, SECTION] = [col("A"), col("E"), col("I"), col("J")];
+  const from = `$B$${secFrom}:$B$${secTo}`;
+  const dev = (value: string) => (s.formula(s.row, CORE + 1, deviation(s.row, value, coreCol), 0).numFmt = "0.000%");
+
+  s.section("Độ võng đại diện và E_t từng đoạn đồng nhất (độ võng: 0,01 mm)");
+  s.head(["Đoạn", "Từ (m)", "Số điểm dùng", "W̄", "S_w", "W_0", "E_t (MPa)"]);
+  s.row--;
+  s.head(["Lõi: E_t", "Sai lệch"], CORE);
+  sections.forEach((x, i) => {
+    const n = s.row;
+    const mine = `(${SECTION}=${i + 1})*(${USED}=1)`;
+    s.cell(n, 1, x.name);
+    s.input(n, 2, x.from);
+    s.formula(n, 3, `SUMPRODUCT(${mine})`, x.nUsed);
+    s.formula(n, 4, `SUMPRODUCT(${mine}*${W})/C${n}`, x.mean);
+    s.formula(n, 5, `SQRT(SUMPRODUCT(${mine}*(${W}-D${n})^2)/(C${n}-1))`, x.std);
+    s.formula(n, 6, `D${n}+hs_W0*E${n}`, x.W0);
+    s.formula(n, 7, modulus(`F${n}`), x.Et);
+    s.cell(n, CORE, x.Et);
+    dev("G");
+    s.row++;
+  });
+  s.row++;
+
+  const checks = r.strength.values.sections ?? [];
+  if (s.row !== chainFrom - 2 || checks.length !== nSec) throw new CalcError("INVALID_INPUT", "Kết quả từng đoạn không khớp số liệu đo võng");
+  s.section("Kiểm toán từng đoạn, mô hình 8.3 (công thức như sheet Kiểm toán)");
+  s.head(["Đoạn", "r (m)", "σ_ps", "σ_pr", "σ_pm", "σ_pmax", "t", "C_L", "B_L", "σ_tmax", "k_t", "σ_tr", "Tỷ lệ ĐK1", "Tỷ lệ ĐK2", "Kết quả"]);
+  s.row--;
+  s.head(["Lõi: tỷ lệ lớn nhất", "Sai lệch"], CORE);
+  checks.forEach((c, i) => {
+    const n = s.row;
+    const load = (P: string) => `1.47E-3*B${n}^0.7/h_c^2*${P}^0.94`;
+    const kt = (k: number) => `(a_t_${k}_*(J${n}/f_r)^b_t_${k}_-c_t_${k}_)`;
+    s.cell(n, 1, c.name);
+    s.formula(n, 2, `1.21*(D_c/G${secFrom + i})^(1/3)`, c.r);
+    s.formula(n, 3, load("P_s"), c.sigmaPs);
+    s.formula(n, 4, `k_r*k_f*k_c*C${n}`, c.sigmaPr);
+    s.formula(n, 5, load("P_m"), c.sigmaPm);
+    s.formula(n, 6, `k_r*k_c*E${n}`, c.sigmaPmax);
+    s.formula(n, 7, `L_tam/(3*B${n})`, c.t);
+    s.formula(n, 8, `1-(SINH(G${n})*COS(G${n})+COSH(G${n})*SIN(G${n}))/(COS(G${n})*SIN(G${n})+SINH(G${n})*COSH(G${n}))`, c.CL);
+    s.formula(n, 9, `1.77*EXP(-4.48*h_c)*H${n}-0.131*(1-H${n})`, c.BL);
+    s.formula(n, 10, `alpha_c*h_c*E_c*T_g/2*I${n}`, c.sigmaTmax);
+    s.formula(n, 11, `IF(J${n}<=0,0,MAX(0,f_r/J${n}*MAX(${kt(1)},${kt(2)})))`, c.kt);
+    s.formula(n, 12, `K${n}*J${n}`, c.sigmaTr);
+    s.formula(n, 13, `gamma_r*(D${n}+L${n})/f_r`, c.dk1Ratio).numFmt = "0.0%";
+    s.formula(n, 14, `gamma_r*(F${n}+MAX(J${n},0))/f_r`, c.dk2Ratio).numFmt = "0.0%";
+    s.formula(n, 15, `IF(MAX(M${n}:N${n})<=1+${EPS},"ĐẠT","KHÔNG ĐẠT")`, passText(c.strengthOk));
+    for (const k of [2, 3, 5, 7, 8, 9, 11]) s.ws.getCell(n, k).numFmt = "0.0000";
+    s.cell(n, CORE, Math.max(c.dk1Ratio, c.dk2Ratio)).numFmt = "0.0%";
+    // Tỷ lệ lớn nhất của đoạn, ngoài vùng in: dùng chọn đoạn bất lợi nhất.
+    s.formula(n, PRINTED + 1, `MAX(M${n}:N${n})`, Math.max(c.dk1Ratio, c.dk2Ratio)).numFmt = "0.0%";
+    dev(s.ws.getColumn(PRINTED + 1).letter);
+    s.row++;
+  });
+  s.defineRange("sailech_dovong", s.ws.getColumn(CORE + 1).letter, secFrom, chainTo);
+  const ratioCol = s.ws.getColumn(PRINTED + 1).letter;
+  const worst = `MATCH(MAX($${ratioCol}$${chainFrom}:$${ratioCol}$${chainTo}),$${ratioCol}$${chainFrom}:$${ratioCol}$${chainTo},0)`;
+  s.cell(s.row, 1, "Đoạn bất lợi nhất").font = TEXT.strong;
+  s.formula(s.row, 2, `INDEX($A$${chainFrom}:$A$${chainTo},${worst})`, r.strength.values.governingSection, "doan_batloi").font = TEXT.strong;
+  s.cell(s.row, 3, "E_t (MPa)");
+  s.formula(s.row, 4, `INDEX($G$${secFrom}:$G$${secTo},${worst})`, r.strength.values.Et, "E_t_dovong").font = TEXT.strong;
+  s.row++;
+  s.cell(s.row, 1, "Số ô trống hoặc sai");
+  const numeric = (range: string) => `SUMPRODUCT(1-ISNUMBER(${range}))`;
+  gaps.push(numeric(X), numeric(col("B")), `SUMPRODUCT(--(${col("B")}<=0))`, ...(byPoint ? [numeric(col("C"))] : []), ...(m.method === "fwd" ? [`SUMPRODUCT(--(${col("D")}<=0))`] : []), numeric(USED), `SUMPRODUCT((${USED}<>0)*(${USED}<>1))`, numeric(from), `SUMPRODUCT(--($C$${secFrom}:$C$${secTo}<2))`);
+  if (nSec > 1) gaps.push(`SUMPRODUCT(--($B$${secFrom + 1}:$B$${secTo}<=$B$${secFrom}:$B$${secTo - 1}))`);
+  s.formula(s.row, 2, gaps.join("+"), 0, "thieu_dovong");
+  s.row += 2;
+
+  s.section("Số liệu đo (cột Dùng: 1 = dùng, 0 = đã loại vì sai số thô)");
+  s.note("Thêm điểm đo thì chèn hàng vào giữa bảng rồi chép công thức; ranh giới đoạn sửa ở cột Từ của bảng trên.");
+  s.head(["Lý trình (m)", "Độ võng đo", "Nhiệt độ (°C)", "Lực (kN)", "Dùng", "Hệ số tải", "K_t", "K_m", "Độ võng tính toán", "Đoạn"]);
+  if (s.row !== ptFrom) throw new CalcError("INVALID_INPUT", "Bảng điểm đo lệch vị trí dự kiến");
+  const raw = new Map(input.points.map((p) => [p.chainage, p]));
+  for (const p of points) {
+    const n = s.row;
+    const source = raw.get(p.chainage);
+    s.input(n, 1, p.chainage);
+    s.input(n, 2, p.measured);
+    s.input(n, 3, source?.temperature ?? null);
+    s.input(n, 4, m.method === "fwd" ? (source?.loadKN ?? m.loadKN) : null);
+    s.input(n, 5, p.excluded ? 0 : 1);
+    s.formula(n, 6, m.method === "fwd" ? `P_FWD_chuan/D${n}` : "1/K_q", p.loadFactor);
+    s.formula(n, 7, byPoint ? `1/(A_nhietdo*(C${n}/T_chuan-1)+1)` : "K_t_chung", p.Kt);
+    s.formula(n, 8, "K_m", p.Km);
+    s.formula(n, 9, `F${n}*G${n}*H${n}*B${n}`, p.corrected);
+    s.formula(n, 10, `MATCH(A${n},${from},1)`, p.section + 1);
+    s.row++;
+  }
+  s.printTo(PRINTED);
+}
+
 // --- Kiểm toán ------------------------------------------------------------------------------------------
 
 function checkSheet(s: Sheet, r: RigidReportInput): void {
@@ -695,7 +890,7 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
     "-",
     "quy_mo"
   );
-  line("Mô hình tính", "mô hình", `IF(loai_mong="${granular}","8.3","8.4")`, v.model, "-", "mo_hinh", { formula: "Móng hạt: tấm 1 lớp; móng có chất liên kết: 2 lớp tách rời", clause: "Điều 8.2.1" });
+  line("Mô hình tính", "mô hình", exceptOld(r, `IF(loai_mong="${granular}","8.3","8.4")`, '"8.3"'), v.model, "-", "mo_hinh", { formula: `Móng hạt${r.deflection === null ? "" : ", mặt đường nhựa cũ"}: tấm 1 lớp; móng có chất liên kết: 2 lớp tách rời`, clause: r.deflection === null ? "Điều 8.2.1" : "Điều 8.2.1, 8.3.4" });
   // Bảng 11: đúng cột thì lấy cột, giữa hai cột thì nội suy; ngoài bảng → #N/A hoặc #REF!.
   const i = "MATCH(f_r,bang11_fr,1)";
   line(
@@ -707,13 +902,13 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
     "E_c"
   );
   line("Hệ số giãn nở nhiệt", "α_c", `IF(alpha_c_nhap<>"",alpha_c_nhap,INDEX(bang_alpha_giatri,MATCH(cot_lieu,bang_alpha_khoa,0)))`, v.alphaC, "1/°C", "alpha_c");
-  line("Tổng chiều dày lớp hạt", "h_x", `SUM(h_lop)+IF(mo_hinh="8.3",h_b,0)`, v.hx, "m", "h_x");
+  line("Tổng chiều dày lớp hạt", "h_x", exceptOld(r, `SUM(h_lop)+IF(mo_hinh="8.3",h_b,0)`, "0"), v.hx, "m", "h_x");
   line("Mô đun bình quân lớp hạt", "E_x", `IF(h_x=0,"${NA}",(SUMPRODUCT(h_lop*h_lop*E_lop)+IF(mo_hinh="8.3",h_b^2*E_b,0))/(SUMSQ(h_lop)+IF(mo_hinh="8.3",h_b^2,0)))`, v.Ex ?? NA, "MPa", "E_x", {
     formula: "Σh_i²E_i / Σh_i²",
     clause: "BT (13)"
   });
   line("Số mũ quy đổi", "α", `IF(h_x=0,"${NA}",0.86+0.26*LN(h_x))`, v.alpha ?? NA, "-", "alpha_x", { formula: "0,86 + 0,26·ln h_x", clause: "BT (14)" });
-  line("Mô đun tương đương của móng và nền", "E_t", "IF(h_x=0,E_0,(E_x/E_0)^alpha_x*E_0)", v.Et, "MPa", "E_t");
+  line("Mô đun tương đương của móng và nền", "E_t", exceptOld(r, "IF(h_x=0,E_0,(E_x/E_0)^alpha_x*E_0)", "E_t_dovong"), v.Et, "MPa", "E_t");
 
   s.section("Ứng suất do tải trọng");
   line("Độ cứng uốn tấm", "D_c", "E_c*h_c^3/(12*(1-mu_c^2))", v.Dc, "MN.m", "D_c");
@@ -776,7 +971,7 @@ function checkSheet(s: Sheet, r: RigidReportInput): void {
   s.defineRange("sailech_kiemtoan", "H", first, from[from.length - 1] ?? first);
   // Đối chiếu phần mềm nằm ở cột G trở đi, ngoài vùng in.
   s.cell(summaryRow, 7, "Sai lệch lớn nhất");
-  const worst = r.traffic === null ? "MAX(sailech_kiemtoan)" : "MAX(sailech_kiemtoan,sailech_Ne)";
+  const worst = `MAX(${["sailech_kiemtoan", ...(r.traffic === null ? [] : ["sailech_Ne"]), ...(r.deflection === null ? [] : ["sailech_dovong"])].join(",")})`;
   s.formula(summaryRow, 8, worst, 0, "sailech_max").numFmt = "0.000%";
   s.cell(summaryRow + 1, 7, "Đối chiếu với lõi");
   s.formula(summaryRow + 1, 8, `IF(sailech_max<=${MATCH_TOL},"KHỚP","KHÁC LÕI")`, "KHỚP", "doi_chieu");
@@ -814,22 +1009,24 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
       s.row++;
     };
     /** Kiểm tra bằng khoảng số; `missing`: điều kiện coi là chưa đánh giá. */
-    const range = (name: string, symbol: string, formula: string, value: number, min: Limit, max: Limit, status: CheckStatus, otherwise: "fail" | "warning", missing?: string) => {
+    const range = (name: string, symbol: string, formula: string, value: Scalar, min: Limit, max: Limit, status: CheckStatus, otherwise: "fail" | "warning", missing?: string) => {
       const n = s.row;
       const tests = [min === null ? "" : `B${n}>=C${n}*(1-${EPS})`, max === null ? "" : `B${n}<=D${n}*(1+${EPS})`].filter((x) => x !== "");
       const result = `IF(AND(${tests.join(",")}),"${label("pass")}","${label(otherwise)}")`;
       row(name, symbol, { formula, value }, min, max, missing === undefined ? result : `IF(${missing},"${label("not-evaluated")}",${result})`, status);
     };
     /** Kiểm tra theo điều kiện: chỉ xét khi `required`. */
-    const conditional = (name: string, symbol: string, required: string, ok: string, status: CheckStatus) =>
-      row(name, symbol, null, null, null, `IF(${required},IF(${ok},"${label("pass")}","${label("fail")}"),"${label("not-required")}")`, status);
-    const at = (formula: string, value: number | null): Limit => ({ formula, value });
+    const conditional = (name: string, symbol: string, required: string, ok: string, status: CheckStatus, onOldAsphalt?: CheckStatus) => {
+      const result = `IF(${required},IF(${ok},"${label("pass")}","${label("fail")}"),"${label("not-required")}")`;
+      row(name, symbol, null, null, null, onOldAsphalt === undefined ? result : exceptOld(r, result, `"${label(onOldAsphalt)}"`), status);
+    };
+    const at = (formula: string, value: Scalar | null): Limit => ({ formula, value });
 
     const t = r.constructiveTraffic;
     const rel = data.reliability.records.find((x) => x.roadClasses.includes(input.roadClass));
     const hb = data.baseRequirements.baseThicknessRangesM.find((x) => x.baseType === input.base.type);
     const eta = etaRanges(data, input.roadClass);
-    if (rel === undefined || hb === undefined) throw new CalcError("MISSING_DATA", "Thiếu Bảng 9 hoặc Điều 5.2.2 cho phương án", {});
+    if (rel === undefined || (hb === undefined && input.base.type !== "old-asphalt")) throw new CalcError("MISSING_DATA", "Thiếu Bảng 9 hoặc Điều 5.2.2 cho phương án", {});
     const len = coefficient(data, "slabLength");
     const wid = coefficient(data, "slabWidth");
     const wide = input.carriagewayWidth !== undefined && input.carriagewayWidth > eta.widthM;
@@ -862,7 +1059,17 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
       "warning",
       `AND(${lookup("bang_cap", "eta_xet_rong", "cap_duong")}=1,be_rong_xe_chay="")`
     );
-    range("Chiều dày móng trên h_b (m)", "CK h_b", "h_b", input.base.hb, at(lookup("bang_mong", "h_min", "loai_mong"), hb.min), at(lookup("bang_mong", "h_max", "loai_mong"), hb.max), c.hbCheck, "warning");
+    range(
+      "Chiều dày móng trên h_b (m)",
+      "CK h_b",
+      exceptOld(r, "h_b", '"-"'),
+      input.base.type === "old-asphalt" ? "-" : input.base.hb,
+      at(exceptOld(r, lookup("bang_mong", "h_min", "loai_mong"), '"-"'), hb?.min ?? "-"),
+      at(exceptOld(r, lookup("bang_mong", "h_max", "loai_mong"), '"-"'), hb?.max ?? "-"),
+      c.hbCheck,
+      "warning",
+      r.deflection === null ? undefined : `loai_mong="${OLD_ASPHALT}"`
+    );
     range("Chiều dài tấm L (m)", "CK L", "L_tam", input.L, at("L_min", len.min), at(`IF(T_g>=T_g_mien_nam*(1-${EPS}),L_max_mien_nam,L_max)`, input.Tg >= coefficient(data, "Tg").cases.south ? len.southMax : len.max), c.LCheck, "warning");
     range("Chiều rộng tấm B (m)", "CK B", "B_tam", input.B, at("B_min", wid.min), at("B_max", wid.max), c.BCheck, "warning");
     range("Tỷ số L/B", "CK L/B", "L_tam/B_tam", input.L / input.B, null, at("LB_max", coefficient(data, "slabLengthWidthRatioMax").value), c.LBCheck, "warning");
@@ -872,7 +1079,7 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
       null,
       null,
       null,
-      `IF(${lookup("bang_mong", "hang", "loai_mong")}>=${lookup("bang_qm", "hang_mong", "quy_mo")},"${label("pass")}","${label("fail")}")`,
+      exceptOld(r, `IF(${lookup("bang_mong", "hang", "loai_mong")}>=${lookup("bang_qm", "hang_mong", "quy_mo")},"${label("pass")}","${label("fail")}")`, `"${label("not-evaluated")}"`),
       c.baseCheck
     );
     const fbrMin = lookup("bang_qm", "fbr_min", "quy_mo");
@@ -887,7 +1094,7 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
       `IF(${fbrApplies},IF(f_br>=${fbrMin}*(1-${EPS}),"${label("pass")}","${label("fail")}"),"${label("not-required")}")`,
       c.fbrCheck
     );
-    conditional("Có lớp móng dưới", "CK móng dưới", `${lookup("bang_qm", "mong_duoi", "quy_mo")}=1`, "COUNT(h_lop)>0", c.subbaseCheck);
+    conditional("Có lớp móng dưới", "CK móng dưới", `${lookup("bang_qm", "mong_duoi", "quy_mo")}=1`, "COUNT(h_lop)>0", c.subbaseCheck, "not-evaluated");
     const outside = (material: "granular" | "cement-treated", id: string) => `SUMPRODUCT((vatlieu_lop="${SUBBASE_MATERIAL_LABEL[material]}")*((h_lop<h_${id}_min*(1-${EPS}))+(h_lop>h_${id}_max*(1+${EPS}))))`;
     row(
       "Chiều dày lớp móng dưới",
@@ -899,7 +1106,7 @@ function detailSheet(s: Sheet, r: RigidReportInput, data: Tccs39Data): void {
       c.subbaseThicknessCheck
     );
     conditional("Cấu tạo lề", "CK lề", `OR(${lookup("bang_cap", "le_giaco", "cap_duong")}=1,${lookup("bang_qm", "le_giaco", "quy_mo")}=1)`, `loai_le="${SHOULDER_LABEL["same-thickness"]}"`, c.shoulderCheck);
-    conditional("Lớp BTN cách ly", "CK BTN cách ly", `${lookup("bang_mong", "btn", "loai_mong")}=1`, `btn_cachly="${YES}"`, c.interlayerCheck);
+    conditional("Lớp BTN cách ly", "CK BTN cách ly", `${lookup("bang_mong", "btn", "loai_mong")}=1`, `btn_cachly="${YES}"`, c.interlayerCheck, "not-required");
     const to = s.row - 1;
     s.defineRange("khop_cautao", "H", from, to);
     const bold = TEXT.strong;

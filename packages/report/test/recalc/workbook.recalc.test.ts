@@ -7,7 +7,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { buildRigidWorkbook, xlsxBytes } from "../../src/tccs39/workbook.js";
 import { checkConstructive, type PavementInput } from "@kiemtoan/tccs39";
 import type { RigidReportInput } from "../../src/index.js";
-import { CASES, classLimit, goldenInput, goldenTraffic, report } from "../fixtures.js";
+import { CASES, classLimit, goldenInput, goldenTraffic, oldAsphaltReport, report } from "../fixtures.js";
 
 /*
  * Tiêu chí P5: XLSX tính lại trong LibreOffice khớp lõi. File được ghi KHÔNG kèm kết quả sẵn, nên mọi số đọc lại
@@ -99,18 +99,36 @@ function cellOf(wb: ExcelJS.Workbook, name: string): ExcelJS.Cell {
 
 const G3 = goldenInput("G3-sheet-current.json");
 const G3B = goldenInput("G3b-lean-concrete.json");
+const baseThickness = (i: PavementInput): number => {
+  if (i.base.type === "old-asphalt") throw new Error("không có h_b");
+  return i.base.hb;
+};
 const heavier = classLimit("heavy") * 1.5;
 /** Ngữ cảnh giao thông mặc định của fixtures: t = 20 năm, η = 0,35, trục nặng nhất 140 kN. */
 const recheck = (input: PavementInput, patch: { designLife?: number; eta?: number; maxAxleLoad?: number }): RigidReportInput => {
   const context = { designLife: 20, eta: 0.35, maxAxleLoad: 140, ...patch };
   return report(input, undefined, { constructiveTraffic: context, constructive: checkConstructive(input, context) });
 };
+/** Ô của sheet Đo võng: cột `col` ở dòng điểm đo có lý trình `chainage`, hoặc ô "Từ" của đoạn thứ `section`. */
+const KB3 = oldAsphaltReport("A_benkelman");
+function surveyCell(find: { chainage: number; col: string } | { section: string }): string {
+  let row = 0;
+  const label = "chainage" in find ? find.chainage : find.section;
+  const all: number[] = [];
+  buildRigidWorkbook(KB3).getWorksheet("Đo võng")?.eachRow((r, n) => {
+    if (r.getCell(1).value === label) all.push(n);
+  });
+  row = ("chainage" in find ? all.at(-1) : all[0]) ?? 0;
+  if (row === 0) throw new Error(String(label));
+  return `Đo võng!${"chainage" in find ? find.col : "B"}${row}`;
+}
+const GOVERNING_POINT = 1000;
 const EDITS: ReadonlyArray<{ name: string; from: RigidReportInput; set: Record<string, string | number | null>; to: RigidReportInput | null }> = [
   {
     name: "móng hạt, h_c, E_b",
     from: report(G3),
     set: { loai_mong: "Cấp phối đá dăm (móng hạt)", E_b: 300, h_c: 0.26 },
-    to: report({ ...G3, slab: { ...G3.slab, hc: 0.26 }, base: { type: "granular", hb: G3.base.hb, Eb: 300 } })
+    to: report({ ...G3, slab: { ...G3.slab, hc: 0.26 }, base: { type: "granular", hb: baseThickness(G3), Eb: 300 } })
   },
   { name: "cấp đường cao tốc", from: report(G3), set: { cap_duong: "Đường cao tốc" }, to: report({ ...G3, roadClass: "expressway" }) },
   { name: "cấp IV, quy mô nhẹ, P_m 100", from: report(G3), set: { cap_duong: "Cấp IV", N_e: 20000, P_m: 100, f_r: 4.2, gamma_r: 1.05 }, to: report({ ...G3, roadClass: "IV", gammaR: 1.05, Ne: 20000, Pm: 100, slab: { ...G3.slab, fr: 4.2 } }) },
@@ -123,6 +141,33 @@ const EDITS: ReadonlyArray<{ name: string; from: RigidReportInput; set: Record<s
   { name: "T_g miền Nam, L = 5 m", from: report(G3), set: { T_g: 92, L_tam: 5 }, to: report({ ...G3, Tg: 92, L: 5 }) },
   { name: "bề rộng 12 m, η, lề mềm", from: report(G3), set: { cap_duong: "Cấp III", be_rong_xe_chay: 12, eta: 0.5, loai_le: "Lề mềm (BTN hoặc lề đất)", t_phucvu: 15 }, to: recheck({ ...G3, roadClass: "III", carriagewayWidth: 12, shoulder: "flexible" }, { eta: 0.5, designLife: 15 }) },
   { name: "bỏ lớp BTN cách ly trên BT nghèo", from: report(G3B), set: { btn_cachly: "Không" }, to: G3B.base.type === "lean-concrete" ? report({ ...G3B, base: { ...G3B.base, asphaltInterlayer: false } }) : null },
+  {
+    name: "KB3: sửa độ võng một điểm",
+    from: KB3,
+    set: { [surveyCell({ chainage: GOVERNING_POINT, col: "B" })]: 90 },
+    to: oldAsphaltReport("A_benkelman", (d) => ({ ...d, points: d.points.map((p) => (p.chainage === GOVERNING_POINT ? { ...p, deflection: 90 } : p)) }))
+  },
+  {
+    name: "KB3: loại một điểm",
+    from: KB3,
+    set: { [surveyCell({ chainage: GOVERNING_POINT, col: "E" })]: 0 },
+    to: oldAsphaltReport("A_benkelman", (d) => ({ ...d, points: d.points.map((p) => (p.chainage === GOVERNING_POINT ? { ...p, excluded: true } : p)) }))
+  },
+  {
+    name: "KB3: dời ranh giới đoạn",
+    from: KB3,
+    set: { [surveyCell({ section: "Đoạn 2" })]: 625 },
+    to: oldAsphaltReport("A_benkelman", (d) => ({ ...d, boundaries: d.boundaries.map((b, k) => (k === 0 ? 625 : b)) }))
+  },
+  { name: "KB3: h_c = 0,30 m", from: KB3, set: { h_c: 0.3 }, to: oldAsphaltReport("A_benkelman", undefined, (x) => ({ ...x, slab: { ...x.slab, hc: 0.3 } })) },
+  {
+    name: "KB3: đổi sang móng hạt",
+    from: KB3,
+    set: { loai_mong: "Cấp phối đá dăm (móng hạt)", h_b: 0.2, E_b: 300, E_0: 45 },
+    to: report({ ...KB3.input, base: { type: "granular", hb: 0.2, Eb: 300 }, E0: 45 })
+  },
+  { name: "KB3: thiếu nhiệt độ một điểm", from: KB3, set: { [surveyCell({ chainage: GOVERNING_POINT, col: "C" })]: null }, to: null },
+  { name: "KB3: khai thêm lớp móng dưới", from: KB3, set: { h_lop: 0.2, E_lop: 300 }, to: null },
   { name: "μ_b trống", from: report(G3), set: { mu_b: null }, to: null },
   { name: "γ_r trống", from: report(G3), set: { gamma_r: null }, to: null },
   { name: "P_m trống", from: report(G3), set: { P_m: null }, to: null },
