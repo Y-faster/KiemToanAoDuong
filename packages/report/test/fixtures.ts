@@ -3,12 +3,15 @@ import {
   checkConstructive,
   checkRigidPavement,
   computeNe,
+  deflectionInputSchema,
+  deflectionSections,
   designJoints,
   loadTccs39Data,
   pavementInputSchema,
   rigidQuantities,
   sweepThickness,
   trafficInputSchema,
+  type DeflectionInput,
   type PavementInput,
   type TrafficInput
 } from "@kiemtoan/tccs39";
@@ -62,6 +65,7 @@ export function report(base: PavementInput, traffic?: TrafficInput, patch: Parti
     constructiveTraffic: context,
     joints,
     traffic: traffic === undefined || ne === null ? null : { input: traffic, result: ne, sourceNote: "Tải trục giả định, ví dụ" },
+    deflection: null,
     warnings: [...seen.values()],
     trafficAlerts: (ne?.warnings ?? []).filter((w) => w.code === "SUM-P" || w.code === "SUM-Q"),
     overall: strength.values.strengthOk === "pass" && constructive.values.constructiveOk === "pass" ? "pass" : "fail",
@@ -71,6 +75,17 @@ export function report(base: PavementInput, traffic?: TrafficInput, patch: Parti
     cost: null,
     ...patch
   };
+}
+
+/** Hồ sơ KB3 dựng từ golden G7 (số liệu đo võng giả định). */
+export function oldAsphaltReport(name: "A_benkelman" | "B_fwd", edit: (d: DeflectionInput) => DeflectionInput = (d) => d, editSlab: (i: PavementInput) => PavementInput = (i) => i): RigidReportInput {
+  const g7 = z.looseObject({ cases: z.record(z.string(), z.looseObject({ input: z.strictObject({ doVong: z.unknown(), tam: z.looseObject({}) }) })) }).parse(read("G7-deflection.json"));
+  const raw = g7.cases[name]?.input;
+  const input = edit(deflectionInputSchema.parse(raw?.doVong));
+  const result = deflectionSections(input);
+  const slab = pavementInputSchema.parse({ ...raw?.tam, base: { type: "old-asphalt", sections: result.sections.map((s) => ({ name: s.name, Et: s.Et })) }, subbaseLayers: [], E0: null });
+  const r = report(editSlab(slab), undefined, { deflection: { input, result, sourceNote: "Số liệu đo giả định, ví dụ" } });
+  return { ...r, warnings: [...result.warnings, ...r.warnings] };
 }
 
 /** Cận trên N_e của một quy mô trong Bảng 1. */
@@ -113,5 +128,10 @@ export const CASES: Record<string, () => RigidReportInput> = {
   "đường cao tốc, móng BT nghèo, quy mô rất nặng": () => report({ ...G3b, roadClass: "expressway", gammaR: 1.4, Ne: classLimit("heavy") * 2 }),
   "đường cấp III, có bề rộng phần xe chạy, khai báo móng dưới": () =>
     report({ ...G3, roadClass: "III", gammaR: 1.1, carriagewayWidth: 7, subbaseLayers: [{ h: 0.15, E: 300, material: "granular" }], joints: { tieBars: true, dowels: true } }),
+  "KB3 Benkelman (K_t theo điểm, ba đoạn)": () => oldAsphaltReport("A_benkelman"),
+  "KB3 FWD": () => oldAsphaltReport("B_fwd"),
+  "KB3 FWD, lực khác 50 kN, một đoạn": () => oldAsphaltReport("B_fwd", (d) => ({ ...d, boundaries: [], points: d.points.map((p, i) => ({ ...p, loadKN: 48 + (i % 5) })) })),
+  "KB3 Benkelman, xe tiêu chuẩn, không hiệu chỉnh": () =>
+    oldAsphaltReport("A_benkelman", (d) => ({ ...d, roadClass: null, measurement: { method: "benkelman" }, temperature: { mode: "none" }, season: { mode: "none" } })),
   "quy mô nhẹ, đường cấp IV": () => report({ ...goldenInput("G1-B1.json"), roadClass: "IV", gammaR: 1.05, Ne: 20000, Pm: 100 })
 };

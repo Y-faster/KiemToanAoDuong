@@ -68,6 +68,7 @@ describe("file dự án JSON", () => {
     delete json.project.dossier;
     for (const s of json.project.segments) {
       delete s.traffic;
+      delete s.deflection;
       for (const a of s.alternatives) {
         delete a.trafficLinked;
         delete a.cost;
@@ -76,7 +77,7 @@ describe("file dự án JSON", () => {
     const r = parseProjectFile(JSON.stringify(json), engine);
     if (!r.ok) throw new Error(r.message);
     expect(r.project).toEqual({ ...sample(), pricing: { region: "", costDate: "", items: [], map: {} } });
-    expect(JSON.parse(serializeProject(r.project, engine)).formatVersion).toBe(3);
+    expect(JSON.parse(serializeProject(r.project, engine)).formatVersion).toBe(4);
     // Dự án lưu trên trình duyệt trước bản này đọc qua cùng schema.
     expect(readWorkspace(JSON.stringify({ projects: [json.project] }))).toMatchObject({ dropped: 0, broken: false });
   });

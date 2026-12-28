@@ -2,7 +2,7 @@ import { describe, expect, it } from "vitest";
 import { coefficient, loadTccs39Data, rawTccs39Data, tccs39DataSchema } from "../src/index.js";
 
 describe("data/*.json – bảng tra TCCS 39:2022", () => {
-  it("cả 12 file đúng schema chặt (strictObject)", () => {
+  it("cả 13 file đúng schema chặt (strictObject)", () => {
     const parsed = tccs39DataSchema.safeParse(rawTccs39Data);
     expect(parsed.success, JSON.stringify(parsed.error?.issues.slice(0, 5))).toBe(true);
   });
@@ -14,9 +14,10 @@ describe("data/*.json – bảng tra TCCS 39:2022", () => {
 
   // File đang chờ kỹ sư soát lại sau khi sửa data. 19/12/2026: trống – ba file thêm Điều 5.2.4, 6.1.2, 6.2.2, 6.2.5 đã được
   // anh Yan ký soát (đối chiếu độc lập với ảnh trang PDF tr. 12, 18–21: 19/20 đạt, 0 sai, bỏ câu viện dẫn chưa kiểm chứng).
-  const PENDING_REVIEW = new Set<string>([]);
+  const PENDING_REVIEW = new Set<string>();
   // construction-lifts (TCVN 8858, 8859): anh Yan ghi nhận 27/12/2026 theo báo cáo đối chiếu của agent độc lập với bản đăng trên mạng.
-  const REVIEWED_AT = new Map<string, string>([["construction-lifts", "2026-12-27"]]);
+  // deflection-processing (TCVN 8867): anh Yan ghi nhận 28/12/2026, agent độc lập đối chiếu 204/204 giá trị khớp.
+  const REVIEWED_AT = new Map<string, string>([["construction-lifts", "2026-12-27"], ["deflection-processing", "2026-12-28"]]);
 
   it("kỹ sư đã soát các file chưa sửa (reviewedBy, reviewedAt); file vừa sửa chờ soát lại", () => {
     for (const file of Object.values(loadTccs39Data())) {

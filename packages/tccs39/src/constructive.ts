@@ -1,7 +1,7 @@
 import { CalcError, compareClose, type CalcWarning, type TraceEntry } from "@kiemtoan/pave-common";
 import { z } from "zod";
 import { coefficient, loadTccs39Data, type Tccs39Data } from "./data.js";
-import { pavementInputSchema, type PavementInput } from "./input.js";
+import { hasInterlayer, pavementInputSchema, type PavementInput } from "./input.js";
 import { trafficClassOf, type TrafficClass } from "./materials.js";
 import { Recorder } from "./trace.js";
 
@@ -12,7 +12,7 @@ import { Recorder } from "./trace.js";
 
 /** Trạng thái một kiểm tra cấu tạo. warning = ngoài khoảng tham khảo/sơ bộ, không chặn (U-07). */
 export type CheckStatus = "pass" | "fail" | "warning" | "not-required" | "not-evaluated";
-type BaseType = PavementInput["base"]["type"];
+type BaseType = Exclude<PavementInput["base"]["type"], "old-asphalt">;
 
 /** Số liệu giao thông cần cho kiểm tra cấu tạo (từ module traffic hoặc nhập). */
 export const constructiveTrafficSchema = z.strictObject({
@@ -143,9 +143,14 @@ export function checkConstructive(
   if (baseRule === undefined) throw new CalcError("MISSING_DATA", "Bảng 3 thiếu quy mô", { trafficClass, clause: "Bảng 3" });
   const baseRequired = [...baseRule.allowedBaseTypes];
   const rank = data.baseRequirements.baseTypeRank.value;
-  const listed = baseRequired.includes(base.type);
-  const better = !listed && rank[base.type] >= Math.max(...baseRequired.map((b) => rank[b]));
-  const baseCheck = rec.record("CK móng trên", pf(listed || better), "-", `móng ${base.type}; Bảng 3 cho quy mô ${trafficClass}: ${baseRequired.join(", ")}`, "Bảng 3, Điều 5.2.1", better ? "engineering-judgment" : "standard");
+  // KB3: Bảng 3, Điều 5.2 quy định móng làm mới, không nói về mặt đường nhựa cũ; không kết luận, kỹ sư xác nhận.
+  const old = base.type === "old-asphalt";
+  const listed = base.type !== "old-asphalt" && baseRequired.includes(base.type);
+  const better = base.type !== "old-asphalt" && !listed && rank[base.type] >= Math.max(...baseRequired.map((b) => rank[b]));
+  if (old) {
+    rec.warn({ code: "OLD-BASE", message: "Bảng 3 và Điều 5.2 quy định móng làm mới, không có yêu cầu cho mặt đường nhựa cũ dùng làm móng: loại móng, chiều dày móng, móng dưới không được kết luận, kỹ sư xác nhận theo kết quả khảo sát.", clause: "Bảng 3, Điều 5.2, 8.3.4", engineeringJudgment: true });
+  }
+  const baseCheck = rec.record("CK móng trên", old ? "not-evaluated" : pf(listed || better), "-", `móng ${base.type}; Bảng 3 cho quy mô ${trafficClass}: ${baseRequired.join(", ")}`, "Bảng 3, Điều 5.2.1", better ? "engineering-judgment" : "standard");
   if (better) {
     rec.warn({ code: "U-13", message: `Móng trên ${base.type} không có trong Bảng 3 cho quy mô ${trafficClass} nhưng được xếp loại tốt hơn loại yêu cầu nên coi là đạt (nhận định của bảng tính D112, kỹ sư chốt 12/12/2026).`, clause: "Bảng 3", engineeringJudgment: true });
   }
@@ -164,7 +169,7 @@ export function checkConstructive(
   // Móng dưới – Điều 5.2.5, 5.2.6.
   const sb = data.baseRequirements.subbase;
   const subbaseRequired = sb.requiredForTrafficClasses.includes(trafficClass);
-  const subbaseCheck = rec.record("CK móng dưới", subbaseRequired ? pf(inp.subbaseLayers.length > 0) : "not-required", "-", "quy mô nặng trở lên phải có móng dưới", sb.source);
+  const subbaseCheck = rec.record("CK móng dưới", old ? "not-evaluated" : subbaseRequired ? pf(inp.subbaseLayers.length > 0) : "not-required", "-", "quy mô nặng trở lên phải có móng dưới", sb.source);
   const subbaseThicknessCheck = rec.record("CK h móng dưới", subbaseThickness(data, inp.subbaseLayers), "-", "CPĐD 180–240 mm; CPĐD gia cố XM 150–200 mm", "Điều 5.2.6");
   if (inp.subbaseLayers.some((l) => l.material === undefined)) {
     rec.warn({ code: "U-08", message: "Lớp móng dưới chưa khai báo vật liệu nên chưa kiểm tra chiều dày theo Điều 5.2.6 (bảng tính cũng chưa kiểm tra).", clause: "Điều 5.2.6" });
@@ -199,8 +204,7 @@ export function checkConstructive(
   const ilMinMm = (ilMin ?? 0) * 1000;
   const interlayerCheck = rec.record(
     "CK BTN cách ly",
-    // base.type !== "granular" chỉ để thu hẹp kiểu (móng CPĐD không có trường asphaltInterlayer).
-    il !== undefined && base.type !== "granular" ? pf(base.asphaltInterlayer) : "not-required",
+    il !== undefined ? pf(hasInterlayer(base)) : "not-required",
     "-",
     il === undefined ? `móng ${base.type}: Điều 5.2.4 không bắt buộc lớp BTN cách ly` : `lớp BTN cách ly ≥ ${ilMinMm} mm`,
     il?.source ?? "Điều 5.2.4"
@@ -208,8 +212,13 @@ export function checkConstructive(
 
   // Chiều dày móng trên – Điều 5.2.2 (sơ bộ → cảnh báo).
   const hbRange = data.baseRequirements.baseThicknessRangesM.find((r) => r.baseType === base.type);
-  if (hbRange === undefined) throw new CalcError("MISSING_DATA", "Điều 5.2.2 thiếu loại móng", { baseType: base.type });
-  const hbCheck = rec.record("CK h_b", pw(inRange(base.hb, hbRange.min, hbRange.max)), "-", `${hbRange.min} ≤ h_b ≤ ${hbRange.max} m`, hbRange.source);
+  let hbCheck: CheckStatus;
+  if (base.type === "old-asphalt") {
+    hbCheck = rec.record("CK h_b", "not-evaluated", "-", "mặt đường nhựa cũ: Điều 5.2.2 không quy định", "Điều 5.2.2");
+  } else {
+    if (hbRange === undefined) throw new CalcError("MISSING_DATA", "Điều 5.2.2 thiếu loại móng", { baseType: base.type });
+    hbCheck = rec.record("CK h_b", pw(inRange(base.hb, hbRange.min, hbRange.max)), "-", `${hbRange.min} ≤ h_b ≤ ${hbRange.max} m`, hbRange.source);
+  }
 
   // Kích thước tấm – Điều 5.1.1 (cảnh báo).
   const len = coefficient(data, "slabLength");

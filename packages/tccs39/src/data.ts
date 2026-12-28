@@ -4,6 +4,7 @@ import baseRequirementsJson from "../data/base-requirements.json" with { type: "
 import coefficientsJson from "../data/coefficients.json" with { type: "json" };
 import concreteModulusJson from "../data/concrete-modulus.json" with { type: "json" };
 import constructionLiftsJson from "../data/construction-lifts.json" with { type: "json" };
+import deflectionProcessingJson from "../data/deflection-processing.json" with { type: "json" };
 import dowelsJson from "../data/dowels.json" with { type: "json" };
 import laneDistributionJson from "../data/lane-distribution.json" with { type: "json" };
 import lateralDistributionJson from "../data/lateral-distribution.json" with { type: "json" };
@@ -130,6 +131,45 @@ export const constructionLiftsSchema = dataFile(
   z.strictObject({ material: z.enum(["granular", "cement-treated"]), /** Mức thông thường khi nhỏ hơn maxLiftM; dày hơn mức này cần thiết bị lu hiện đại. */ usualLiftM: z.number().positive().optional(), maxLiftM: z.number().positive(), source: src }),
   { outsideStandard: z.literal(true) }
 ).extend({ standard: z.literal("TCVN 8858:2023; TCVN 8859:2023") });
+
+/** Xử lý số liệu đo võng trước khi tính E_t (TCVN 8867): ngoài TCCS 39, bổ sung cho Điều 8.3.4. */
+export const deflectionProcessingSchema = dataFile(
+  "deflection-processing",
+  z.strictObject({ n: z.number().int().min(3), /** C ứng với k = 1, 2, … điểm nghi ngờ. */ C: z.array(z.number().positive()).min(1), source: src }),
+  {
+    outsideStandard: z.literal(true),
+    outlier: z.strictObject({ alpha: z.number(), suggestMaxPoints: z.number().int().positive(), engineeringJudgment: z.literal(true), source: src, note }),
+    standardAxle: z.strictObject({ loadKN: z.number(), tolerance: z.number(), pressureMPa: z.number(), diameterCm: z.number(), contactDiameterFactor: z.number(), diameterExponent: z.number(), source: src }),
+    fwd: z.strictObject({ loadKN: z.number(), plateRadiusM: z.number(), source: src }),
+    temperature: z.strictObject({
+      referenceC: z.number(),
+      A: z.strictObject({ dense: z.number(), other: z.number() }),
+      minThicknessM: z.number(),
+      maxThicknessM: z.number(),
+      maxMeasuringC: z.number(),
+      source: src,
+      note
+    }),
+    seasonFactors: z.array(
+      z.strictObject({
+        region: z.enum(["north", "central", "south"]),
+        surface: z.enum(["sealed", "cracked"]),
+        factors: z.strictObject({ "feb-apr": z.number(), "may-sep": z.number(), "oct-jan": z.number() }),
+        source: src
+      })
+    ),
+    seasonNote: src,
+    reliabilityK: z.array(z.strictObject({ roadClasses: z.array(roadClass).min(1), K: z.number(), source: src })),
+    longitudinalCutDepth: z.strictObject({ ratio: z.number().positive(), engineeringJudgment: z.literal(true), source: src, note }),
+    sections: z.strictObject({
+      minLengthM: z.number(),
+      minPointsPerLane: z.number().int(),
+      mergeTolerance: z.strictObject({ dense: z.number(), other: z.number() }),
+      source: src,
+      note
+    })
+  }
+).extend({ standard: z.literal("TCVN 8867:2011") });
 
 export const tieBarsSchema = dataFile(
   "tie-bars",
@@ -373,6 +413,7 @@ export const tccs39DataSchema = z.strictObject({
   coefficients: coefficientsSchema,
   concreteModulus: concreteModulusSchema,
   constructionLifts: constructionLiftsSchema,
+  deflectionProcessing: deflectionProcessingSchema,
   dowels: dowelsSchema,
   laneDistribution: laneDistributionSchema,
   lateralDistribution: lateralDistributionSchema,
@@ -396,6 +437,7 @@ export const rawTccs39Data: Readonly<Record<keyof Tccs39Data, unknown>> = {
   coefficients: coefficientsJson,
   concreteModulus: concreteModulusJson,
   constructionLifts: constructionLiftsJson,
+  deflectionProcessing: deflectionProcessingJson,
   dowels: dowelsJson,
   laneDistribution: laneDistributionJson,
   lateralDistribution: lateralDistributionJson,

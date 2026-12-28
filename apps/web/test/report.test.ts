@@ -6,7 +6,7 @@ import { newAlternative, type Project } from "../lib/model";
 import { buildReport, reportFileName } from "../lib/report";
 import { formatRoute, parseRoute } from "../lib/route";
 import { sampleProject } from "../lib/sample";
-import { evaluateInSegment, evaluateTraffic, unlinkAlternative } from "../lib/traffic";
+import { evaluateInSegment, evaluateSources, evaluateTraffic, unlinkAlternative } from "../lib/traffic";
 
 function parts(p: Project) {
   const segment = p.segments[0];
@@ -26,7 +26,7 @@ describe("dữ liệu hồ sơ của phương án", () => {
     const p = sampleProject();
     const { segment, alternative } = parts(p);
     const r = build(p);
-    const { evaluation } = evaluateInSegment(alternative, evaluateTraffic(segment.traffic));
+    const { evaluation } = evaluateInSegment(alternative, evaluateSources(segment));
     if (evaluation.strength?.ok !== true) throw new Error("lõi lỗi");
     expect(r.input.strength).toEqual(evaluation.strength.result);
     expect(r.input.overall).toBe("pass");
@@ -79,7 +79,7 @@ describe("dữ liệu hồ sơ của phương án", () => {
     expect(build(p).input.cost).toBeNull();
     const asked = { ...p, dossier: { ...p.dossier, includeCost: true } };
     expect(build(asked).gaps.some((g) => g.startsWith("Phụ lục chi phí"))).toBe(true);
-    const { evaluation, resolved } = evaluateInSegment(alternative, evaluateTraffic(segment.traffic));
+    const { evaluation, resolved } = evaluateInSegment(alternative, evaluateSources(segment));
     const c = evaluateCost(p.pricing, resolved, evaluation.build);
     if (c.state !== "ok") throw new Error(c.state);
     const pricing = createMissingPrices(p.pricing, c.rows);

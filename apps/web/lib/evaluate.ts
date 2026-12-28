@@ -9,7 +9,7 @@ import {
   type Tccs39Data
 } from "@kiemtoan/tccs39";
 import { buildInput, type BuildResult } from "./build-input";
-import type { AlternativeDraft } from "./model";
+import type { ResolvedAlternative } from "./model";
 
 /*
  * Chạy lõi cho một phương án: cường độ (ĐK1–3), cấu tạo, khe nối. Kết luận đạt/không đạt lấy nguyên từ lõi;
@@ -37,8 +37,8 @@ export function run<T>(f: () => T): Outcome<T> {
   }
 }
 
-/** `upstream`: cảnh báo của phần tính trước đó (quy đổi N_e của đoạn), đứng đầu danh sách cảnh báo. */
-export function evaluateAlternative(draft: AlternativeDraft, data?: Tccs39Data, upstream: readonly CalcWarning[] = []): Evaluation {
+/** `upstream`: cảnh báo của phần tính trước đó (quy đổi N_e, đo võng của đoạn), đứng đầu danh sách cảnh báo. */
+export function evaluateAlternative(draft: ResolvedAlternative, data?: Tccs39Data, upstream: readonly CalcWarning[] = []): Evaluation {
   const build = buildInput(draft);
   if (!build.ok) return { build, strength: null, constructive: null, joints: null, warnings: [] };
   const strength = run(() => checkRigidPavement(build.input, data));

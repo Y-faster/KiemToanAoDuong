@@ -12,6 +12,7 @@ import type { AppContext } from "../App";
 import { CheckboxField, TextField } from "../fields";
 import { G8Panel } from "../G8Panel";
 import { ReportPage } from "../ReportPage";
+import { UnverifiedNote } from "../UnverifiedNote";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
 type Format = "docx" | "xlsx";
@@ -81,6 +82,7 @@ export function ReportView({ ctx, project, segment, alternative }: { ctx: AppCon
           </div>
         </Panel>
         <Panel title="Tải hồ sơ">
+          {alternative.base.type === "old-asphalt" && <UnverifiedNote />}
           <div className="mb-3 grid gap-1 text-dense" role="note" data-testid="report-disclaimer">
             <div><StatusBadge status="near" label="Phần mềm chỉ hỗ trợ tính toán" /></div>
             <p>Kỹ sư thiết kế chịu trách nhiệm về số liệu đầu vào, việc áp dụng tiêu chuẩn và kết luận của hồ sơ. Lưu ý này không in vào thuyết minh.</p>

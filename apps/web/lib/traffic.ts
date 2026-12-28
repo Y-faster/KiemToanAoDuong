@@ -2,8 +2,9 @@ import { compareClose, type CalcWarning } from "@kiemtoan/pave-common";
 import { coefficient, computeNe, loadTccs39Data, trafficInputSchema, type Tccs39Data, type TrafficInput, type TrafficResult } from "@kiemtoan/tccs39";
 import { formatInput, formatNumber, parseNumber } from "@kiemtoan/ui";
 import { toIssue, type InputIssue } from "./build-input";
+import { evaluateDeflection, type DeflectionEvaluation } from "./deflection";
 import { evaluateAlternative, run, type Evaluation, type Outcome } from "./evaluate";
-import type { AlternativeDraft, Segment, TrafficDraft } from "./model";
+import type { AlternativeDraft, ResolvedAlternative, Segment, TrafficDraft } from "./model";
 
 /*
  * Quy đổi trục xe ra N_e cho một đoạn tuyến (Phụ lục A, lõi computeNe) và nối kết quả vào các phương án.
@@ -83,9 +84,30 @@ export function linkedValues(ev: TrafficEvaluation): LinkedValues {
   return { Ne, designLife, eta, maxAxleLoad };
 }
 
-/** Phương án với bốn ô giao thông đã điền từ bảng của đoạn (phương án không nối thì giữ nguyên). */
-export function resolveAlternative(alt: AlternativeDraft, ev: TrafficEvaluation): AlternativeDraft {
-  return alt.trafficLinked ? { ...alt, ...linkedValues(ev) } : alt;
+/** Số liệu khai báo một lần cho cả đoạn mà các phương án dùng chung. */
+export interface SegmentSources {
+  traffic: TrafficEvaluation;
+  deflection: DeflectionEvaluation;
+}
+
+export function evaluateSources(s: Segment, data?: Tccs39Data): SegmentSources {
+  return { traffic: evaluateTraffic(s.traffic, data), deflection: evaluateDeflection(s.deflection, segmentRoad(s).roadClass, data) };
+}
+
+/**
+ * Phương án đã điền số từ bảng của đoạn: bốn ô giao thông (khi nối) và E_t từng đoạn (khi móng là mặt đường nhựa cũ). Phương án
+ * trên mặt đường nhựa cũ bỏ các ô móng, nền đang ẩn trên form, để bảng so sánh và bộ tối ưu không thấy số không dùng.
+ */
+export function resolveAlternative(alt: AlternativeDraft, { traffic, deflection }: SegmentSources): ResolvedAlternative {
+  const linked = alt.trafficLinked ? { ...alt, ...linkedValues(traffic) } : alt;
+  if (alt.base.type !== "old-asphalt") return linked;
+  return {
+    ...linked,
+    base: { type: "old-asphalt", hb: null, Eb: null, muB: null, fbr: null, asphaltInterlayer: false },
+    subbaseLayers: [],
+    E0: null,
+    oldAsphaltSections: deflection.outcome?.ok === true ? deflection.outcome.result.sections.map(({ name, Et }) => ({ name, Et })) : []
+  };
 }
 
 /** Nối vào bảng của đoạn: xóa bốn số nhập tay để file không còn giá trị không dùng. */
@@ -95,7 +117,7 @@ export function linkAlternative(alt: AlternativeDraft): AlternativeDraft {
 
 /** Bỏ nối: chép số đang dùng vào ô nhập tay, kết quả kiểm toán không đổi khi vừa bỏ nối. */
 export function unlinkAlternative(alt: AlternativeDraft, ev: TrafficEvaluation): AlternativeDraft {
-  return { ...resolveAlternative(alt, ev), trafficLinked: false };
+  return alt.trafficLinked ? { ...alt, ...linkedValues(ev), trafficLinked: false } : alt;
 }
 
 /** Cảnh báo của phần quy đổi mà phương án nối phải mang theo, thêm cảnh báo khi P_s nhập đè khác P_s đã dùng để quy đổi. */
@@ -115,18 +137,28 @@ export function linkedWarnings(alt: AlternativeDraft, ev: TrafficEvaluation, dat
 
 export interface SegmentEvaluation {
   /** Phương án đã điền số từ bảng của đoạn. */
-  resolved: AlternativeDraft;
+  resolved: ResolvedAlternative;
   evaluation: Evaluation;
   /** Cảnh báo quy đổi làm sai lệch N_e (Σ tỷ lệ khác 100 %, P_s lệch): hiện ngay cạnh kết luận. */
   trafficAlerts: CalcWarning[];
+  /** Cảnh báo của số liệu đo võng có thể làm E_t lớn hơn thực tế hoặc chưa được kỹ sư xử lý. */
+  deflectionAlerts: CalcWarning[];
 }
 
 const ALERT_CODES: ReadonlySet<string> = new Set(["SUM-P", "SUM-Q", "PS-MISMATCH"]);
+const DEFLECTION_ALERT_CODES: ReadonlySet<string> = new Set(["KT-ASSUMED", "KM-ASSUMED", "OUTLIER-SUSPECT", "EXCLUDED-UNJUSTIFIED"]);
 
-export function evaluateInSegment(alt: AlternativeDraft, traffic: TrafficEvaluation, data?: Tccs39Data): SegmentEvaluation {
-  const resolved = resolveAlternative(alt, traffic);
-  const warnings = linkedWarnings(alt, traffic, data);
-  return { resolved, evaluation: evaluateAlternative(resolved, data, warnings), trafficAlerts: warnings.filter((w) => ALERT_CODES.has(w.code)) };
+export function evaluateInSegment(alt: AlternativeDraft, sources: SegmentSources, data?: Tccs39Data): SegmentEvaluation {
+  const resolved = resolveAlternative(alt, sources);
+  const traffic = linkedWarnings(alt, sources.traffic, data);
+  const { outcome } = sources.deflection;
+  const deflection = alt.base.type === "old-asphalt" && outcome?.ok === true ? outcome.result.warnings : [];
+  return {
+    resolved,
+    evaluation: evaluateAlternative(resolved, data, [...deflection, ...traffic]),
+    trafficAlerts: traffic.filter((w) => ALERT_CODES.has(w.code)),
+    deflectionAlerts: deflection.filter((w) => DEFLECTION_ALERT_CODES.has(w.code))
+  };
 }
 
 /**

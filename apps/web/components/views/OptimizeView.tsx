@@ -12,12 +12,13 @@ import { applyPlan, buildGrid, frLevels, maxRatioOf, multiLift, planName, planNo
 import { startOptimize } from "../../lib/optimize-client";
 import { formatRoute } from "../../lib/route";
 import type { SuggestionMap } from "../../lib/suggestions";
-import { evaluateInSegment, evaluateTraffic } from "../../lib/traffic";
+import { evaluateInSegment, evaluateSources } from "../../lib/traffic";
 import { nextName } from "../../lib/workspace";
 import type { AppContext } from "../App";
 import { CheckboxField, SelectField } from "../fields";
 import { useFieldErrors, useNumberBinding, type FieldErrorHandler } from "../number-binding";
 import { IssueList } from "../ResultsPanel";
+import { UnverifiedNote } from "../UnverifiedNote";
 import { ScatterChart } from "../ScatterChart";
 
 const vnd = (x: number): string => formatNumber(x, { maximumFractionDigits: 0 });
@@ -29,6 +30,7 @@ const MATERIALS = (["granular", "cement-treated"] as const).map((value) => ({ va
 interface RunInputs {
   alternative: AlternativeDraft;
   traffic: Segment["traffic"];
+  deflection: Segment["deflection"];
   pricing: Pricing;
   space: SearchSpace;
 }
@@ -46,7 +48,7 @@ export function OptimizeView({ ctx, project, segment }: { ctx: AppContext; proje
         <div className="grid grid-cols-1 items-start gap-3 sm:grid-cols-2">
           <SelectField label="Tối ưu quanh phương án" value={baseId} options={segment.alternatives.map((a) => ({ value: a.id, label: a.name || "Chưa đặt tên" }))} onChange={setBaseId} />
           <p className="text-dense text-ink-2 sm:pt-6">
-            Giữ nguyên tải trọng, nền, kích thước tấm, loại móng và mô đun của phương án gốc; chỉ đổi f_r, h_c, h_b và chiều dày lớp móng dưới thứ nhất.
+            Giữ nguyên tải trọng, nền, kích thước tấm, loại móng và mô đun của phương án gốc; chỉ đổi f_r, h_c, h_b và chiều dày lớp móng dưới thứ nhất. Tấm trên mặt đường nhựa cũ chỉ đổi f_r, h_c.
           </p>
         </div>
       </Panel>
@@ -57,8 +59,8 @@ export function OptimizeView({ ctx, project, segment }: { ctx: AppContext; proje
 
 function Workbench({ ctx, project, segment, alternative }: { ctx: AppContext; project: Project; segment: Segment; alternative: AlternativeDraft }) {
   const data = useMemo(() => loadTccs39Data(), []);
-  const traffic = useMemo(() => evaluateTraffic(segment.traffic), [segment.traffic]);
-  const { resolved, evaluation, trafficAlerts } = useMemo(() => evaluateInSegment(alternative, traffic), [alternative, traffic]);
+  const sources = useMemo(() => evaluateSources(segment), [segment]);
+  const { resolved, evaluation, trafficAlerts, deflectionAlerts } = useMemo(() => evaluateInSegment(alternative, sources), [alternative, sources]);
   const [space, setSpace] = useState<SearchSpace>(() => suggestSpace(data, resolved));
   /** Tăng khi lấy lại khoảng gợi ý: dựng lại form để bỏ chữ gõ sai còn trong ô. */
   const [seed, setSeed] = useState(0);
@@ -73,11 +75,11 @@ function Workbench({ ctx, project, segment, alternative }: { ctx: AppContext; pr
   const errors = Object.entries(invalid);
   const running = run !== null && run.outcome === null;
   const stale =
-    run !== null && (run.alternative !== alternative || run.traffic !== segment.traffic || run.pricing !== project.pricing || run.space !== space || errors.length > 0);
+    run !== null && (run.alternative !== alternative || run.traffic !== segment.traffic || run.deflection !== segment.deflection || run.pricing !== project.pricing || run.space !== space || errors.length > 0);
 
   const start = () => {
     job.current?.cancel();
-    const inputs: RunInputs = { alternative, traffic: segment.traffic, pricing: project.pricing, space };
+    const inputs: RunInputs = { alternative, traffic: segment.traffic, deflection: segment.deflection, pricing: project.pricing, space };
     setRun({ ...inputs, outcome: null });
     setPicked(null);
     setSaved({});
@@ -126,6 +128,8 @@ function Workbench({ ctx, project, segment, alternative }: { ctx: AppContext; pr
           ) : (
             !grid.ok && <IssueList title="Chưa chạy được" items={grid.problems.map((label) => ({ label }))} />
           )}
+          {resolved.base.type === "old-asphalt" && <UnverifiedNote />}
+          {deflectionAlerts.length > 0 && <IssueList title="Cảnh báo của số liệu đo võng" items={deflectionAlerts.map((w) => ({ label: w.message }))} />}
           {trafficAlerts.length > 0 && <IssueList title="Cảnh báo của bảng quy đổi trục xe" items={trafficAlerts.map((w) => ({ label: w.message }))} />}
           <div className="flex flex-wrap items-center gap-3">
             <Button variant="primary" disabled={!grid.ok || errors.length > 0 || running} onClick={start}>
@@ -202,6 +206,7 @@ function SpaceForm({ space, base, onChange, onFieldError, onRemapErrors }: Space
   };
   const { bind, field } = useNumberBinding<SearchSpace>(suggestions, onChange, onFieldError);
   const sub = space.subbase;
+  const old = base.base.type === "old-asphalt";
   const onVary = (vary: boolean) => {
     // Các ô của lớp này ẩn hoặc dựng lại: bỏ lỗi gõ dở của chúng, nếu không nút chạy bị khóa bởi ô không còn thấy.
     onRemapErrors((path) => (path.startsWith("hsb.") ? null : path));
@@ -243,8 +248,8 @@ function SpaceForm({ space, base, onChange, onFieldError, onRemapErrors }: Space
       </fieldset>
       <div className="grid grid-cols-1 gap-5 lg:grid-cols-3">
         {range("hc", "Chiều dày tấm h_c", "Bảng 2, Điều 5.1.4", "Gợi ý từ trị số nhỏ của Bảng 2 đến 0,35 m. Bảng 2 chỉ để tham khảo; h_c chính thức theo kiểm toán.", space.hc, (hc) => ({ ...space, hc }))}
-        {range("hb", "Chiều dày móng trên h_b", "Điều 5.2.2", "Khoảng sơ bộ theo loại móng của phương án gốc. Ngoài khoảng thì bộ tối ưu loại, trừ khi bật cho phép.", space.hb, (hb) => ({ ...space, hb }))}
-        <div className="grid content-start gap-3">
+        {!old && range("hb", "Chiều dày móng trên h_b", "Điều 5.2.2", "Khoảng sơ bộ theo loại móng của phương án gốc. Ngoài khoảng thì bộ tối ưu loại, trừ khi bật cho phép.", space.hb, (hb) => ({ ...space, hb }))}
+        {!old && <div className="grid content-start gap-3">
           <CheckboxField label="Duyệt chiều dày móng dưới" checked={sub.vary} onChange={onVary} description={base.subbaseLayers.length > 1 ? "Chỉ đổi lớp thứ nhất; các lớp dưới giữ nguyên." : undefined} />
           {sub.vary && (
             <>
@@ -256,12 +261,12 @@ function SpaceForm({ space, base, onChange, onFieldError, onRemapErrors }: Space
               <CheckboxField label="Xét cả phương án bỏ lớp này" checked={sub.allowNone} onChange={(allowNone) => onChange({ ...space, subbase: { ...sub, allowNone } })} />
             </>
           )}
-        </div>
+        </div>}
       </div>
       <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
         <NumberField label="Tỷ lệ sử dụng tối đa cho phép" unit="%" factor={100} range={{ min: 0.01, max: 1 }} {...field("maxRatio", space.maxRatio, (maxRatio) => ({ ...space, maxRatio }))} />
-        <CheckboxField label="Cho phép chiều dày móng ngoài khoảng sơ bộ" checked={space.allowOutsideRange} onChange={(allowOutsideRange) => onChange({ ...space, allowOutsideRange })} description="Mặc định loại phương án ngoài khoảng Điều 5.2.2, 5.2.6. Chỉ bật khi có căn cứ riêng." />
-        <CheckboxField label="Chỉ xét móng rải, lu một lớp" checked={space.singleLiftOnly} onChange={(singleLiftOnly) => onChange({ ...space, singleLiftOnly })} description={`Mỗi lớp thi công thông thường: ${liftText(data)}. BT nghèo, BTN chưa có căn cứ nên không lọc.`} />
+        {!old && <CheckboxField label="Cho phép chiều dày móng ngoài khoảng sơ bộ" checked={space.allowOutsideRange} onChange={(allowOutsideRange) => onChange({ ...space, allowOutsideRange })} description="Mặc định loại phương án ngoài khoảng Điều 5.2.2, 5.2.6. Chỉ bật khi có căn cứ riêng." />}
+        {!old && <CheckboxField label="Chỉ xét móng rải, lu một lớp" checked={space.singleLiftOnly} onChange={(singleLiftOnly) => onChange({ ...space, singleLiftOnly })} description={`Mỗi lớp thi công thông thường: ${liftText(data)}. BT nghèo, BTN chưa có căn cứ nên không lọc.`} />}
         <NumberField label="P_m tăng một bậc (kiểm tra bền vững)" unit="kN" {...field("stressPm", space.stressPm, (stressPm) => ({ ...space, stressPm }))} />
       </div>
     </div>
@@ -444,7 +449,7 @@ function TopTable({ rows, lowerLayers, top, cheapest, picked, onPick, saveButton
                   {a.hcBelowReference && <span className="block text-caption text-near">dưới Bảng 2</span>}
                 </td>
                 <td className="tabular px-3 py-2 text-right text-ink">
-                  {metres(row.plan.hb)}
+                  {row.plan.hb === 0 ? "—" : metres(row.plan.hb)}
                   <Lifts lifts={[a.baseLifts]} />
                 </td>
                 <td className="tabular px-3 py-2 text-right text-ink">{subbaseThicknesses(row.plan, lowerLayers).map(metres).join(" + ") || "không"}

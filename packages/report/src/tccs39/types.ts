@@ -2,6 +2,8 @@ import type { CalcWarning, CostResult, QuantityLine } from "@kiemtoan/pave-commo
 import type {
   ConstructiveResult,
   ConstructiveTraffic,
+  DeflectionInput,
+  DeflectionResult,
   JointResult,
   PavementInput,
   PavementResult,
@@ -31,6 +33,13 @@ export interface ReportHeader {
   extraBases: readonly string[];
 }
 
+/** Số liệu đo võng mặt đường nhựa cũ đã dùng để xác định E_t (KB3). */
+export interface DeflectionReport {
+  input: DeflectionInput;
+  result: DeflectionResult;
+  sourceNote: string;
+}
+
 /**
  * Dữ liệu của một hồ sơ kiểm toán. Mọi kết quả là đầu ra của lõi; report chỉ trình bày, không tự tính và không tự kết luận.
  */
@@ -45,6 +54,8 @@ export interface RigidReportInput {
   joints: JointResult;
   /** Bảng quy đổi trục xe của đoạn; null khi N_e nhập trực tiếp. */
   traffic: { input: TrafficInput; result: TrafficResult; sourceNote: string } | null;
+  /** Bắt buộc khi đặt tấm trên mặt đường nhựa cũ; các trường hợp khác null. */
+  deflection: DeflectionReport | null;
   /** Mọi cảnh báo của phương án (đã bỏ trùng). */
   warnings: readonly CalcWarning[];
   /** Cảnh báo làm sai lệch N_e (tổng tỷ lệ khác 100%, P_s không cùng trục quy đổi): in ngay cạnh kết luận. */

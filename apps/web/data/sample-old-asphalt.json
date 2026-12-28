@@ -1,0 +1,100 @@
+{
+  "note": "Số liệu giả định để làm quen giao diện (golden G7, trường hợp A); không phải số đo của công trình nào.",
+  "deflection": {
+    "roadClass": "III",
+    "measurement": {
+      "method": "benkelman",
+      "axle": {
+        "loadKN": 98,
+        "contactAreaCm2": 850
+      }
+    },
+    "surface": "dense",
+    "temperature": {
+      "mode": "formula",
+      "asphaltThickness": 0.07
+    },
+    "season": {
+      "mode": "table",
+      "region": "south",
+      "surface": "cracked",
+      "months": "oct-jan"
+    },
+    "surfaceCondition": "Nứt lưới nhẹ, không lún, không cao su (giả định)",
+    "milledAfterMeasurement": false,
+    "boundaries": [
+      825,
+      1725
+    ],
+    "points": [
+      {"chainage": 0, "deflection": 33, "temperature": 26.9, "excluded": false},
+      {"chainage": 50, "deflection": 32, "temperature": 27.0, "excluded": false},
+      {"chainage": 100, "deflection": 35, "temperature": 27.1, "excluded": false},
+      {"chainage": 150, "deflection": 34, "temperature": 27.1, "excluded": false},
+      {"chainage": 200, "deflection": 38, "temperature": 27.5, "excluded": false},
+      {"chainage": 250, "deflection": 34, "temperature": 27.5, "excluded": false},
+      {"chainage": 300, "deflection": 46, "temperature": 28.0, "excluded": false},
+      {"chainage": 350, "deflection": 38, "temperature": 28.4, "excluded": false},
+      {"chainage": 400, "deflection": 35, "temperature": 28.4, "excluded": false},
+      {"chainage": 450, "deflection": 39, "temperature": 28.8, "excluded": false},
+      {"chainage": 500, "deflection": 39, "temperature": 29.2, "excluded": false},
+      {"chainage": 550, "deflection": 45, "temperature": 29.1, "excluded": false},
+      {"chainage": 600, "deflection": 31, "temperature": 29.4, "excluded": false},
+      {"chainage": 650, "deflection": 27, "temperature": 29.0, "excluded": false},
+      {"chainage": 700, "deflection": 39, "temperature": 29.2, "excluded": false},
+      {"chainage": 750, "deflection": 40, "temperature": 29.1, "excluded": false},
+      {"chainage": 800, "deflection": 38, "temperature": 29.6, "excluded": false},
+      {"chainage": 850, "deflection": 67, "temperature": 29.8, "excluded": false},
+      {"chainage": 900, "deflection": 61, "temperature": 29.5, "excluded": false},
+      {"chainage": 950, "deflection": 69, "temperature": 30.4, "excluded": false},
+      {"chainage": 1000, "deflection": 47, "temperature": 30.1, "excluded": false},
+      {"chainage": 1050, "deflection": 62, "temperature": 30.5, "excluded": false},
+      {"chainage": 1100, "deflection": 77, "temperature": 31.1, "excluded": false},
+      {"chainage": 1150, "deflection": 66, "temperature": 30.9, "excluded": false},
+      {"chainage": 1200, "deflection": 58, "temperature": 30.6, "excluded": false},
+      {"chainage": 1250, "deflection": 138, "temperature": 30.9, "excluded": true},
+      {"chainage": 1300, "deflection": 61, "temperature": 30.9, "excluded": false},
+      {"chainage": 1350, "deflection": 54, "temperature": 31.9, "excluded": false},
+      {"chainage": 1400, "deflection": 62, "temperature": 32.0, "excluded": false},
+      {"chainage": 1450, "deflection": 58, "temperature": 31.4, "excluded": false},
+      {"chainage": 1500, "deflection": 64, "temperature": 31.5, "excluded": false},
+      {"chainage": 1550, "deflection": 56, "temperature": 31.6, "excluded": false},
+      {"chainage": 1600, "deflection": 55, "temperature": 32.1, "excluded": false},
+      {"chainage": 1650, "deflection": 64, "temperature": 32.1, "excluded": false},
+      {"chainage": 1700, "deflection": 57, "temperature": 32.9, "excluded": false},
+      {"chainage": 1750, "deflection": 40, "temperature": 33.3, "excluded": false},
+      {"chainage": 1800, "deflection": 49, "temperature": 33.4, "excluded": false},
+      {"chainage": 1850, "deflection": 49, "temperature": 33.4, "excluded": false},
+      {"chainage": 1900, "deflection": 46, "temperature": 33.3, "excluded": false},
+      {"chainage": 1950, "deflection": 45, "temperature": 33.1, "excluded": false},
+      {"chainage": 2000, "deflection": 49, "temperature": 34.1, "excluded": false},
+      {"chainage": 2050, "deflection": 39, "temperature": 33.8, "excluded": false},
+      {"chainage": 2100, "deflection": 48, "temperature": 34.3, "excluded": false},
+      {"chainage": 2150, "deflection": 39, "temperature": 33.7, "excluded": false},
+      {"chainage": 2200, "deflection": 43, "temperature": 33.8, "excluded": false},
+      {"chainage": 2250, "deflection": 43, "temperature": 34.6, "excluded": false},
+      {"chainage": 2300, "deflection": 42, "temperature": 34.1, "excluded": false},
+      {"chainage": 2350, "deflection": 56, "temperature": 35.3, "excluded": false},
+      {"chainage": 2400, "deflection": 51, "temperature": 34.5, "excluded": false}
+    ]
+  },
+  "slab": {
+    "roadClass": "III",
+    "gammaR": 1.1,
+    "Ne": 4500000,
+    "Pm": 180,
+    "Tg": 86,
+    "L": 4.5,
+    "B": 3.5,
+    "carriagewayWidth": 7,
+    "pavingWidth": 3.5,
+    "shoulder": "flexible",
+    "slab": {
+      "hc": 0.26,
+      "fr": 5.0,
+      "EcTest": null,
+      "muC": 0.15,
+      "aggregate": "granite"
+    }
+  }
+}

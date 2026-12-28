@@ -1,6 +1,7 @@
 import { compareClose } from "@kiemtoan/pave-common";
 import { describe, expect, it } from "vitest";
-import { draftFromInput, newSegment, newTraffic } from "../lib/model";
+import { evaluateDeflection } from "../lib/deflection";
+import { draftFromInput, newSegment, newTraffic, type AlternativeDraft } from "../lib/model";
 import { vehicleTemplate } from "../lib/sample";
 import {
   buildTraffic,
@@ -11,12 +12,15 @@ import {
   parseAxleList,
   segmentRoad,
   unlinkAlternative,
-  zeroShareGoverning
+  zeroShareGoverning,
+  type TrafficEvaluation
 } from "../lib/traffic";
 import { g3Input, g3Traffic } from "./g3";
 import { g6Of, trafficDraftOf } from "./golden";
 
 const mix = trafficDraftOf(g6Of("vehicle-mix").input);
+/** Đoạn không có số liệu đo võng: chỉ xét phần giao thông. */
+const inSegment = (alt: AlternativeDraft, traffic: TrafficEvaluation) => evaluateInSegment(alt, { traffic, deflection: evaluateDeflection(null, null) });
 const manual = draftFromInput(g3Input, g3Traffic, "PA", "a");
 
 describe("bảng quy đổi trục xe của đoạn", () => {
@@ -52,8 +56,8 @@ describe("phương án nối với bảng của đoạn", () => {
     const ev = evaluateTraffic(mix);
     const linked = linkAlternative(manual);
     expect(linked).toMatchObject({ Ne: null, designLife: null, eta: null, maxAxleLoad: null });
-    const a = evaluateInSegment(linked, ev);
-    const b = evaluateInSegment(manual, ev);
+    const a = inSegment(linked, ev);
+    const b = inSegment(manual, ev);
     expect(a.resolved.maxAxleLoad).toBe(140);
     expect(a.evaluation.constructive?.ok && a.evaluation.constructive.result.values).toEqual(b.evaluation.constructive?.ok && b.evaluation.constructive.result.values);
     if (a.evaluation.strength?.ok !== true || b.evaluation.strength?.ok !== true) throw new Error("không tính được");
@@ -65,12 +69,12 @@ describe("phương án nối với bảng của đoạn", () => {
 
   it("sửa bảng của đoạn thì phương án nối đổi theo, phương án nhập tay giữ nguyên", () => {
     const more = evaluateTraffic({ ...mix, ADTT: 600 });
-    expect(evaluateInSegment(linkAlternative(manual), more).resolved.Ne).toBeGreaterThan(1.9 * (manual.Ne ?? 0));
-    expect(evaluateInSegment(manual, more).resolved.Ne).toBe(manual.Ne);
+    expect(inSegment(linkAlternative(manual), more).resolved.Ne).toBeGreaterThan(1.9 * (manual.Ne ?? 0));
+    expect(inSegment(manual, more).resolved.Ne).toBe(manual.Ne);
   });
 
   it("bảng chưa đủ → phương án nối báo thiếu N_e, không dùng số cũ", () => {
-    const { evaluation } = evaluateInSegment(linkAlternative(manual), evaluateTraffic({ ...mix, ADTT: null }));
+    const { evaluation } = inSegment(linkAlternative(manual), evaluateTraffic({ ...mix, ADTT: null }));
     expect(evaluation.build).toMatchObject({ ok: false, missing: ["Ne"] });
   });
 
@@ -79,15 +83,15 @@ describe("phương án nối với bảng của đoạn", () => {
     const linked = linkAlternative(manual);
     const un = unlinkAlternative(linked, ev);
     expect(un.trafficLinked).toBe(false);
-    expect(un).toEqual({ ...evaluateInSegment(linked, ev).resolved, trafficLinked: false });
+    expect(un).toEqual({ ...inSegment(linked, ev).resolved, trafficLinked: false });
   });
 
   it("Σ tỷ lệ khác 100 % và P_s nhập đè: báo cạnh kết luận", () => {
     const ev = evaluateTraffic({ ...mix, vehicleMix: mix.vehicleMix.slice(1) });
-    const codes = evaluateInSegment({ ...linkAlternative(manual), Ps: 120 }, ev).trafficAlerts.map((w) => w.code);
+    const codes = inSegment({ ...linkAlternative(manual), Ps: 120 }, ev).trafficAlerts.map((w) => w.code);
     expect(codes).toEqual(["SUM-Q", "PS-MISMATCH"]);
-    expect(evaluateInSegment({ ...manual, Ps: 120 }, ev).trafficAlerts).toEqual([]);
-    expect(evaluateInSegment({ ...linkAlternative(manual), Ps: 100 }, evaluateTraffic(mix)).trafficAlerts).toEqual([]);
+    expect(inSegment({ ...manual, Ps: 120 }, ev).trafficAlerts).toEqual([]);
+    expect(inSegment({ ...linkAlternative(manual), Ps: 100 }, evaluateTraffic(mix)).trafficAlerts).toEqual([]);
   });
 });
 

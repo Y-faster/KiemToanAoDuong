@@ -94,7 +94,7 @@ export function priceKey(line: Pick<QuantityLine, "work" | "description" | "unit
     const { fr, aggregate } = input.slab;
     return { key: `${work}|fr=${fr}|${aggregate}`, detail: `f_r = ${n(fr)} MPa, cốt liệu ${AGGREGATE_LABEL[aggregate].toLowerCase()}` };
   }
-  if (work.startsWith("base:")) {
+  if (work.startsWith("base:") && input.base.type !== "old-asphalt") {
     const b = input.base;
     const fbr = b.type === "lean-concrete" ? { key: `|fbr=${b.fbr}`, detail: `, f_br = ${n(b.fbr)} MPa` } : { key: "", detail: "" };
     return { key: `${work}|Eb=${b.Eb}${fbr.key}`, detail: `E_b = ${n(b.Eb)} MPa${fbr.detail}` };

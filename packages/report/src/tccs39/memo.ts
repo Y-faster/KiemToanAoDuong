@@ -1,8 +1,9 @@
-import { compareClose, type CalcWarning, type TraceEntry } from "@kiemtoan/pave-common";
-import { coefficient, loadTccs39Data, type CheckStatus, type ConstructiveValues, type Tccs39Data } from "@kiemtoan/tccs39";
+import { CalcError, compareClose, type CalcWarning, type TraceEntry } from "@kiemtoan/pave-common";
+import { coefficient, hasInterlayer, loadTccs39Data, type CheckStatus, type ConstructiveValues, type Tccs39Data } from "@kiemtoan/tccs39";
 import { verbatim, type Block, type Cell, type ReportDocument, type TableBlock, type Tone } from "../document.js";
 import { dateText, entered, fixed, num, ratioText, scientific, scientificEntered, upTo } from "../format.js";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, EB_BASIS, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, SUBBASE_MODULUS_BASIS, SUBGRADE_BASIS, TRAFFIC_CLASS_LABEL } from "./labels.js";
+import { pointsTable, sectionCheckBlocks, sectionModulusBlocks } from "./deflection.js";
 import { sectionDrawing } from "./section-drawing.js";
 import type { RigidReportInput } from "./types.js";
 import { publicWording } from "./wording.js";
@@ -77,6 +78,7 @@ function traceValue(t: TraceEntry): string {
 export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs39Data()): ReportDocument {
   const { header: h, input, strength } = r;
   const v = strength.values;
+  if ((input.base.type === "old-asphalt") !== (r.deflection !== null)) throw new CalcError("INVALID_INPUT", "Hồ sơ đặt tấm trên mặt đường nhựa cũ phải kèm số liệu đo võng và ngược lại");
   const tr = finder(strength.trace);
   const no = new Numbering();
   const blocks: Block[] = [];
@@ -99,11 +101,13 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   // 3 ------------------------------------------------------------------------------------------
   h1("3. Vật liệu và kết cấu áo đường dự kiến");
   blocks.push(no.table(materialRows(r, data)));
+  if (r.deflection !== null) blocks.push(...sectionModulusBlocks(r.deflection));
   const drawing = sectionDrawing(input, v.hDesign);
   blocks.push({ kind: "figure", ...drawing, caption: "Hình 1. Mặt cắt kết cấu áo đường", alt: "Mặt cắt các lớp kết cấu áo đường kèm chiều dày" });
 
   // 4 ------------------------------------------------------------------------------------------
   h1("4. Tính toán ứng suất trong tấm BTXM");
+  if (v.governingSection !== null && (v.sections?.length ?? 0) > 1) p(`Trình bày cho đoạn bất lợi nhất (${v.governingSection}); kết quả các đoạn khác ở mục 5.`);
   const twoLayer = v.model === "8.4";
   const calc = (name: string, symbol: string, digits: number): Row => {
     const t = tr(symbol);
@@ -111,7 +115,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   };
   const stress: Row[] = [
     ["Mô hình tính toán", "Mô hình", twoLayer ? "Điều 8.4, tấm 2 lớp tách rời" : "Điều 8.3, tấm 1 lớp", "-", tr("mô hình").clause],
-    calc("Tổng chiều dày các lớp hạt tính đổi", "h_x", 3)
+    ...(r.deflection === null ? [calc("Tổng chiều dày các lớp hạt tính đổi", "h_x", 3)] : [])
   ];
   if (v.Ex !== null) stress.push(calc("Mô đun bình quân các lớp hạt", "E_x", 1), calc("Số mũ quy đổi", "α", 3));
   stress.push(calc("Mô đun đàn hồi chung của móng và nền", "E_t", 2), calc("Độ cứng chống uốn của tấm BTXM", "D_c", 3));
@@ -154,7 +158,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
     limits.push(["ĐK3, mỏi lớp móng bê tông nghèo, BT đầm lăn", "ĐK3", VERDICT["not-required"], "-", "Chỉ áp dụng khi móng trên là bê tông nghèo, BT đầm lăn; BT (8)"]);
   }
   limits.push(["KẾT LUẬN VỀ CƯỜNG ĐỘ", "KL", { ...VERDICT[v.strengthOk] }, "-", "Điều 8.2.2"]);
-  blocks.push(no.table(limits));
+  blocks.push(no.table(limits), ...sectionCheckBlocks(strength));
 
   // 6 ------------------------------------------------------------------------------------------
   h1("6. Kiểm tra cấu tạo và phạm vi áp dụng");
@@ -182,7 +186,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   // Phụ lục --------------------------------------------------------------------------------------
   const letters = ["A", "B", "C", "D"];
   const appendix = (title: string, pageBreak = false) => h1(`Phụ lục ${letters.shift() ?? ""}. ${title}`, pageBreak);
-  const allTrace = [...(r.traffic?.result.trace ?? []), ...strength.trace, ...(r.constructive?.trace ?? []), ...r.joints.trace];
+  const allTrace = [...(r.traffic?.result.trace ?? []), ...(r.deflection?.result.trace ?? []), ...strength.trace, ...(r.constructive?.trace ?? []), ...r.joints.trace];
 
   appendix("Nhận định kỹ thuật và giá trị do kỹ sư chọn", true);
   p("Các mục dưới đây không phải quy định trực tiếp của TCCS 39:2022, đơn vị thẩm tra cần xem xét riêng.");
@@ -211,7 +215,7 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
     kind: "table",
     head: ["Ký hiệu", "Giá trị", "Đơn vị", "Công thức", "Căn cứ"],
     widths: [14, 16, 16, 34, 20],
-    rows: [...(r.traffic?.result.trace.filter((t) => t.symbol !== "quy mô") ?? []), ...strength.trace].map((t) => [
+    rows: [...(r.traffic?.result.trace.filter((t) => t.symbol !== "quy mô") ?? []), ...(r.deflection?.result.trace ?? []), ...strength.trace].map((t) => [
       t.symbol,
       { text: traceValue(t), align: "right" },
       t.unit,
@@ -219,6 +223,11 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
       publicWording(t.clause)
     ])
   });
+
+  if (r.deflection !== null) {
+    appendix("Số liệu đo võng mặt đường nhựa cũ", true);
+    blocks.push(...pointsTable(r.deflection));
+  }
 
   if (r.cost !== null) {
     appendix("Chi phí trực tiếp cho 1 m² mặt đường", true);
@@ -244,12 +253,14 @@ export function buildRigidMemo(r: RigidReportInput, data: Tccs39Data = loadTccs3
   };
 }
 
-function legalBases({ input, header }: RigidReportInput): string[] {
+function legalBases({ input, header, deflection }: RigidReportInput): string[] {
   const usesCement = input.base.type === "cement-treated" || input.subbaseLayers.some((l) => l.material === "cement-treated");
   const usesGranular = input.base.type === "granular" || input.subbaseLayers.some((l) => l.material === "granular");
   return [
     "TCCS 39:2022/TCĐBVN, thiết kế mặt đường bê tông xi măng (các điều kiện giới hạn (6), (7), (8); Phụ lục A).",
-    "TCCS 38:2022/TCĐBVN, mô đun đàn hồi của nền đất và vật liệu các lớp móng.",
+    ...(deflection === null
+      ? ["TCCS 38:2022/TCĐBVN, mô đun đàn hồi của nền đất và vật liệu các lớp móng."]
+      : ["TCVN 8867:2011, xác định mô đun đàn hồi chung của kết cấu áo đường mềm bằng cần Benkelman (hiệu chỉnh độ võng, chia đoạn đồng nhất, loại sai số thô)."]),
     ...(usesCement ? ["TCVN 8858:2023, móng cấp phối đá dăm gia cố xi măng."] : []),
     ...(usesGranular ? ["TCVN 8859:2023, lớp móng cấp phối đá dăm."] : []),
     "Thông tư 12/2025/TT-BXD, sửa đổi bởi Thông tư 19/2026/TT-BXD, giới hạn tải trọng trục xe.",
@@ -345,7 +356,7 @@ function engineerValues({ input, traffic, constructiveTraffic, cost, pourLength 
     if (!same(value, record.value)) rows.push([symbol, entered(value), "-", `nhập khác trị số ${entered(record.value)} nêu trong điều khoản`, record.source]);
   };
   poisson("μ_c", slab.muC, coefficient(data, "muCDefault"));
-  if (base.type !== "granular") poisson("μ_b", base.muB, coefficient(data, "muBClause"));
+  if ("muB" in base) poisson("μ_b", base.muB, coefficient(data, "muBClause"));
   if (cost !== null) rows.push(["L_đổ", entered(pourLength.value), "m", `chiều dài một dải đổ trong một ngày, ${pourLength.entered ? "kỹ sư nhập" : "giả định"}; dùng tính khối lượng khe ngừng`, "Ngoài tiêu chuẩn"]);
   return rows;
 }
@@ -365,10 +376,10 @@ function materialRows(r: RigidReportInput, data: Tccs39Data): Row[] {
     ["Chiều dài × chiều rộng tấm", "L × B", `${entered(input.L, 2)} × ${entered(input.B, 2)}`, "m", "Điều 5.1.1"],
     ["Gradien nhiệt độ lớn nhất", "T_g", entered(input.Tg / 100), "°C/cm", "Điều 8.2.8"],
     ["Kết cấu lề", "Lề", SHOULDER_LABEL[input.shoulder], "-", "Điều 5.4.1, 8.3.1"],
-    ["Loại móng trên", "Móng trên", BASE_TYPE_LABEL[base.type], "-", "Bảng 3"],
-    ["Chiều dày móng trên", "h_b", entered(base.hb), "m", "Điều 5.2.2"],
-    ["Mô đun đàn hồi móng trên", "E_b", entered(base.Eb), "MPa", EB_BASIS[base.type]]
+    [base.type === "old-asphalt" ? "Kết cấu dưới tấm" : "Loại móng trên", base.type === "old-asphalt" ? "Dưới tấm" : "Móng trên", BASE_TYPE_LABEL[base.type], "-", base.type === "old-asphalt" ? EB_BASIS[base.type] : "Bảng 3"]
   ];
+  if (base.type === "old-asphalt") return rows;
+  rows.push(["Chiều dày móng trên", "h_b", entered(base.hb), "m", "Điều 5.2.2"], ["Mô đun đàn hồi móng trên", "E_b", entered(base.Eb), "MPa", EB_BASIS[base.type]]);
   if (base.type !== "granular") {
     rows.push(["Hệ số Poisson móng trên", "μ_b", entered(base.muB), "-", poissonBasis(base.muB, coefficient(data, "muBClause"))], ["Lớp BTN cách ly", "BTN", base.asphaltInterlayer ? "Có" : "Không", "-", "Điều 5.2.4"]);
   }
@@ -378,7 +389,7 @@ function materialRows(r: RigidReportInput, data: Tccs39Data): Row[] {
     const material = l.material === undefined ? "" : ` (${SUBBASE_MATERIAL_LABEL[l.material].toLowerCase()})`;
     rows.push([`${name}${material}: chiều dày; mô đun`, "h; E", `${entered(l.h)} m; ${entered(l.E)} MPa`, "-", `Điều 5.2.6; ${SUBBASE_MODULUS_BASIS}`]);
   });
-  rows.push(["Mô đun đàn hồi nền đất", "E_0", entered(input.E0), "MPa", SUBGRADE_BASIS]);
+  if (input.E0 !== null) rows.push(["Mô đun đàn hồi nền đất", "E_0", entered(input.E0), "MPa", SUBGRADE_BASIS]);
   return rows;
 }
 
@@ -439,6 +450,9 @@ function jointRows(r: RigidReportInput): Row[] {
   ];
 }
 
+/** Kiểm tra móng của Bảng 3, Điều 5.2 mà tiêu chuẩn không lập cho mặt đường nhựa cũ. */
+const OLD_BASE_ITEMS: ReadonlySet<string> = new Set(["CK móng trên", "CK móng dưới", "CK h móng dưới", "CK h_b"]);
+
 function conclusion(r: RigidReportInput): Block[] {
   const { input, joints } = r;
   const v = r.strength.values;
@@ -456,10 +470,12 @@ function conclusion(r: RigidReportInput): Block[] {
   const dowel = `Ø${mm(j.dowel.diameterMm.min, j.dowel.diameterMm.max)} × ${num(j.dowel.minLengthMm)} @ ${num(j.dowel.maxSpacingMm)} mm`;
   const structure = [
     `Tầng mặt BTXM f_r = ${entered(slab.fr, 1)} MPa, dày h_tk = ${cm(v.hDesign)} (h_c = ${cm(slab.hc)} và ${cm(v.hDesign - slab.hc)} dự phòng mài mòn), tấm ${entered(input.L, 2)} × ${entered(input.B, 2)} m.`,
-    ...(base.type !== "granular" && base.asphaltInterlayer ? ["Lớp BTN cách ly giữa tấm và móng trên (Điều 5.2.4)."] : []),
-    `Móng trên: ${BASE_TYPE_LABEL[base.type]}, dày ${cm(base.hb)}, E_b ≥ ${entered(base.Eb)} MPa${base.type === "lean-concrete" ? `, f_br ≥ ${entered(base.fbr, 1)} MPa` : ""}.`,
+    ...(hasInterlayer(base) ? ["Lớp BTN cách ly giữa tấm và móng trên (Điều 5.2.4)."] : []),
+    base.type === "old-asphalt"
+      ? "Đặt trực tiếp trên mặt đường nhựa cũ, giữ nguyên bề mặt như khi đo võng; cào bóc hoặc thay đổi bề mặt thì phải đo lại."
+      : `Móng trên: ${BASE_TYPE_LABEL[base.type]}, dày ${cm(base.hb)}, E_b ≥ ${entered(base.Eb)} MPa${base.type === "lean-concrete" ? `, f_br ≥ ${entered(base.fbr, 1)} MPa` : ""}.`,
     ...input.subbaseLayers.map((l, i) => `Móng dưới${input.subbaseLayers.length > 1 ? ` lớp ${i + 1}` : ""}${l.material === undefined ? "" : `: ${SUBBASE_MATERIAL_LABEL[l.material].toLowerCase()}`}, dày ${cm(l.h)}, E ≥ ${entered(l.E)} MPa.`),
-    `Nền đất khu vực tác dụng: E_0 ≥ ${entered(input.E0)} MPa.`,
+    ...(input.E0 === null ? [] : [`Nền đất khu vực tác dụng: E_0 ≥ ${entered(input.E0)} MPa.`]),
     `Khe co: ${j.contractionCutDepth.withDowel ? `thanh truyền lực ${dowel}` : "không bắt buộc thanh truyền lực"}; khe dọc: thanh liên kết ${tie}.`
   ];
   const notes: string[] = [];
@@ -479,10 +495,17 @@ function conclusion(r: RigidReportInput): Block[] {
   }
   if (c !== null && c.warningCount > 0) notes.push(`Có ${c.warningCount} mục cấu tạo ở mức cảnh báo (mục 6), cần giải trình khi trình duyệt.`);
   const skipped = r.constructive === null || r.constructiveTraffic === null ? [] : constructiveRows(r, r.constructive.values, r.constructive.trace).filter(([, , value]) => typeof value !== "string" && value.text === CHECK_STATUS_TEXT["not-evaluated"].toUpperCase());
-  if (skipped.length > 0) notes.push(`Mục cấu tạo chưa đánh giá do thiếu số liệu: ${skipped.map(([name]) => name.charAt(0).toLowerCase() + name.slice(1)).join("; ")}. Cần bổ sung trước khi phát hành.`);
+  const list = (rows: readonly Row[]) => rows.map(([name]) => name.charAt(0).toLowerCase() + name.slice(1)).join("; ");
+  // Bảng 3 và Điều 5.2 không quy định cho mặt đường nhựa cũ: không phải thiếu số liệu.
+  const outside = base.type === "old-asphalt" ? skipped.filter(([, symbol]) => OLD_BASE_ITEMS.has(symbol)) : [];
+  const lacking = skipped.filter((x) => !outside.includes(x));
+  if (outside.length > 0) notes.push(`Tiêu chuẩn không quy định cho mặt đường nhựa cũ, kỹ sư xác nhận theo tình trạng thực tế: ${list(outside)}.`);
+  if (lacking.length > 0) notes.push(`Mục cấu tạo chưa đánh giá do thiếu số liệu: ${list(lacking)}. Cần bổ sung trước khi phát hành.`);
   notes.push(
     "N_e phụ thuộc phổ trục và thành phần xe dự báo; cập nhật khi có số liệu đếm xe, cân xe của tuyến.",
-    `Mô đun đàn hồi phải được xác nhận trước khi phát hành: móng trên theo ${EB_BASIS[base.type]}; móng dưới và nền đất theo Điều 9.1, thí nghiệm hoặc TCCS 38.`,
+    base.type === "old-asphalt"
+      ? "E_t chỉ đúng cho mặt đường cũ ở trạng thái khi đo võng; hư hỏng phát sinh sau khi đo phải được xử lý và đo lại."
+      : `Mô đun đàn hồi phải được xác nhận trước khi phát hành: móng trên theo ${EB_BASIS[base.type]}; móng dưới và nền đất theo Điều 9.1, thí nghiệm hoặc TCCS 38.`,
     "Các nhận định kỹ thuật ngoài quy định của tiêu chuẩn liệt kê ở Phụ lục A."
   );
   const alerts: Block[] =

@@ -1,7 +1,7 @@
 import { z } from "zod";
 import { CalcError, quantityLineSchema, type QuantityLine } from "@kiemtoan/pave-common";
 import { coefficient, loadTccs39Data, type Tccs39Data } from "./data.js";
-import { pavementInputSchema, type PavementInput } from "./input.js";
+import { hasInterlayer, pavementInputSchema, type PavementInput } from "./input.js";
 import { designJoints, designThickness } from "./joints.js";
 
 /*
@@ -80,7 +80,8 @@ const BASE_NAME: Record<PavementInput["base"]["type"], string> = {
   granular: "Móng trên cấp phối đá dăm",
   "cement-treated": "Móng trên cấp phối đá dăm gia cố xi măng",
   "lean-concrete": "Móng trên bê tông nghèo / BT đầm lăn",
-  asphalt: "Móng trên BTN / đá dăm trộn nhựa"
+  asphalt: "Móng trên BTN / đá dăm trộn nhựa",
+  "old-asphalt": "Mặt đường nhựa cũ"
 };
 
 type SurfaceLayer = Tccs39Data["baseRequirements"]["baseSurfaceLayers"][number];
@@ -148,12 +149,13 @@ export function rigidQuantities(
   ];
   // Lớp phủ mặt móng trên – Điều 5.2.4 (data `baseSurfaceLayers`). Có lớp BTN cách ly thì lớp này thay lớp phủ khác (U-15).
   const surface = data.baseRequirements.baseSurfaceLayers.find((r) => r.baseType === base.type);
-  if (base.type !== "granular" && base.asphaltInterlayer) {
+  if (hasInterlayer(base)) {
     lines.push({ work: "asphalt-interlayer", description: "Lớp BTN cách ly trên móng (Điều 5.2.4, 8.4.5)", unit: "m2", quantity: 1, formula: "1 m²" });
   } else if (surface !== undefined && surface.work !== "asphalt-interlayer") {
     lines.push({ work: surface.work, description: surfaceDescription(surface, base.type), unit: "m2", quantity: 1, formula: "1 m²" });
   }
-  lines.push({ work: `base:${base.type}`, description: BASE_NAME[base.type], unit: "m3", quantity: base.hb, formula: `1 m² × h_b = 1 × ${base.hb}` });
+  // Mặt đường nhựa cũ giữ nguyên làm nền cho tấm: không có khối lượng móng mới; bù vênh, vá sửa do người dùng nhập thêm.
+  if (base.type !== "old-asphalt") lines.push({ work: `base:${base.type}`, description: BASE_NAME[base.type], unit: "m3", quantity: base.hb, formula: `1 m² × h_b = 1 × ${base.hb}` });
   subbaseLayers.forEach((layer, i) => {
     lines.push({
       work: `subbase:${i + 1}`,

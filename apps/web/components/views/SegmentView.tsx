@@ -5,11 +5,12 @@ import { Copy, Plus, Trash2 } from "lucide-react";
 import { useMemo } from "react";
 import { navigate } from "../../lib/browser";
 import { evaluateCost, type CostEvaluation } from "../../lib/cost";
+import { UNVERIFIED_LABEL } from "../../lib/deflection";
 import { overallVerdict, type OverallVerdict } from "../../lib/evaluate";
 import { cloneAlternative, newAlternative, type Project, type Segment } from "../../lib/model";
 import { TRAFFIC_CLASS_LABEL } from "../../lib/labels";
 import { formatRoute } from "../../lib/route";
-import { evaluateInSegment, evaluateTraffic, linkAlternative } from "../../lib/traffic";
+import { evaluateInSegment, evaluateSources, linkAlternative } from "../../lib/traffic";
 import { nextName, type SegmentPatch } from "../../lib/workspace";
 import type { AppContext } from "../App";
 import { TextField } from "../fields";
@@ -51,14 +52,15 @@ function Cost({ cost }: { cost: CostEvaluation }) {
 
 export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; project: Project; segment: Segment }) {
   const update = (patch: SegmentPatch) => ctx.dispatch({ type: "update-segment", projectId: p.id, segmentId: s.id, patch });
-  const traffic = useMemo(() => evaluateTraffic(s.traffic), [s.traffic]);
+  const sources = useMemo(() => evaluateSources(s), [s]);
+  const { traffic, deflection } = sources;
   const rows = useMemo(
     () =>
       s.alternatives.map((a) => {
-        const { resolved, evaluation: ev, trafficAlerts } = evaluateInSegment(a, traffic);
-        return { a, ev, alerts: trafficAlerts, cost: evaluateCost(p.pricing, resolved, ev.build) };
+        const { resolved, evaluation: ev, trafficAlerts, deflectionAlerts } = evaluateInSegment(a, sources);
+        return { a, ev, alerts: [...deflectionAlerts, ...trafficAlerts], cost: evaluateCost(p.pricing, resolved, ev.build) };
       }),
-    [s.alternatives, traffic, p.pricing]
+    [s.alternatives, sources, p.pricing]
   );
   const names = s.alternatives.map((x) => x.name);
   const open = (id: string) => navigate({ view: "alternative", projectId: p.id, segmentId: s.id, alternativeId: id });
@@ -87,6 +89,20 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
           </span>
           <a href={formatRoute({ view: "traffic", projectId: p.id, segmentId: s.id })} className="text-primary-text underline-offset-4 hover:underline">
             {s.traffic === null ? "Lập bảng quy đổi" : "Mở bảng quy đổi"}
+          </a>
+        </div>
+      </Panel>
+      <Panel title="Mặt đường nhựa cũ (chỉ khi cải tạo)">
+        <div className="flex flex-wrap items-center justify-between gap-3 text-dense" data-testid="segment-deflection">
+          <span className="text-ink-2">
+            {deflection.outcome?.ok === true
+              ? `E_t từ đo võng: ${deflection.outcome.result.sections.map((x) => `${x.name} ${formatNumber(x.Et, { maximumFractionDigits: 1 })} MPa`).join("; ")}`
+              : s.deflection === null
+                ? "Chưa có số liệu đo võng. Chỉ cần khi đặt tấm BTXM trên mặt đường nhựa cũ."
+                : "Bảng đo võng chưa đủ số liệu hoặc còn lỗi."}
+          </span>
+          <a href={formatRoute({ view: "deflection", projectId: p.id, segmentId: s.id })} className="text-primary-text underline-offset-4 hover:underline">
+            {s.deflection === null ? "Nhập số liệu đo võng" : "Mở bảng đo võng"}
           </a>
         </div>
       </Panel>
@@ -160,6 +176,7 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
                       </td>
                       <td className="px-3 py-1.5">
                         <StatusBadge status={o.status} label={o.label} />
+                        {a.base.type === "old-asphalt" && <p className="mt-1 text-caption text-near">{UNVERIFIED_LABEL}</p>}
                         {alerts.length > 0 && <p className="mt-1 text-caption text-near">{alerts.map((w) => w.message).join(" ")}</p>}
                       </td>
                       <td className="px-3 py-1.5 text-right" data-testid="alternative-cost">

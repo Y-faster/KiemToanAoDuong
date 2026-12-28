@@ -1,4 +1,16 @@
-import { aggregateSchema, axleSourceSchema, baseTypeSchema, roadClassSchema, shoulderSchema, subbaseMaterialSchema, type PavementInput } from "@kiemtoan/tccs39";
+import {
+  aggregateSchema,
+  axleSourceSchema,
+  baseTypeSchema,
+  deflectionInputSchema,
+  roadClassSchema,
+  seasonMonthsSchema,
+  seasonRegionSchema,
+  seasonSurfaceSchema,
+  shoulderSchema,
+  subbaseMaterialSchema,
+  type PavementInput
+} from "@kiemtoan/tccs39";
 import { priceSourceSchema, priceUnitSchema } from "@kiemtoan/pave-common";
 import { z } from "zod";
 
@@ -42,6 +54,49 @@ export const trafficDraftSchema = z.strictObject({
   axleSpectrum: z.array(axleGroupDraftSchema),
   vehicleMix: z.array(vehicleDraftSchema),
   /** Nguồn số liệu đếm xe, cân trục, tải trục giả định (phải ghi trong thuyết minh, U-09). */
+  sourceNote: z.string()
+});
+
+/** Đo võng mặt đường nhựa cũ (Điều 8.3.4), khai báo một lần cho cả đoạn tuyến; mỗi bảng một làn, một phương pháp đo. */
+export const deflectionPointDraftSchema = z.strictObject({
+  id: z.string().min(1),
+  /** Lý trình (m). */
+  chainage: num,
+  /** Độ võng đo được (0,01 mm). */
+  deflection: num,
+  /** Nhiệt độ mặt đường (°C). */
+  temperature: num,
+  /** Lực FWD riêng của điểm (kN); null = lực chung của bảng. */
+  loadKN: num,
+  /** Kỹ sư loại điểm này khỏi tính toán. */
+  excluded: z.boolean()
+});
+export const deflectionDraftSchema = z.strictObject({
+  method: z.enum(["fwd", "benkelman"]).nullable(),
+  /** FWD: lực và bán kính bản ép (m). */
+  loadKN: num,
+  plateRadius: num,
+  /** Cần Benkelman: trục sau và vệt bánh đôi của xe đo; cả hai trống = coi là xe tiêu chuẩn. */
+  axleLoadKN: num,
+  contactAreaCm2: num,
+  surface: deflectionInputSchema.shape.surface.nullable(),
+  temperatureMode: z.enum(["formula", "manual", "none"]),
+  asphaltThickness: num,
+  Kt: num,
+  KtSource: z.string(),
+  seasonMode: z.enum(["table", "manual", "none"]),
+  seasonRegion: seasonRegionSchema.nullable(),
+  seasonSurface: seasonSurfaceSchema.nullable(),
+  seasonMonths: seasonMonthsSchema.nullable(),
+  Km: num,
+  KmSource: z.string(),
+  surfaceCondition: z.string(),
+  /** null = chưa trả lời. */
+  milledAfterMeasurement: z.boolean().nullable(),
+  points: z.array(deflectionPointDraftSchema),
+  /** Ranh giới đoạn đồng nhất (m) kỹ sư đã xác nhận. */
+  boundaries: z.array(z.number().finite()),
+  /** Nguồn số liệu đo: đơn vị đo, ngày đo, làn đo. */
   sourceNote: z.string()
 });
 
@@ -114,6 +169,8 @@ export const segmentSchema = z.strictObject({
   chainage: z.string(),
   /** null = đoạn chưa lập bảng quy đổi trục xe. */
   traffic: trafficDraftSchema.nullable().default(null),
+  /** null = đoạn không có số liệu đo võng (làm mới, không phải cải tạo mặt đường nhựa cũ). */
+  deflection: deflectionDraftSchema.nullable().default(null),
   alternatives: z.array(alternativeDraftSchema)
 });
 
@@ -183,6 +240,13 @@ export type AlternativeDraft = z.infer<typeof alternativeDraftSchema>;
 export type AxleGroupDraft = z.infer<typeof axleGroupDraftSchema>;
 export type VehicleDraft = z.infer<typeof vehicleDraftSchema>;
 export type TrafficDraft = z.infer<typeof trafficDraftSchema>;
+export type DeflectionPointDraft = z.infer<typeof deflectionPointDraftSchema>;
+export type DeflectionDraft = z.infer<typeof deflectionDraftSchema>;
+/**
+ * Phương án đã điền số lấy từ bảng của đoạn (lib/traffic.ts). E_t của mặt đường nhựa cũ không lưu trong phương án: luôn tính
+ * lại từ bảng đo võng, nên sửa số đo thì mọi phương án cải tạo đổi theo.
+ */
+export type ResolvedAlternative = AlternativeDraft & { oldAsphaltSections?: Array<{ name: string; Et: number }> };
 export type UserLineDraft = z.infer<typeof userLineDraftSchema>;
 export type CostOptionsDraft = z.infer<typeof costOptionsDraftSchema>;
 export type PriceItemDraft = z.infer<typeof priceItemDraftSchema>;
@@ -207,6 +271,32 @@ export function newTraffic(): TrafficDraft {
     axleSource: null,
     axleSpectrum: [],
     vehicleMix: [],
+    sourceNote: ""
+  };
+}
+
+export function newDeflection(): DeflectionDraft {
+  return {
+    method: null,
+    loadKN: null,
+    plateRadius: null,
+    axleLoadKN: null,
+    contactAreaCm2: null,
+    surface: null,
+    temperatureMode: "none",
+    asphaltThickness: null,
+    Kt: null,
+    KtSource: "",
+    seasonMode: "none",
+    seasonRegion: null,
+    seasonSurface: null,
+    seasonMonths: null,
+    Km: null,
+    KmSource: "",
+    surfaceCondition: "",
+    milledAfterMeasurement: null,
+    points: [],
+    boundaries: [],
     sourceNote: ""
   };
 }
@@ -280,7 +370,7 @@ export function newAlternative(name: string, id: string = newId()): AlternativeD
 }
 
 export function newSegment(name: string, id: string = newId()): Segment {
-  return { id, name, chainage: "", traffic: null, alternatives: [] };
+  return { id, name, chainage: "", traffic: null, deflection: null, alternatives: [] };
 }
 
 export function newProject(name: string, now: Date = new Date(), id: string = newId()): Project {
@@ -293,7 +383,10 @@ export function cloneAlternative(alt: AlternativeDraft, name: string, id: string
   return { ...structuredClone(alt), id, name };
 }
 
-/** Đầu vào lõi (đã hợp lệ) → bản nháp, dùng khi nạp ví dụ hoặc golden. Ngược với buildInput. */
+/**
+ * Đầu vào lõi (đã hợp lệ) → bản nháp, dùng khi nạp ví dụ hoặc golden. Ngược với buildInput, trừ E_t của mặt đường nhựa cũ:
+ * số đó thuộc bảng đo võng của đoạn, không thuộc phương án.
+ */
 export function draftFromInput(
   input: PavementInput,
   traffic: { designLife: number; eta: number; maxAxleLoad: number } | null,
@@ -318,14 +411,17 @@ export function draftFromInput(
     pavingWidth: input.pavingWidth ?? null,
     shoulder: input.shoulder,
     slab: { hc: input.slab.hc, fr: input.slab.fr, EcTest: input.slab.EcTest, muC: input.slab.muC, aggregate: input.slab.aggregate },
-    base: {
-      type: b.type,
-      hb: b.hb,
-      Eb: b.Eb,
-      muB: b.type === "granular" ? null : b.muB,
-      fbr: b.type === "lean-concrete" ? b.fbr : null,
-      asphaltInterlayer: b.type === "granular" ? false : b.asphaltInterlayer
-    },
+    base:
+      b.type === "old-asphalt"
+        ? { type: b.type, hb: null, Eb: null, muB: null, fbr: null, asphaltInterlayer: false }
+        : {
+            type: b.type,
+            hb: b.hb,
+            Eb: b.Eb,
+            muB: b.type === "granular" ? null : b.muB,
+            fbr: b.type === "lean-concrete" ? b.fbr : null,
+            asphaltInterlayer: b.type === "granular" ? false : b.asphaltInterlayer
+          },
     subbaseLayers: input.subbaseLayers.map((l, i) => ({ id: `L${i + 1}`, h: l.h, E: l.E, material: l.material ?? null })),
     E0: input.E0,
     joints: input.joints === undefined ? null : { ...input.joints }

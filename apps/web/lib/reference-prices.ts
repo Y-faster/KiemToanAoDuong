@@ -74,7 +74,7 @@ function matches(r: ReferenceItem, work: string, input: PavementInput): boolean 
     const l = input.subbaseLayers[Number(layer[1]) - 1];
     return a.work === "subbase" && l !== undefined && l.material === a.subbaseMaterial && (a.E === undefined || a.E === l.E);
   }
-  return a.work === work && (a.fr === undefined || a.fr === input.slab.fr) && (a.Eb === undefined || a.Eb === input.base.Eb);
+  return a.work === work && (a.fr === undefined || a.fr === input.slab.fr) && (a.Eb === undefined || (input.base.type !== "old-asphalt" && a.Eb === input.base.Eb));
 }
 
 /**

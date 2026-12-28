@@ -1,4 +1,4 @@
-import type { PavementInput } from "@kiemtoan/tccs39";
+import { hasInterlayer, type PavementInput } from "@kiemtoan/tccs39";
 import { upTo } from "../format.js";
 import { hatchRect, type HatchId } from "../hatches.js";
 import { BASE_TYPE_LABEL, SUBBASE_MATERIAL_LABEL } from "./labels.js";
@@ -21,7 +21,8 @@ const BASE_HATCH: Record<PavementInput["base"]["type"], HatchId> = {
   granular: "hatch-cpdd1",
   "cement-treated": "hatch-cpdd-cem",
   "lean-concrete": "hatch-lean-concrete",
-  asphalt: "hatch-btn-medium"
+  asphalt: "hatch-btn-medium",
+  "old-asphalt": "hatch-btn-medium"
 };
 
 export function sectionLayers(input: PavementInput, hDesign: number): SectionLayer[] {
@@ -29,7 +30,16 @@ export function sectionLayers(input: PavementInput, hDesign: number): SectionLay
   const layers: SectionLayer[] = [
     { name: "Tầng mặt BTXM", detail: `f_r = ${upTo(slab.fr)} MPa; h_tk = h_c + mài mòn, h_c = ${upTo(slab.hc * 100)} cm`, thickness: hDesign, hatch: "hatch-btxm" }
   ];
-  if (base.type !== "granular" && base.asphaltInterlayer) layers.push({ name: "Lớp BTN cách ly", detail: "Điều 5.2.4", thickness: null, hatch: "hatch-btn-fine" });
+  if (base.type === "old-asphalt") {
+    const Et = base.sections.map((s) => s.Et);
+    const [min, max] = [Math.min(...Et), Math.max(...Et)];
+    layers.push(
+      { name: BASE_TYPE_LABEL[base.type], detail: `E_t = ${upTo(min, 1)}${max > min ? ` – ${upTo(max, 1)}` : ""} MPa, từ đo võng`, thickness: null, hatch: BASE_HATCH[base.type] },
+      { name: "Móng và nền hiện hữu", detail: "đã gồm trong E_t", thickness: null, hatch: null }
+    );
+    return layers;
+  }
+  if (hasInterlayer(base)) layers.push({ name: "Lớp BTN cách ly", detail: "Điều 5.2.4", thickness: null, hatch: "hatch-btn-fine" });
   layers.push({
     name: `Móng trên: ${BASE_TYPE_LABEL[base.type]}`,
     detail: `E_b = ${upTo(base.Eb)} MPa`,
@@ -41,7 +51,7 @@ export function sectionLayers(input: PavementInput, hDesign: number): SectionLay
     const name = subbaseLayers.length > 1 ? `Móng dưới lớp ${i + 1}` : "Móng dưới";
     layers.push({ name: `${name}${material}`, detail: `E = ${upTo(l.E)} MPa`, thickness: l.h, hatch: l.material === "cement-treated" ? "hatch-cpdd-cem" : "hatch-cpdd2" });
   });
-  layers.push({ name: "Nền đất", detail: `E_0 = ${upTo(E0)} MPa`, thickness: null, hatch: null });
+  layers.push({ name: "Nền đất", detail: E0 === null ? "" : `E_0 = ${upTo(E0)} MPa`, thickness: null, hatch: null });
   return layers;
 }
 

@@ -5,7 +5,7 @@ import { FileText } from "lucide-react";
 import { useCallback, useMemo } from "react";
 import type { AlternativeDraft, CostOptionsDraft, Pricing, Project, Segment } from "../../lib/model";
 import { formatRoute } from "../../lib/route";
-import { evaluateInSegment, evaluateTraffic, linkAlternative, linkedValues, unlinkAlternative, type TrafficEvaluation } from "../../lib/traffic";
+import { evaluateInSegment, evaluateSources, linkAlternative, linkedValues, unlinkAlternative, type TrafficEvaluation } from "../../lib/traffic";
 import type { AppContext } from "../App";
 import { AlternativeForm } from "../AlternativeForm";
 import { CostPanel } from "../CostPanel";
@@ -21,8 +21,9 @@ export function AlternativeView({ ctx, project, segment, alternative }: { ctx: A
     [ctx, project.id, segment.id]
   );
 
-  const traffic = useMemo(() => evaluateTraffic(segment.traffic), [segment.traffic]);
-  const { resolved, evaluation, trafficAlerts } = useMemo(() => evaluateInSegment(alternative, traffic), [alternative, traffic]);
+  const sources = useMemo(() => evaluateSources(segment), [segment]);
+  const { traffic } = sources;
+  const { resolved, evaluation, trafficAlerts, deflectionAlerts } = useMemo(() => evaluateInSegment(alternative, sources), [alternative, sources]);
   const invalidList = useMemo(() => Object.entries(invalid).map(([path, message]) => ({ path, message })), [invalid]);
 
   return (
@@ -54,6 +55,7 @@ export function AlternativeView({ ctx, project, segment, alternative }: { ctx: A
               }}
               />
             }
+            deflectionHref={formatRoute({ view: "deflection", projectId: project.id, segmentId: segment.id })}
             onChange={onChange}
             onFieldError={onFieldError}
             onRemapErrors={onRemapErrors}
@@ -68,7 +70,7 @@ export function AlternativeView({ ctx, project, segment, alternative }: { ctx: A
               <FileText aria-hidden size={16} /> Xuất hồ sơ
             </a>
           </div>
-          <ResultsPanel evaluation={evaluation} invalid={invalidList} alerts={trafficAlerts} />
+          <ResultsPanel evaluation={evaluation} invalid={invalidList} alerts={[...deflectionAlerts, ...trafficAlerts]} />
         </div>
       </div>
       <CostPanel

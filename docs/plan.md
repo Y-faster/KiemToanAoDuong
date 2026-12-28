@@ -161,7 +161,7 @@ Mỗi dự án chứa nhiều **đoạn tuyến**, mỗi đoạn chứa nhiều 
 
 - Kết quả KB3 phụ thuộc mạnh vào cách chia **đoạn đồng nhất** và cách lấy giá trị đặc trưng từ số liệu đo võng. App phải bắt buộc nhập số liệu thô, hiển thị thống kê (trung bình, độ lệch, hệ số biến động) và để kỹ sư chọn — không tự động gán một giá trị E\_t cho cả tuyến.
 - Mặt đường nhựa cũ hư hỏng nặng (ổ gà, lún vệt bánh sâu) cần xử lý trước; app chỉ ghi cảnh báo, không thay thế khảo sát hiện trường.
-- Cần kiểm tra lại với bản TCCS 39:2022 gốc phần hướng dẫn quy đổi đo võng → E\_t trước khi code nhánh này; trong bảng tính hiện tại nhánh này mới chỉ có ô nhập (D59:D62), **chưa có case kiểm chứng**.
+- Cần kiểm tra lại với bản TCCS 39:2022 gốc phần hướng dẫn quy đổi đo võng → E\_t trước khi code nhánh này; trong bảng tính hiện tại nhánh này mới chỉ có ô nhập (D59:D62), **chưa có case kiểm chứng**. Đã đối chiếu bản gốc 27/12/2026: Điều 8.3.4, BT (17)–(19) khớp; cách nghiệm thu thay thế xem mục P6 của lộ trình.
 
 ### Sổ đơn giá và xuất sang dự toán
 
@@ -276,13 +276,13 @@ Thời lượng là ước tính thô cho một người làm bán thời gian c
 | P3 | Giao diện MVP | Màn hình dự án → đoạn → phương án, nhập liệu, kết luận tức thì, lưu/mở JSON | E2E nhập G3 ra đúng kết quả; dùng thử với 1 dự án thật | 1–2 tuần |
 | P4 | Tối ưu và so sánh | Package `optimizer` (tổng quát), chạy trong Web Worker; màn hình Tối ưu, So sánh, độ nhạy | Tìm lại được phương án rẻ nhất như sheet Kịch bản tải trung bình; lưới đầy đủ < 2 s | 1 tuần |
 | P5 | Xuất hồ sơ | DOCX thuyết minh, PDF, XLSX có công thức, file nhập G8 | Thuyết minh đủ 8 mục; XLSX tính lại trong LibreOffice khớp lõi; file nhập được vào G8 thật | 1–1,5 tuần |
-| P6 | Cải tạo (KB3), phát hành nội bộ | Nhánh đo võng → E\_t theo đoạn đồng nhất; triển khai; hướng dẫn sử dụng | Có ít nhất 1 case kiểm chứng KB3 do kỹ sư tính tay đối chiếu | 1–2 tuần |
+| P6 | Cải tạo (KB3), phát hành nội bộ | Nhánh đo võng → E\_t theo đoạn đồng nhất; triển khai; hướng dẫn sử dụng | Bộ số liệu đo võng (ví dụ đã công bố, không có thì giả định và ghi rõ) được agent độc lập tính lại từng bước theo tiêu chuẩn, không xem code, lệch phần mềm ≤ 0,1%; anh Yan xem báo cáo. KB3 gắn nhãn "chưa đối chiếu hồ sơ thực tế" đến khi có dự án đo võng thật (anh Yan, 27/12/2026) | 1–2 tuần |
 | **Giai đoạn 2 — áo đường mềm** |  |  |  |  |
 | P7 | Module TCCS 38:2022 | Package `nomograms` (toán đồ Hình 2, 4–8) và `tccs38`, màn hình nhập kết cấu áo đường mềm, thuyết minh riêng | Golden từ Ví dụ D.1, D.2, Bảng A.2, A.4.3; toán đồ lệch ≤ ±3% so với ví dụ; đã xử lý các phát hiện ở mục Rà soát bảng tính áo đường mềm | 3–5 tuần (ước tính thô) |
 | **Giai đoạn 3 — cộng đồng, miễn phí** |  |  |  |  |
 | P8 | Mở cho cộng đồng | `apps/server` (API + PostgreSQL), tài khoản, lưu và chia sẻ dự án, điều khoản sử dụng, kênh báo lỗi | Đã tham vấn pháp lý về trách nhiệm và bản quyền nội dung tiêu chuẩn; dự án cũ mở lại ra đúng số | Chưa ước tính |
 
-Tổng giai đoạn 1: khoảng 7–10 tuần bán thời gian. Rủi ro trễ lớn nhất: P0 (trích golden đầy đủ), P6 (thiếu case kiểm chứng cải tạo) và P7 (số hóa, kiểm định toán đồ).
+Tổng giai đoạn 1: khoảng 7–10 tuần bán thời gian. Rủi ro trễ lớn nhất: P0 (trích golden đầy đủ), P6 (tiêu chuẩn thiếu quy định xử lý số liệu đo võng) và P7 (số hóa, kiểm định toán đồ).
 
 ### Prompt mẫu cho Claude Code theo từng giai đoạn
 
@@ -507,7 +507,7 @@ File có sheet "Nhat ky sua" ghi từng ô trước/sau. Đối chiếu với b�
 | Người dùng tin máy móc vào kết quả | Cao | Dùng app thay cho trách nhiệm kỹ sư | Ghi rõ trên thuyết minh: công cụ hỗ trợ, kỹ sư thiết kế chịu trách nhiệm; hiển thị cảnh báo engineeringJudgment |
 | Pháp lý khi mở cộng đồng (miễn phí vẫn có trách nhiệm) | Cao | Tranh chấp khi kết quả sai; vi phạm bản quyền nội dung tiêu chuẩn; lộ dữ liệu dự án | Điều khoản sử dụng + miễn trừ; chỉ trích số hiệu điều khoản và hệ số cần cho tính toán; tham vấn pháp lý trước P8; dữ liệu dự án riêng tư mặc định |
 | Chi phí vận hành khi phục vụ miễn phí | Trung bình | Chi phí máy chủ, lưu trữ tăng theo số người dùng | Tính toán chạy trên trình duyệt; máy chủ chỉ lưu dự án; giới hạn dung lượng mỗi tài khoản |
-| Nhánh cải tạo thiếu case kiểm chứng | Cao | KB3 cho kết quả không ai đối chiếu được | Không phát hành KB3 đến khi có ít nhất một case tính tay độc lập |
+| Nhánh cải tạo thiếu case kiểm chứng | Cao | KB3 cho kết quả không ai đối chiếu được | Agent độc lập tính lại từng bước, lệch ≤ 0,1%, mới phát hành; luôn hiện nhãn "chưa đối chiếu hồ sơ thực tế" đến khi có hồ sơ đo võng thật (anh Yan, 27/12/2026) |
 | Phạm vi phình to | Trung bình | Làm TCCS 38 hoặc tính năng cộng đồng song song với giai đoạn 1 | TCCS 38 và cộng đồng chỉ bắt đầu sau khi giai đoạn 1 đạt tiêu chí nghiệm thu |
 
 ### Tiêu chí nghiệm thu v1
@@ -555,3 +555,4 @@ Claude Code cập nhật mục này khi kết thúc mỗi phiên (giai đoạn, 
 | 27/12/2026 | P5 (chưa gồm G8) | `packages/report`: thuyết minh 8 mục và phụ lục (nhận định kỹ thuật, truy vết, chi phí tùy chọn), Word, trang A4 để in PDF, sơ đồ kết cấu, Excel thẩm tra có công thức; `apps/web`: màn Xuất hồ sơ, file dự án phiên bản 3; job CI tính lại Excel bằng LibreOffice; ADR 0007 | Golden cũ không đổi; Excel tính lại trùng lõi ở mức 1·10⁻⁹, cả khi sửa ô nhập | File nhập G8: chờ đọc file mẫu trên máy anh Yan; anh Yan xem thử hồ sơ mẫu |
 | 27/12/2026 | P5 (file nhập G8) | `packages/report/src/g8.ts`: sheet "Công trình" theo bố cục G8 xuất ra; `apps/web`: tải file nhập G8 theo diện tích ở màn Xuất hồ sơ, bộ đơn giá mẫu tạm tính trong phần Chi phí | File do phần mềm sinh nhập vào G8 với bộ định mức 38/2026: bản cuối đủ 8/8 công tác, tự nhận UNICODE | Giá vật tư 2023 chờ thay đồng bộ |
 | 27/12/2026 | P5 (f_br tối thiểu) | `tccs39/constructive`: `fbrCheck`, f_br ≥ 2,5 MPa cho móng BT nghèo, BTĐL khi quy mô rất nặng, cực nặng (Bảng 3), thiếu là không đạt (U-16, anh Yan); thuyết minh, Excel thẩm tra, bộ tối ưu dùng cùng kết quả | Golden không đổi | Giá vật tư 2023 chờ thay đồng bộ |
+| 28/12/2026 | P6 (KB3) | `tccs39/deflection`: xử lý số liệu cần Benkelman, FWD, gợi ý đoạn đồng nhất, đánh dấu sai số thô, E_t từng đoạn; móng `old-asphalt` kiểm toán mọi đoạn, lấy đoạn bất lợi nhất; `data/deflection-processing.json`; `apps/web`: màn Đo võng theo đoạn, nối vào phương án, so sánh, tối ưu; thuyết minh và Excel thẩm tra cho KB3; ADR 0008 | Thêm G7 (số liệu giả định, agent độc lập tính lại từ tiêu chuẩn, lệch ≤ 0,1%); golden cũ không đổi | `deflection-processing.json` anh Yan ghi nhận đã soát 28/12/2026; nhãn "chưa đối chiếu hồ sơ thực tế" giữ đến khi có dự án đo võng thật; phần phát hành nội bộ và hướng dẫn sử dụng của P6 chưa làm |

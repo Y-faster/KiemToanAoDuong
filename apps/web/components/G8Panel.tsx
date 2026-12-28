@@ -7,7 +7,7 @@ import { downloadBlob } from "../lib/browser";
 import { evaluateCost } from "../lib/cost";
 import { G8_NORMS, buildG8, g8FileName } from "../lib/g8";
 import type { AlternativeDraft, Project, Segment } from "../lib/model";
-import { evaluateInSegment, evaluateTraffic } from "../lib/traffic";
+import { evaluateInSegment, evaluateSources } from "../lib/traffic";
 import { IssueList } from "./ResultsPanel";
 
 const XLSX_MIME = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet";
@@ -20,9 +20,9 @@ export function G8Panel({ project, segment, alternative }: { project: Project; s
   const [areaError, setAreaError] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const costing = useMemo(() => {
-    const { resolved, evaluation } = evaluateInSegment(alternative, evaluateTraffic(segment.traffic));
+    const { resolved, evaluation } = evaluateInSegment(alternative, evaluateSources(segment));
     return evaluateCost(project.pricing, resolved, evaluation.build);
-  }, [project.pricing, segment.traffic, alternative]);
+  }, [project.pricing, segment, alternative]);
   // Hạng mục thêm nhập dở không có trong khối lượng: chặn tải để file không thiếu dòng mà người dùng không biết.
   const incomplete = useMemo(() => (costing.state === "ok" ? costing.issues.filter((i) => i.startsWith("Hạng mục thêm")) : []), [costing]);
   const g8 = useMemo(

@@ -1,7 +1,7 @@
 import { describe, expect, it } from "vitest";
 import { buildInput } from "../lib/build-input";
 import { SAMPLE_VEHICLES, sampleProject, sampleTraffic } from "../lib/sample";
-import { buildTraffic, evaluateTraffic, resolveAlternative } from "../lib/traffic";
+import { buildTraffic, evaluateSources, resolveAlternative } from "../lib/traffic";
 import { g3Input, g3Traffic } from "./g3";
 import { g6Of } from "./golden";
 
@@ -11,7 +11,7 @@ describe("dự án mẫu", () => {
     const alt = segment?.alternatives[0];
     if (segment === undefined || alt === undefined) throw new Error("thiếu phương án");
     expect(alt.trafficLinked).toBe(true);
-    const r = buildInput(resolveAlternative(alt, evaluateTraffic(segment.traffic)));
+    const r = buildInput(resolveAlternative(alt, evaluateSources(segment)));
     if (!r.ok) throw new Error(JSON.stringify(r));
     expect(r.input).toEqual({ ...g3Input, designLife: g3Traffic.designLife });
     expect(r.traffic).toEqual(g3Traffic);

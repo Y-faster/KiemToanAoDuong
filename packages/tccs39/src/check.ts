@@ -64,7 +64,19 @@ export type RigidValues = {
   dk3Ratio: number | null;
   strengthOk: Verdict;
   hDesign: number;
+  /**
+   * Chỉ khi đặt tấm trên mặt đường nhựa cũ (KB3): kết quả từng đoạn đồng nhất. Các giá trị khác của kết quả là của đoạn
+   * bất lợi nhất (tỷ lệ sử dụng lớn nhất), không phải luôn là đoạn có E_t nhỏ nhất: E_t lớn làm tăng ứng suất nhiệt.
+   */
+  sections: SectionCheck[] | null;
+  governingSection: string | null;
 };
+
+/** Các đại lượng phụ thuộc E_t của một đoạn đồng nhất. */
+export type SectionCheck = { name: string } & Pick<
+  RigidValues,
+  "Et" | "r" | "sigmaPs" | "sigmaPr" | "sigmaPm" | "sigmaPmax" | "t" | "CL" | "BL" | "sigmaTmax" | "kt" | "sigmaTr" | "dk1Ratio" | "dk1" | "dk2Ratio" | "dk2" | "strengthOk"
+>;
 
 export interface PavementResult {
   values: RigidValues;
@@ -83,6 +95,54 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
     throw new CalcError("INVALID_INPUT", "Đầu vào không đúng schema", { issues: parsed.error.issues });
   }
   const inp = parsed.data;
+  if (inp.base.type !== "old-asphalt") return checkSection(inp, data, null);
+
+  // KB3: kiểm toán riêng từng đoạn đồng nhất, lấy đoạn bất lợi nhất làm kết quả chung.
+  const results: SectionRun[] = inp.base.sections.map((section) => ({ section, result: checkSection(inp, data, section) }));
+  const worst = (r: PavementResult): number => Math.max(r.values.dk1Ratio, r.values.dk2Ratio);
+  const governing = results.reduce((a, b) => (worst(b.result) > worst(a.result) ? b : a));
+  const sections = results.map(({ section, result: { values: v } }): SectionCheck => ({
+    name: section.name,
+    Et: v.Et,
+    r: v.r,
+    sigmaPs: v.sigmaPs,
+    sigmaPr: v.sigmaPr,
+    sigmaPm: v.sigmaPm,
+    sigmaPmax: v.sigmaPmax,
+    t: v.t,
+    CL: v.CL,
+    BL: v.BL,
+    sigmaTmax: v.sigmaTmax,
+    kt: v.kt,
+    sigmaTr: v.sigmaTr,
+    dk1Ratio: v.dk1Ratio,
+    dk1: v.dk1,
+    dk2Ratio: v.dk2Ratio,
+    dk2: v.dk2,
+    strengthOk: v.strengthOk
+  }));
+  // Đoạn có tỷ lệ lớn nhất cũng là đoạn quyết định đạt hay không đạt, nên strengthOk của nó là kết luận chung.
+  return {
+    ...governing.result,
+    values: { ...governing.result.values, sections, governingSection: governing.section.name },
+    warnings: sectionWarnings(governing, results)
+  };
+}
+
+interface SectionRun {
+  section: { name: string; Et: number };
+  result: PavementResult;
+}
+
+/** Cảnh báo của đoạn quyết định, thêm cảnh báo chỉ có ở đoạn khác (ví dụ σ_tmax âm ở đoạn yếu) kèm tên đoạn. */
+function sectionWarnings(governing: SectionRun, results: readonly SectionRun[]): CalcWarning[] {
+  const codes = new Set(governing.result.warnings.map((w) => w.code));
+  const others = results.flatMap(({ section, result }) => result.warnings.filter((w) => !codes.has(w.code)).map((w) => ({ ...w, message: `${section.name}: ${w.message}` })));
+  return [...governing.result.warnings, ...others];
+}
+
+/** Một lần kiểm toán; `measured` là đoạn có E_t từ đo võng (KB3), null khi E_t tính từ các lớp móng và nền. */
+function checkSection(inp: PavementInput, data: Tccs39Data, measured: { name: string; Et: number } | null): PavementResult {
   const rec = new Recorder();
   const { slab, base } = inp;
   const hc = slab.hc;
@@ -97,7 +157,7 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
       engineeringJudgment: true
     });
   }
-  const model: Model = base.type === "granular" ? "8.3" : "8.4";
+  const model: Model = base.type === "granular" || base.type === "old-asphalt" ? "8.3" : "8.4";
   if (base.type === "asphalt") {
     rec.warn({
       code: "ASPHALT-BASE-KN",
@@ -106,7 +166,7 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
       engineeringJudgment: false
     });
   }
-  rec.record("mô hình", model, "-", model === "8.3" ? "móng hạt: tấm 1 lớp" : "móng có chất liên kết: 2 lớp tách rời", "Điều 8.2.1");
+  rec.record("mô hình", model, "-", base.type === "old-asphalt" ? "tấm đặt trên mặt đường nhựa cũ: tấm 1 lớp" : model === "8.3" ? "móng hạt: tấm 1 lớp" : "móng có chất liên kết: 2 lớp tách rời", base.type === "old-asphalt" ? "Điều 8.3.4" : "Điều 8.2.1");
 
   let Ec: number;
   if (slab.EcTest !== null) {
@@ -131,17 +191,20 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
   // 8.3: lớp hạt gồm móng trên hạt + các lớp dưới; 8.4: chỉ các lớp dưới móng trên (Điều 8.4.1).
   const layers: Layer[] =
     base.type === "granular" ? [{ h: base.hb, E: base.Eb }, ...inp.subbaseLayers] : [...inp.subbaseLayers];
-  const fnd = equivalentSubgrade(layers, inp.E0);
-  rec.record("h_x", fnd.hx, "m", "h_x = Σh_i", "BT (15)");
-  if (fnd.noLayers) {
-    rec.record("E_t", fnd.Et, "MPa", "h_x = 0 → E_t = E_0", "BT (12)", "engineering-judgment");
+  const fnd = measured === null ? equivalentSubgrade(layers, subgradeModulus(inp)) : null;
+  if (fnd !== null) rec.record("h_x", fnd.hx, "m", "h_x = Σh_i", "BT (15)");
+  let Et: number;
+  if (measured !== null) {
+    // E_t đo được đã gồm mọi lớp cũ và nền đất: không tính BT (12)–(15).
+    Et = rec.record("E_t", measured.Et, "MPa", `${measured.name}: từ độ võng đại diện của mặt đường nhựa cũ`, "Điều 8.3.4, BT (17)–(19)");
+  } else if (fnd === null || fnd.noLayers) {
+    Et = rec.record("E_t", subgradeModulus(inp), "MPa", "h_x = 0 → E_t = E_0", "BT (12)", "engineering-judgment");
     rec.warn({ code: "HX-ZERO", message: "Không có lớp hạt (h_x = 0): lấy E_t = E_0 vì BT (14) không xác định khi h_x = 0.", clause: "BT (12), (14)", engineeringJudgment: true });
   } else {
     rec.record("E_x", fnd.Ex, "MPa", "E_x = Σh_i²E_i / Σh_i²", "BT (13)");
     rec.record("α", fnd.alpha, "-", "α = 0,86 + 0,26·ln h_x", "BT (14)");
-    rec.record("E_t", fnd.Et, "MPa", "E_t = (E_x/E_0)^α·E_0", "BT (12)");
+    Et = rec.record("E_t", fnd.Et, "MPa", "E_t = (E_x/E_0)^α·E_0", "BT (12)");
   }
-  const Et = fnd.Et;
 
   // --- Ứng suất do tải trọng --------------------------------------------------------------
   const Dc = rec.record("D_c", flexuralRigidity(Ec, hc, slab.muC), "MN.m", "D_c = E_c·h_c³/[12(1−μ_c²)]", "BT (11)");
@@ -157,7 +220,7 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
   let kn = 0;
   let rBeta = 0;
   let zeta = 0;
-  if (base.type === "granular") {
+  if (base.type === "granular" || base.type === "old-asphalt") {
     r = rec.record("r", relativeStiffnessRadius(Dc, Et), "m", "r = 1,21·(D_c/E_t)^(1/3)", "BT (11)");
     sigmaPs = rec.record("σ_ps", loadStress83(r, hc, Ps), "MPa", "σ_ps = 1,47·10⁻³·r^0,70·h_c⁻²·P_s^0,94", "BT (11)");
     sigmaPm = rec.record("σ_pm", loadStress83(r, hc, inp.Pm), "MPa", "BT (11) với P_s = P_m", "Điều 8.3.5");
@@ -222,9 +285,9 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
       trafficClass,
       Ec,
       alphaC,
-      hx: fnd.hx,
-      Ex: fnd.noLayers ? null : fnd.Ex,
-      alpha: fnd.noLayers ? null : fnd.alpha,
+      hx: fnd?.hx ?? 0,
+      Ex: fnd === null || fnd.noLayers ? null : fnd.Ex,
+      alpha: fnd === null || fnd.noLayers ? null : fnd.alpha,
       Et,
       Dc,
       Db,
@@ -257,9 +320,16 @@ export function checkRigidPavement(input: PavementInput, data: Tccs39Data = load
       dk3,
       dk3Ratio,
       strengthOk,
-      hDesign
+      hDesign,
+      sections: null,
+      governingSection: null
     },
     trace: rec.trace,
     warnings: rec.warnings
   };
+}
+
+function subgradeModulus(inp: PavementInput): number {
+  if (inp.E0 === null) throw new CalcError("INVALID_INPUT", "Thiếu E_0");
+  return inp.E0;
 }

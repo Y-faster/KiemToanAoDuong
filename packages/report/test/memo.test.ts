@@ -7,8 +7,8 @@ import { docxBytes } from "../src/docx.js";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { buildRigidWorkbook, xlsxBytes } from "../src/tccs39/workbook.js";
-import { buildRigidMemo, parseInline, publicWording, sectionDrawing, sectionLayers, type ReportDocument, type RigidReportInput } from "../src/index.js";
-import { CASES, goldenInput, goldenTraffic, report } from "./fixtures.js";
+import { buildRigidMemo, chainageText, parseInline, publicWording, sectionDrawing, sectionLayers, type ReportDocument, type RigidReportInput } from "../src/index.js";
+import { CASES, goldenInput, goldenTraffic, oldAsphaltReport, report } from "./fixtures.js";
 
 const G3 = goldenInput("G3-sheet-current.json");
 
@@ -51,6 +51,60 @@ describe("Thuyết minh áo đường cứng", () => {
     if (make === undefined) throw new Error(id);
     const all = texts(buildRigidMemo(make())).join("\n");
     expect(all).not.toMatch(/phần mềm|lõi tính|0\.0\.0\+test/i);
+  });
+
+  describe("đặt tấm trên mặt đường nhựa cũ (KB3)", () => {
+    const r = oldAsphaltReport("A_benkelman");
+    const doc = buildRigidMemo(r);
+    it("có bảng E_t từng đoạn, kết quả từng đoạn và phụ lục số liệu đo", () => {
+      expect(h1(doc)).toContain("Phụ lục C. Số liệu đo võng mặt đường nhựa cũ");
+      expect(has(doc, "Kết quả trên từng đoạn")).toBe(true);
+      expect(has(doc, "Đoạn bất lợi nhất: Đoạn 2")).toBe(true);
+      expect(has(doc, "TCVN 8867:2011, xác định mô đun")).toBe(true);
+      expect(has(doc, "Km0+825 – Km1+725")).toBe(true);
+    });
+    it("in mọi điểm đo, kể cả điểm đã loại", () => {
+      const table = doc.blocks.flatMap((b) => (b.kind === "table" && b.head[0] === "Lý trình" ? [b] : []))[0];
+      expect(table?.rows).toHaveLength(r.deflection?.result.points.length ?? -1);
+      const removed = r.deflection?.input.points.filter((p) => p.excluded).length ?? 0;
+      expect(removed).toBeGreaterThan(0);
+      expect(table?.rows.filter((row) => row.some((c) => typeof c !== "string" && c.text === "Đã loại"))).toHaveLength(removed);
+    });
+    it("không ghi h_b, E_b, E_0; mục móng là do kỹ sư xác nhận, không phải thiếu số liệu", () => {
+      expect(has(doc, "Mô đun đàn hồi nền đất")).toBe(false);
+      expect(has(doc, "Chiều dày móng trên")).toBe(true); // dòng kiểm tra cấu tạo, chưa đánh giá
+      expect(has(doc, "Tiêu chuẩn không quy định cho mặt đường nhựa cũ, kỹ sư xác nhận")).toBe(true);
+      expect(sectionLayers(r.input, 0.266).map((l) => l.name)).toEqual(["Tầng mặt BTXM", "Mặt đường nhựa cũ", "Móng và nền hiện hữu"]);
+    });
+    it("thiếu số liệu đo võng thì không dựng hồ sơ", () => {
+      expect(() => buildRigidMemo({ ...r, deflection: null })).toThrow(/đo võng/);
+      expect(() => buildRigidWorkbook({ ...r, deflection: null })).toThrow(/đo võng/);
+    });
+    it("lớp nhựa mỏng hơn 5 cm: ghi K_t = 1, không ghi hiệu chỉnh theo nhiệt độ", () => {
+      const thin = buildRigidMemo(oldAsphaltReport("A_benkelman", (d) => ({ ...d, temperature: { mode: "formula", asphaltThickness: 0.03 } })));
+      expect(has(thin, "K_t = 1; lớp nhựa cũ dày 3 cm")).toBe(true);
+      expect(has(thin, "theo nhiệt độ từng điểm")).toBe(false);
+    });
+    it("FWD ghi lực riêng từng điểm: phụ lục có cột lực, mục 3 không ghi một lực chung", () => {
+      const loads = buildRigidMemo(oldAsphaltReport("B_fwd", (d) => ({ ...d, points: d.points.map((p, i) => ({ ...p, loadKN: i % 2 === 0 ? 40 : 60 })) })));
+      expect(has(loads, "lực đo từng điểm xem phụ lục")).toBe(true);
+      expect(has(loads, "Lực đo (kN)")).toBe(true);
+      const same = buildRigidMemo(oldAsphaltReport("B_fwd", (d) => ({ ...d, points: d.points.map((p) => ({ ...p, loadKN: 50 })) })));
+      expect(has(same, "Lực đo (kN)")).toBe(false);
+      expect(has(same, "lực đo 50 kN")).toBe(true);
+    });
+    it("lý trình làm tròn lên đủ 1000 m thì sang km kế tiếp", () => {
+      expect(chainageText(999.996)).toBe("Km1+000");
+      expect(chainageText(1012.5)).toBe("Km1+012,5");
+    });
+    it("nhãn chưa đối chiếu hồ sơ thực tế chỉ ở ngoài vùng in của Excel, không vào thuyết minh", () => {
+      expect(has(doc, "chưa đối chiếu")).toBe(false);
+      const ws = buildRigidWorkbook(r).getWorksheet("Đo võng");
+      const cells: string[] = [];
+      ws?.eachRow((row) => row.eachCell((c) => c.master === c && String(c.value).includes("chưa đối chiếu hồ sơ thực tế") && cells.push(String(c.col))));
+      expect(cells).toEqual(["18"]);
+      expect(ws?.pageSetup.printArea).toMatch(/^A\$1:O\$/);
+    });
   });
 
   it("G3: tỷ lệ sử dụng 97,9% và 90,7% như bảng tính gốc", () => {

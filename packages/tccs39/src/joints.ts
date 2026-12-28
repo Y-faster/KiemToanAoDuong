@@ -1,6 +1,6 @@
 import { CalcError, compareClose, type CalcWarning, type TraceEntry } from "@kiemtoan/pave-common";
 import { coefficient, loadTccs39Data, type Tccs39Data } from "./data.js";
-import { pavementInputSchema, type PavementInput } from "./input.js";
+import { hasInterlayer, pavementInputSchema, type PavementInput } from "./input.js";
 import { trafficClassOf, type TrafficClass } from "./materials.js";
 import { Recorder } from "./trace.js";
 
@@ -106,10 +106,17 @@ export function designJoints(input: PavementInput, data: Tccs39Data = loadTccs39
   // Khe dọc giả – Điều 6.1.2. U-06 (kỹ sư chốt 14/12/2026): xét lớp ngay dưới tấm (móng trên), như bảng tính;
   // có lớp BTN cách ly vẫn xét theo loại móng trên.
   const lr = coefficient(data, "longitudinalCutDepthRatio").cases;
-  const lRatio = inp.base.type === "granular" ? lr.granular : lr.bound;
+  const old = inp.base.type === "old-asphalt" ? data.deflectionProcessing.longitudinalCutDepth : null;
+  const lRatio = old !== null ? old.ratio : inp.base.type === "granular" ? lr.granular : lr.bound;
   const longitudinalCutDepth = { depthMm: hMm * lRatio, ratio: lRatio };
-  rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h theo móng trên ${inp.base.type}${inp.base.type !== "granular" && inp.base.asphaltInterlayer ? " (có lớp BTN cách ly, vẫn xét móng trên)" : ""}`, "Điều 6.1.2", "engineering-judgment");
-  rec.warn({ code: "U-06", message: "Chiều sâu cắt khe dọc xét theo lớp ngay dưới tấm (móng trên); có lớp BTN cách ly vẫn xét theo móng trên. Điều 6.1.2 ghi 'lớp móng dưới' – cách hiểu do kỹ sư chốt 14/12/2026.", clause: "Điều 6.1.2", engineeringJudgment: true });
+  const cutBasis = old !== null ? "trên mặt đường nhựa cũ, kỹ sư chọn" : `theo móng trên ${inp.base.type}${hasInterlayer(inp.base) ? " (có lớp BTN cách ly, vẫn xét móng trên)" : ""}`;
+  rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h ${cutBasis}`, "Điều 6.1.2", "engineering-judgment");
+  if (old !== null) {
+    // KB3 (kỹ sư chọn 28/12/2026): Điều 6.1.2 không nói về mặt đường nhựa cũ.
+    rec.warn({ code: "OLD-LONG-CUT", message: `Chiều sâu cắt khe dọc giả ${lRatio}·h do kỹ sư chọn: Điều 6.1.2 không quy định cho mặt đường nhựa cũ. Trị số này nhỏ hơn mức của móng cấp phối đá dăm và móng gia cố chất liên kết, cần cắt khe kịp thời để tránh nứt ngoài vị trí khe.`, clause: "Điều 6.1.2", engineeringJudgment: true });
+  } else {
+    rec.warn({ code: "U-06", message: "Chiều sâu cắt khe dọc xét theo lớp ngay dưới tấm (móng trên); có lớp BTN cách ly vẫn xét theo móng trên. Điều 6.1.2 ghi 'lớp móng dưới' – cách hiểu do kỹ sư chốt 14/12/2026.", clause: "Điều 6.1.2", engineeringJudgment: true });
+  }
 
   // Ngưỡng vệt rải của khe dọc giả – Điều 6.1.2 ("chiều rộng vệt rải > 4,5 m", lớn hơn hẳn: đúng bằng ngưỡng thì không).
   const threshold = coefficient(data, "longitudinalFalseJointPavingWidth").value;

@@ -179,7 +179,7 @@ test.describe("P3: nhập G3 qua giao diện ra đúng kết quả", () => {
     const path = await download.path();
     const saved = JSON.parse(readFileSync(path, "utf8")) as { engine: { coreVersion: string; data: Array<{ id: string; dataVersion: string }> } };
     expect(saved.engine.coreVersion).toMatch(/^\d+\.\d+\.\d+\+/);
-    expect(saved.engine.data.length).toBe(12);
+    expect(saved.engine.data.length).toBe(13);
 
     // Mở lại trong trình duyệt khác (không còn dữ liệu cũ).
     const fresh = await page.context().browser()?.newPage();

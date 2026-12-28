@@ -1,5 +1,6 @@
 import type { PriceSource, PriceStatus, PriceUnit } from "@kiemtoan/pave-common";
 import type { TrafficInput } from "@kiemtoan/tccs39";
+import type { DeflectionDraft } from "./model";
 
 /* Nhãn tiếng Việt cho các giá trị liệt kê của lõi. Chỉ là chữ hiển thị, không mang số liệu tính toán. */
 
@@ -52,6 +53,27 @@ export const FIELD_LABEL: Record<string, string> = {
   axleSpectrum: "Bảng phổ trục (chưa có nhóm trục nào)",
   vehicleMix: "Bảng thành phần xe (chưa có loại xe nào)",
   traffic: "Bảng quy đổi trục xe của đoạn",
+  oldAsphaltSections: "E_t từ bảng đo võng của đoạn (chưa có hoặc còn lỗi, xem màn Đo võng)",
+  oldAsphaltEt: "Mô đun E_t của mặt đường nhựa cũ",
+  deflection: "Bảng đo võng của đoạn",
+  method: "Phương pháp đo",
+  loadKN: "Lực đo FWD",
+  plateRadius: "Bán kính bản ép FWD",
+  axleLoadKN: "Tải trọng trục sau xe đo",
+  contactAreaCm2: "Diện tích vệt bánh đôi",
+  surface: "Loại lớp mặt nhựa cũ",
+  asphaltThickness: "Tổng chiều dày lớp nhựa cũ",
+  Kt: "Hệ số nhiệt độ K_t",
+  KtSource: "Nguồn hệ số K_t",
+  seasonRegion: "Vùng (hệ số mùa)",
+  seasonSurface: "Tình trạng mặt (hệ số mùa)",
+  seasonMonths: "Tháng đo (hệ số mùa)",
+  Km: "Hệ số mùa K_m",
+  KmSource: "Nguồn hệ số K_m",
+  surfaceCondition: "Mô tả hư hỏng mặt đường cũ",
+  milledAfterMeasurement: "Có cào bóc sau khi đo hay không",
+  points: "Số liệu đo (cần ít nhất 2 điểm)",
+  boundaries: "Ranh giới đoạn đồng nhất",
   "cost.userLines": "Hạng mục chi phí thêm",
   "cost.formEdgeLengthPerM2": "Chiều dài mép ván khuôn",
   "cost.pourLengthPerDay": "Chiều dài dải đổ một ngày L_đổ"
@@ -60,6 +82,7 @@ export const FIELD_LABEL: Record<string, string> = {
 const ROW_LABEL: Record<string, { row: string; fields: Record<string, string> }> = {
   axleSpectrum: { row: "Nhóm trục", fields: { p: "tỷ lệ p", P: "tải trục P" } },
   vehicleMix: { row: "Loại xe", fields: { name: "tên", q: "tỷ lệ q", axles: "tải từng trục" } },
+  points: { row: "Điểm đo", fields: { chainage: "lý trình", deflection: "độ võng", temperature: "nhiệt độ", loadKN: "lực đo" } },
   userLines: { row: "Hạng mục thêm", fields: { quantity: "khối lượng" } },
   items: { row: "Đơn giá", fields: { unitPrice: "đơn giá" } }
 };
@@ -73,7 +96,7 @@ export function fieldLabel(path: string): string {
     const what = m[2] === "h" ? "chiều dày h" : m[2] === "E" ? "mô đun E" : "vật liệu";
     return `Móng dưới lớp ${n}: ${what}`;
   }
-  const row = /^(axleSpectrum|vehicleMix|userLines|items)\.(\d+)\.(\w+)$/.exec(path);
+  const row = /^(axleSpectrum|vehicleMix|points|userLines|items)\.(\d+)\.(\w+)$/.exec(path);
   const group = row?.[1] === undefined ? undefined : ROW_LABEL[row[1]];
   if (row !== null && group !== undefined) return `${group.row} ${Number(row[2]) + 1}: ${group.fields[row[3] ?? ""] ?? row[3]}`;
   return path;
@@ -85,6 +108,21 @@ export const AXLE_SOURCE_LABEL: Record<TrafficInput["axleSource"], string> = {
 };
 
 export const PRICE_UNIT_LABEL: Record<PriceUnit, string> = { m3: "m³", m2: "m²", m: "m", kg: "kg", t: "tấn", cái: "cái" };
+
+/** Lựa chọn của bảng đo võng (Điều 8.3.4 TCCS 39, TCVN 8867:2011 Phụ lục D). */
+export const TEMPERATURE_MODE_LABEL: Record<DeflectionDraft["temperatureMode"], string> = {
+  formula: "Công thức (D.1), lớp nhựa cũ dày đến 10 cm",
+  manual: "Nhập hệ số K_t (tra toán đồ)",
+  none: "Chưa hiệu chỉnh, K_t = 1"
+};
+export const SEASON_MODE_LABEL: Record<DeflectionDraft["seasonMode"], string> = {
+  table: "Tra Bảng D.2",
+  manual: "Nhập hệ số K_m (quan trắc địa phương)",
+  none: "Chưa hiệu chỉnh, K_m = 1"
+};
+export const SEASON_REGION_LABEL: Record<NonNullable<DeflectionDraft["seasonRegion"]>, string> = { north: "Miền Bắc", central: "Miền Trung", south: "Miền Nam" };
+export const SEASON_SURFACE_LABEL: Record<NonNullable<DeflectionDraft["seasonSurface"]>, string> = { sealed: "Mặt đường kín nước, không nứt", cracked: "Mặt đường nứt, thấm nước" };
+export const SEASON_MONTHS_LABEL: Record<NonNullable<DeflectionDraft["seasonMonths"]>, string> = { "feb-apr": "Tháng 2 – 4", "may-sep": "Tháng 5 – 9", "oct-jan": "Tháng 10 – 1" };
 
 /** Loại nguồn cho đơn giá công tác nhập tay; giá công bố của Sở Xây dựng là giá vật liệu nên không có ở đây. */
 export const PRICE_SOURCE_LABEL: Record<Exclude<PriceSource["kind"], "department-of-construction">, string> = {
