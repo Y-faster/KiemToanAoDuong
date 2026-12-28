@@ -1,5 +1,5 @@
 import { constructiveTrafficSchema, pavementInputSchema, type ConstructiveTraffic, type PavementInput } from "@kiemtoan/tccs39";
-import type { AlternativeDraft } from "./model";
+import type { ResolvedAlternative } from "./model";
 
 /*
  * Bản nháp phương án → đầu vào của lõi. Hàm thuần: không đặt giá trị mặc định cho ô bắt buộc,
@@ -41,7 +41,7 @@ export function toIssue(i: ZodIssue): InputIssue {
   return { path, message: i.message };
 }
 
-export function buildInput(d: AlternativeDraft): BuildResult {
+export function buildInput(d: ResolvedAlternative): BuildResult {
   const missing: string[] = [];
   const need = (path: string, v: Num): number => {
     if (v === null) {
@@ -70,17 +70,21 @@ export function buildInput(d: AlternativeDraft): BuildResult {
     EcTest: d.slab.EcTest,
     muC: need("slab.muC", d.slab.muC)
   };
-  const hb = need("base.hb", d.base.hb);
-  const Eb = need("base.Eb", d.base.Eb);
-  const bound = d.base.type !== null && d.base.type !== "granular";
+  // Tấm trên mặt đường nhựa cũ (Điều 8.3.4): không có móng mới, móng dưới hay E_0; thay bằng E_t từng đoạn đo võng.
+  const old = d.base.type === "old-asphalt";
+  const sections = d.oldAsphaltSections ?? [];
+  if (old && sections.length === 0) missing.push("oldAsphaltSections");
+  const hb = old ? Number.NaN : need("base.hb", d.base.hb);
+  const Eb = old ? Number.NaN : need("base.Eb", d.base.Eb);
+  const bound = d.base.type !== null && !old && d.base.type !== "granular";
   const muB = bound ? need("base.muB", d.base.muB) : Number.NaN;
   const fbr = d.base.type === "lean-concrete" ? need("base.fbr", d.base.fbr) : Number.NaN;
-  const subbaseLayers = d.subbaseLayers.map((l, i) => ({
+  const subbaseLayers = (old ? [] : d.subbaseLayers).map((l, i) => ({
     h: need(`subbaseLayers.${i}.h`, l.h),
     E: need(`subbaseLayers.${i}.E`, l.E),
     ...(l.material === null ? {} : { material: l.material })
   }));
-  const E0 = need("E0", d.E0);
+  const E0 = old ? null : need("E0", d.E0);
 
   if (missing.length > 0 || d.roadClass === null || d.shoulder === null || d.slab.aggregate === null || d.base.type === null) {
     return { ok: false, missing, issues: [] };
@@ -100,6 +104,9 @@ export function buildInput(d: AlternativeDraft): BuildResult {
       break;
     case "lean-concrete":
       base = { type: "lean-concrete", hb, Eb, muB, fbr, asphaltInterlayer: d.base.asphaltInterlayer };
+      break;
+    case "old-asphalt":
+      base = { type: "old-asphalt", sections };
       break;
   }
 

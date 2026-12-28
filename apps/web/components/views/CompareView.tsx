@@ -4,6 +4,7 @@ import type { VariantOutcome } from "@kiemtoan/optimizer";
 import { NumberField, Panel, StatusBadge, UtilizationBar, displayStatus, formatNumber, formatRatio, type CoreVerdict } from "@kiemtoan/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { MAX_COMPARE, MIN_COMPARE, compareColumns, delta, otherDifferences, sensitivityOf, type CompareColumn } from "../../lib/compare";
+import { UNVERIFIED_LABEL, UNVERIFIED_NOTE } from "../../lib/deflection";
 import type { OverallVerdict } from "../../lib/evaluate";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, ROAD_CLASS_LABEL, SHOULDER_LABEL, fieldLabel } from "../../lib/labels";
 import type { Project, Segment } from "../../lib/model";
@@ -164,6 +165,7 @@ function CompareTable({ columns, baseline, href }: { columns: readonly CompareCo
             {plain("Cốt liệu", (c) => (c.resolved.slab.aggregate === null ? "—" : AGGREGATE_LABEL[c.resolved.slab.aggregate]))}
             {plain("Móng trên", (c) => (c.resolved.base.type === null ? "—" : BASE_TYPE_LABEL[c.resolved.base.type]))}
             {plain("h_b (m) · E_b (MPa)", (c) => `${num(c.resolved.base.hb)} · ${num(c.resolved.base.Eb)}`)}
+            {columns.some((c) => c.resolved.oldAsphaltSections !== undefined) && plain("E_t từ đo võng (MPa)", (c) => c.resolved.oldAsphaltSections?.map((s) => `${s.name}: ${formatNumber(s.Et, { maximumFractionDigits: 1 })}`).join("; ") || "—")}
             {plain("Lớp BTN cách ly", (c) => (c.resolved.base.asphaltInterlayer ? "có" : "không"))}
             {plain("Móng dưới (m)", subbaseText)}
             {plain("Tấm L × B (m)", (c) => `${num(c.resolved.L)} × ${num(c.resolved.B)}`)}
@@ -183,6 +185,11 @@ function CompareTable({ columns, baseline, href }: { columns: readonly CompareCo
       </div>
       {columns.some((c) => c.cost.state === "ok" && c.cost.result?.provisional === true) && (
         <p className="mt-2 text-dense text-ink-2">Chi phí ghi “sơ bộ” có đơn giá giả định hoặc ngoài thời gian hiệu lực.</p>
+      )}
+      {columns.some((c) => c.resolved.oldAsphaltSections !== undefined) && (
+        <p className="mt-2 text-dense text-near">
+          {UNVERIFIED_LABEL}: {UNVERIFIED_NOTE} {[...new Set(columns.flatMap((c) => c.deflectionAlerts.map((w) => w.message)))].join(" ")}
+        </p>
       )}
       {columns.some((c) => c.trafficAlerts.length > 0) && <p className="mt-2 text-dense text-near">{[...new Set(columns.flatMap((c) => c.trafficAlerts.map((w) => w.message)))].join(" ")}</p>}
     </Panel>
@@ -245,7 +252,7 @@ function Sensitivity({ columns }: { columns: readonly CompareColumn[] }) {
   const { field } = useNumberBinding<MarginDraft>(SENSITIVITY_HINT, setDraft, onFieldError);
   const margin = Object.keys(invalid).length > 0 ? null : draft.margin;
   const rows = useMemo(() => (margin === null ? null : columns.map((c) => ({ c, rows: sensitivityOf(c, margin) }))), [columns, margin]);
-  const ids = rows?.find((r) => r.rows !== null)?.rows?.map((r) => r.id) ?? [];
+  const ids = [...new Set(rows?.flatMap((r) => r.rows?.map((x) => x.id) ?? []) ?? [])];
   return (
     <Panel title="Độ nhạy tham số">
       <div className="grid gap-4">

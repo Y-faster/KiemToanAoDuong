@@ -1,4 +1,7 @@
-import { draftFromInput, newId, newProject, newSegment, type Project, type TrafficDraft, type VehicleDraft } from "./model";
+import { deflectionInputSchema, pavementInputSchema } from "@kiemtoan/tccs39";
+import oldAsphalt from "../data/sample-old-asphalt.json";
+import { draftFromDeflection } from "./deflection";
+import { draftFromInput, newId, newProject, newSegment, type Project, type Segment, type TrafficDraft, type VehicleDraft } from "./model";
 import { linkAlternative } from "./traffic";
 
 /*
@@ -62,6 +65,21 @@ export function sampleTraffic(): TrafficDraft {
   };
 }
 
+/**
+ * Đoạn cải tạo mẫu: tấm BTXM trên mặt đường nhựa cũ, số đo võng giả định (golden G7, trường hợp A). η, t, trục nặng nhất
+ * nhập thêm để xem được phần cấu tạo.
+ */
+export function sampleRehabilitation(): Segment {
+  // E_t thật lấy từ bảng đo võng của đoạn; trị số trong `sections` chỉ để qua schema rồi bị draftFromInput bỏ.
+  const input = pavementInputSchema.parse({ ...oldAsphalt.slab, base: { type: "old-asphalt", sections: [{ name: "Đoạn 1", Et: 1 }] }, subbaseLayers: [], E0: null });
+  return {
+    ...newSegment("Đoạn 2 – cải tạo mặt đường nhựa cũ (số liệu giả định)"),
+    chainage: "Km0+000 – Km2+400",
+    deflection: draftFromDeflection(deflectionInputSchema.parse(oldAsphalt.deflection), "Số liệu giả định, không phải số đo của công trình nào"),
+    alternatives: [draftFromInput(input, { designLife: 20, eta: 0.54, maxAxleLoad: 140 }, "PA1 – tấm BTXM trên mặt đường nhựa cũ")]
+  };
+}
+
 export function sampleProject(now: Date = new Date()): Project {
   const p = newProject("Dự án mẫu – đường KCN mẫu", now);
   const { input, traffic } = SAMPLE_G3;
@@ -78,6 +96,6 @@ export function sampleProject(now: Date = new Date()): Project {
   return {
     ...p,
     owner: "CĐT",
-    segments: [{ ...newSegment("Đoạn 1"), chainage: "Km0+000 – Km0+500", traffic: sampleTraffic(), alternatives: [linkAlternative(alt)] }]
+    segments: [{ ...newSegment("Đoạn 1"), chainage: "Km0+000 – Km0+500", traffic: sampleTraffic(), alternatives: [linkAlternative(alt)] }, sampleRehabilitation()]
   };
 }

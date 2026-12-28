@@ -5,7 +5,7 @@ import { Button, ClauseHint, FieldGroup, NumberField, Sym, formatNumber, type Nu
 import { Plus, Trash2 } from "lucide-react";
 import { useMemo, type ReactNode } from "react";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL } from "../lib/labels";
-import { newId, type AlternativeDraft, type SubbaseLayerDraft } from "../lib/model";
+import { newId, type AlternativeDraft, type ResolvedAlternative, type SubbaseLayerDraft } from "../lib/model";
 import { fieldSuggestions } from "../lib/suggestions";
 import { CheckboxField, SelectField } from "./fields";
 import { useNumberBinding, withoutRow, type FieldErrorHandler } from "./number-binding";
@@ -19,9 +19,11 @@ import { useNumberBinding, withoutRow, type FieldErrorHandler } from "./number-b
 export interface AlternativeFormProps {
   draft: AlternativeDraft;
   /** Bản nháp đã điền bốn ô giao thông từ bảng quy đổi của đoạn (bằng `draft` khi không nối). */
-  resolved: AlternativeDraft;
+  resolved: ResolvedAlternative;
   /** Phần nối với bảng quy đổi N_e của đoạn, đứng đầu nhóm Đường & giao thông. */
   trafficLink?: ReactNode;
+  /** Màn đo võng của đoạn (nguồn E_t khi tấm đặt trên mặt đường nhựa cũ). */
+  deflectionHref: string;
   onChange: (next: AlternativeDraft) => void;
   /** Báo ô đang lỗi (message) hoặc hết lỗi (null). */
   onFieldError: FieldErrorHandler;
@@ -42,7 +44,7 @@ const SUBBASE_MATERIAL_OPTIONS = options(SUBBASE_MATERIAL_LABEL);
 /** Chặn ở ô nhập, trùng khoảng của pavementInputSchema (μ trong [0; 0,5]); schema lõi vẫn là nơi quyết định. */
 const POISSON = { min: 0, max: 0.5 };
 
-export function AlternativeForm({ draft: d, resolved: r, trafficLink, onChange, onFieldError, onRemapErrors }: AlternativeFormProps) {
+export function AlternativeForm({ draft: d, resolved: r, trafficLink, deflectionHref, onChange, onFieldError, onRemapErrors }: AlternativeFormProps) {
   const data = useMemo(() => loadTccs39Data(), []);
   const muBNote = useMemo(() => {
     const c = coefficient(data, "muBClause");
@@ -62,7 +64,8 @@ export function AlternativeForm({ draft: d, resolved: r, trafficLink, onChange, 
     subbaseLayers: d.subbaseLayers.map((l, k) => (k === i ? { ...l, ...patch } : l))
   });
 
-  const bound = d.base.type !== null && d.base.type !== "granular";
+  const old = d.base.type === "old-asphalt";
+  const bound = d.base.type !== null && !old && d.base.type !== "granular";
   const hasInterlayerOption = d.base.type === "cement-treated" || d.base.type === "lean-concrete";
   const fmt = (x: number | null, unit: string) => (x === null ? "—" : `${formatNumber(x, { maximumFractionDigits: 3 })} ${unit}`);
 
@@ -211,27 +214,27 @@ export function AlternativeForm({ draft: d, resolved: r, trafficLink, onChange, 
             options={BASE_OPTIONS}
             required
             onChange={(v) => {
-              // Chỉ bỏ lỗi của ô sẽ biến mất: μ_b khi chuyển sang móng hạt, f_br khi không còn là BT nghèo.
-              onRemapErrors((path) => ((path === "base.muB" && (v === null || v === "granular")) || (path === "base.fbr" && v !== "lean-concrete") ? null : path));
+              // Chỉ bỏ lỗi của ô sẽ biến mất: mọi ô móng, nền khi đặt trên mặt đường nhựa cũ, μ_b khi chuyển sang móng hạt, f_br khi không còn là BT nghèo.
+              onRemapErrors((path) => ((v === "old-asphalt" && /^(base|subbaseLayers|E0)\b/.test(path)) || (path === "base.muB" && (v === null || v === "granular")) || (path === "base.fbr" && v !== "lean-concrete") ? null : path));
               onChange({ ...d, base: { ...d.base, type: v, asphaltInterlayer: v === "cement-treated" || v === "lean-concrete" ? d.base.asphaltInterlayer : false } });
             }}
             below={suggest("base.type")}
-            hint={<ClauseHint clause="Điều 8.2.1, Bảng 3">Móng hạt: mô hình 8.3; móng có chất liên kết: mô hình 8.4 (2 lớp).</ClauseHint>}
+            hint={<ClauseHint clause="Điều 8.2.1, Bảng 3">Móng hạt, mặt đường nhựa cũ: mô hình 8.3; móng có chất liên kết: mô hình 8.4 (2 lớp).</ClauseHint>}
           />
-          <NumberField
+          {!old && <NumberField
             label={<>Chiều dày <Sym sub="b">h</Sym></>}
             unit="m"
             required
             {...field("base.hb", d.base.hb, (v) => ({ ...d, base: { ...d.base, hb: v } }))}
             hint={<ClauseHint clause="Điều 5.2.2" />}
-          />
-          <NumberField
+          />}
+          {!old && <NumberField
             label={<>Mô đun đàn hồi <Sym sub="b">E</Sym></>}
             unit="MPa"
             required
             {...field("base.Eb", d.base.Eb, (v) => ({ ...d, base: { ...d.base, Eb: v } }))}
             hint={<ClauseHint clause="Điều 9.2">Móng BTN: E_b ở 10–15 °C (U-12).</ClauseHint>}
-          />
+          />}
           {bound && (
             <NumberField
               label={<>Hệ số Poisson <Sym sub="b">μ</Sym></>}
@@ -263,8 +266,10 @@ export function AlternativeForm({ draft: d, resolved: r, trafficLink, onChange, 
             />
           )}
         </div>
+        {old && <OldAsphaltSource sections={r.oldAsphaltSections ?? []} href={deflectionHref} />}
       </FieldGroup>
 
+      {!old && <>
       <FieldGroup title="Móng dưới" summary={d.subbaseLayers.length === 0 ? "Không có" : `${d.subbaseLayers.length} lớp`}>
         <div className="grid grid-cols-1 gap-3">
           {suggest("subbase")}
@@ -313,6 +318,7 @@ export function AlternativeForm({ draft: d, resolved: r, trafficLink, onChange, 
         </div>
       </FieldGroup>
 
+      </>}
       <FieldGroup title="Khe nối" summary={d.pavingWidth === null ? "Chưa nhập vệt rải" : `Vệt rải ${fmt(d.pavingWidth, "m")}`}>
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <NumberField
@@ -335,6 +341,26 @@ export function AlternativeForm({ draft: d, resolved: r, trafficLink, onChange, 
           </div>
         </div>
       </FieldGroup>
+    </div>
+  );
+}
+
+/** E_t của mặt đường nhựa cũ: chỉ hiện, số liệu sửa ở bảng đo võng của đoạn. */
+function OldAsphaltSource({ sections, href }: { sections: NonNullable<ResolvedAlternative["oldAsphaltSections"]>; href: string }) {
+  return (
+    <div className="mt-3 grid gap-2 rounded-control border border-line p-3 text-dense" data-testid="old-asphalt-source">
+      <p className="text-ink-2">
+        {sections.length === 0 ? (
+          "Bảng đo võng của đoạn chưa có hoặc chưa đủ số liệu, nên chưa có E_t."
+        ) : (
+          <>
+            <Sym sub="t">E</Sym> từ bảng đo võng của đoạn: <span className="tabular text-ink">{sections.map((s) => `${s.name} ${formatNumber(s.Et, { maximumFractionDigits: 1 })} MPa`).join("; ")}</span>. Mọi đoạn đều được kiểm toán, kết luận theo đoạn bất lợi nhất.
+          </>
+        )}
+      </p>
+      <a href={href} className="justify-self-start text-primary-text underline-offset-4 hover:underline">
+        {sections.length === 0 ? "Nhập số liệu đo võng" : "Mở bảng đo võng"}
+      </a>
     </div>
   );
 }

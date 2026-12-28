@@ -25,7 +25,7 @@ export function SelectField<T extends string>({ label, value, options, onChange,
   const id = useId();
   const empty = value === null;
   return (
-    <div className={cn("grid content-start gap-1", className)} data-level={required && empty ? "error" : "ok"}>
+    <div className={cn("grid min-w-0 grid-cols-1 content-start gap-1", className)} data-level={required && empty ? "error" : "ok"}>
       <div className="flex items-center gap-1.5 text-dense text-ink-2">
         <label htmlFor={id}>{label}</label>
         {hint}

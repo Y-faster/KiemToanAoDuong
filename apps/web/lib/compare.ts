@@ -5,7 +5,7 @@ import { fieldLabel } from "./labels";
 import { overallVerdict, type OverallVerdict } from "./evaluate";
 import type { AlternativeDraft, Pricing, Segment } from "./model";
 import { maxRatioOf, strengthCheck } from "./optimize";
-import { evaluateInSegment, evaluateTraffic, type SegmentEvaluation } from "./traffic";
+import { evaluateInSegment, evaluateSources, type SegmentEvaluation } from "./traffic";
 
 /* So sánh 2–6 phương án đã lưu của một đoạn (KB6) và độ nhạy từng tham số (KB7). */
 
@@ -21,11 +21,11 @@ export interface CompareColumn extends SegmentEvaluation {
 }
 
 export function compareColumns(segment: Segment, ids: readonly string[], pricing: Pricing): CompareColumn[] {
-  const traffic = evaluateTraffic(segment.traffic);
+  const sources = evaluateSources(segment);
   return ids.flatMap((id): CompareColumn[] => {
     const alternative = segment.alternatives.find((a) => a.id === id);
     if (alternative === undefined) return [];
-    const ev = evaluateInSegment(alternative, traffic);
+    const ev = evaluateInSegment(alternative, sources);
     const { strength, build } = ev.evaluation;
     const cost = evaluateCost(pricing, ev.resolved, build);
     return [
@@ -50,7 +50,8 @@ export function delta(value: number | null, baseline: number | null): number | n
 const SHOWN = new Set([
   ...["id", "name", "note", "trafficLinked"],
   ...["roadClass", "gammaR", "Tg", "shoulder", "L", "B", "Ne", "Pm", "E0"],
-  ...["slab.fr", "slab.hc", "slab.EcTest", "slab.aggregate", "base.type", "base.hb", "base.Eb", "base.asphaltInterlayer", "cost.basis"]
+  ...["slab.fr", "slab.hc", "slab.EcTest", "slab.aggregate", "base.type", "base.hb", "base.Eb", "base.asphaltInterlayer", "cost.basis"],
+  "oldAsphaltSections"
 ]);
 
 /** Mọi ô của phương án theo đường dẫn; mảng và khai báo khe nối so cả cụm. */
@@ -74,16 +75,20 @@ export function otherDifferences(d: AlternativeDraft, baseline: AlternativeDraft
   return [...new Set([...a.keys(), ...b.keys()])].filter((k) => !SHOWN.has(k) && JSON.stringify(a.get(k)) !== JSON.stringify(b.get(k))).map(fieldLabel);
 }
 
-const SENSITIVITY_PARAMETERS: ReadonlyArray<SensitivityParameter<PavementInput>> = [
+/** Nền: E_0, hoặc E_t của mọi đoạn khi tấm đặt trên mặt đường nhựa cũ (khi đó không có E_0). */
+const scaleFoundation = (i: PavementInput, f: number): PavementInput =>
+  i.base.type === "old-asphalt" ? { ...i, base: { ...i.base, sections: i.base.sections.map((s) => ({ ...s, Et: s.Et * f })) } } : i.E0 === null ? i : { ...i, E0: i.E0 * f };
+
+const sensitivityParameters = (input: PavementInput): ReadonlyArray<SensitivityParameter<PavementInput>> => [
   { id: "Ne", scale: (i, f) => ({ ...i, Ne: i.Ne * f }) },
   { id: "Pm", scale: (i, f) => ({ ...i, Pm: i.Pm * f }) },
-  { id: "E0", scale: (i, f) => ({ ...i, E0: i.E0 * f }) },
+  { id: input.base.type === "old-asphalt" ? "oldAsphaltEt" : "E0", scale: scaleFoundation },
   // E_c đi theo f_r qua Bảng 11 (trừ khi có E_c thí nghiệm); vượt Bảng 11 thì phía đó không tính được.
   { id: "slab.fr", scale: (i, f) => ({ ...i, slab: { ...i.slab, fr: i.slab.fr * f } }) }
 ];
 
-/** ĐK1–3 khi đổi N_e, P_m, E_0, f_r đi ±margin, mỗi lần một tham số. null khi phương án chưa đủ số liệu. */
+/** ĐK1–3 khi đổi N_e, P_m, E_0 (hoặc E_t đo võng), f_r đi ±margin, mỗi lần một tham số. null khi phương án chưa đủ số liệu. */
 export function sensitivityOf(c: CompareColumn, margin: number): SensitivityRow[] | null {
   const { build } = c.evaluation;
-  return build.ok ? sensitivity(build.input, SENSITIVITY_PARAMETERS, margin, strengthCheck) : null;
+  return build.ok ? sensitivity(build.input, sensitivityParameters(build.input), margin, strengthCheck) : null;
 }

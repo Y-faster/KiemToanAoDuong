@@ -224,6 +224,10 @@ export function fieldSuggestions(data: Tccs39Data, d: AlternativeDraft): Suggest
           source: allowed.source,
           fills: []
         };
+  // Tấm trên mặt đường nhựa cũ không có móng mới: Bảng 3 không áp dụng.
+  if (d.base.type === "old-asphalt") {
+    out["base.type"] = { text: "Tấm đặt trực tiếp trên mặt đường nhựa cũ, E_t từ đo võng. Bảng 3 không nêu loại móng này: kỹ sư xác nhận tình trạng mặt đường cũ.", source: "Điều 8.3.4", fills: [] };
+  }
   const hbRange = d.base.type === null ? undefined : data.baseRequirements.baseThicknessRangesM.find((r) => r.baseType === d.base.type);
   out["base.hb"] =
     hbRange === undefined || d.base.type === null

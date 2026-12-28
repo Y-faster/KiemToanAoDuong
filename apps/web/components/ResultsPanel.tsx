@@ -5,7 +5,9 @@ import type { CheckStatus, ConstructiveValues, JointValues, PavementInput, Rigid
 import {
   CheckCard,
   CONSTRUCTIVE_STATUS,
+  displayStatus,
   formatNumber,
+  formatRatio,
   Panel,
   ProvenanceTag,
   StatusBadge,
@@ -16,6 +18,7 @@ import {
   TabsTab
 } from "@kiemtoan/ui";
 import type { ReactNode } from "react";
+import { UnverifiedNote } from "./UnverifiedNote";
 import type { Evaluation, OverallVerdict } from "../lib/evaluate";
 import { overallVerdict } from "../lib/evaluate";
 import { BASE_TYPE_LABEL, fieldLabel, TRAFFIC_CLASS_LABEL } from "../lib/labels";
@@ -58,6 +61,7 @@ export function ResultsPanel({ evaluation: ev, invalid, alerts = [] }: ResultsPa
     <div className="grid grid-cols-1 gap-4" data-testid="results" data-overall={verdict}>
       <Panel title="Kết luận">
         <Banner verdict={verdict} />
+        {b.ok && b.input.base.type === "old-asphalt" && <UnverifiedNote />}
         {alerts.map((w) => (
           <p key={w.code} role="status" className="mb-3 flex flex-wrap items-center gap-2 text-dense text-ink" data-testid="traffic-alert">
             <StatusBadge status="near" label="LƯU Ý" /> {w.message}
@@ -141,7 +145,7 @@ function StrengthSummary({ v, input }: { v: RigidValues; input: PavementInput })
   return (
     <div className="grid grid-cols-1 gap-3">
       <dl className="grid grid-cols-2 gap-x-4 gap-y-1 text-dense sm:grid-cols-4" data-testid="key-values">
-        <KV k="Mô hình" v={v.model === "8.3" ? "Điều 8.3 (móng hạt)" : "Điều 8.4 (2 lớp)"} />
+        <KV k="Mô hình" v={input.base.type === "old-asphalt" ? "Điều 8.3 (E_t đo võng)" : v.model === "8.3" ? "Điều 8.3 (móng hạt)" : "Điều 8.4 (2 lớp)"} />
         <KV k="Quy mô giao thông" v={TRAFFIC_CLASS_LABEL[v.trafficClass]} testId="traffic-class" />
         <KV k={<><Sym sub="t">E</Sym></>} v={mpa(v.Et)} />
         <KV k={<>h<sub>tk</sub> = h<sub>c</sub> + mài mòn</>} v={`${n(v.hDesign)} m`} testId="h-design" />
@@ -191,9 +195,49 @@ function StrengthSummary({ v, input }: { v: RigidValues; input: PavementInput })
           }
         />
       </div>
+      {v.sections !== null && <SectionChecks v={v} sections={v.sections} />}
       <p className="text-dense text-ink-2" data-testid="strength-ok">
         Kết luận cường độ của lõi: <strong className="text-ink">{v.strengthOk === "pass" ? "ĐẠT" : "KHÔNG ĐẠT"}</strong>
       </p>
+    </div>
+  );
+}
+
+/** Tấm trên mặt đường nhựa cũ: kiểm toán từng đoạn đồng nhất, kết luận theo đoạn bất lợi nhất (không hẳn là đoạn có E_t nhỏ nhất). */
+function SectionChecks({ v, sections }: { v: RigidValues; sections: NonNullable<RigidValues["sections"]> }) {
+  return (
+    <div className="grid gap-1">
+      <p className="text-dense text-ink-2">
+        Kiểm toán từng đoạn đo võng; ba thẻ trên là đoạn bất lợi nhất: <strong className="text-ink">{v.governingSection}</strong>
+      </p>
+      <div className="plate overflow-x-auto rounded-control">
+        <table className="w-full text-dense" data-testid="section-checks">
+          <thead className="text-ink-2">
+            <tr className="border-b border-line text-left">
+              <th className="px-3 py-2 font-medium">Đoạn</th>
+              <th className="px-3 py-2 text-right font-medium"><Sym sub="t">E</Sym> (MPa)</th>
+              <th className="px-3 py-2 font-medium">ĐK1</th>
+              <th className="px-3 py-2 font-medium">ĐK2</th>
+            </tr>
+          </thead>
+          <tbody>
+            {sections.map((s) => (
+              <tr key={s.name} className="border-b border-line last:border-b-0" data-section={s.name} data-governing={s.name === v.governingSection}>
+                <td className="px-3 py-1.5 text-ink">{s.name}</td>
+                <td className="tabular px-3 py-1.5 text-right text-ink">{n(s.Et, 1)}</td>
+                {([[s.dk1, s.dk1Ratio], [s.dk2, s.dk2Ratio]] as const).map(([verdict, ratio], i) => (
+                  <td key={i} className="px-3 py-1.5">
+                    <span className="flex flex-wrap items-center gap-2">
+                      <span className="tabular text-ink">{formatRatio(ratio)}</span>
+                      <StatusBadge status={displayStatus(verdict, ratio)} />
+                    </span>
+                  </td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
     </div>
   );
 }

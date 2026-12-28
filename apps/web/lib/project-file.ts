@@ -12,9 +12,10 @@ export const PROJECT_FILE_FORMAT = "kiemtoan-aoduong/project";
  * 2 (24/12/2026): thêm bảng quy đổi trục xe của đoạn, sổ đơn giá và tùy chọn chi phí. File phiên bản 1 vẫn mở được:
  * các mục mới nhận giá trị rỗng (default trong lib/model.ts), số liệu cũ giữ nguyên.
  * 3 (27/12/2026): thêm thông tin hồ sơ xuất (đơn vị lập, ngày lập, phiên bản, căn cứ thêm). File phiên bản 1, 2 vẫn mở được.
+ * 4 (28/12/2026): thêm bảng đo võng mặt đường nhựa cũ của đoạn. File phiên bản 1–3 vẫn mở được.
  */
-export const PROJECT_FILE_VERSION = 3;
-const READABLE_VERSIONS: readonly number[] = [1, 2, PROJECT_FILE_VERSION];
+export const PROJECT_FILE_VERSION = 4;
+const READABLE_VERSIONS: readonly number[] = [1, 2, 3, PROJECT_FILE_VERSION];
 
 const dataEntrySchema = z.strictObject({
   id: z.string(),
@@ -32,7 +33,7 @@ export const engineInfoSchema = z.strictObject({
 
 export const projectFileSchema = z.strictObject({
   format: z.literal(PROJECT_FILE_FORMAT),
-  formatVersion: z.union([z.literal(1), z.literal(2), z.literal(PROJECT_FILE_VERSION)]),
+  formatVersion: z.union([z.literal(1), z.literal(2), z.literal(3), z.literal(PROJECT_FILE_VERSION)]),
   savedAt: z.string(),
   engine: engineInfoSchema,
   project: projectSchema

@@ -5,7 +5,7 @@ import { overallVerdict, run } from "./evaluate";
 import { fieldLabel } from "./labels";
 import type { AlternativeDraft, Project, Segment } from "./model";
 import { coreVersion, fileSlug } from "./project-file";
-import { evaluateInSegment, evaluateTraffic } from "./traffic";
+import { evaluateInSegment, evaluateSources } from "./traffic";
 
 /*
  * Gom kết quả của lõi cho một phương án thành dữ liệu hồ sơ (packages/report). Không tính thêm: hồ sơ in đúng những gì
@@ -21,12 +21,15 @@ export type ReportBuild =
 
 export function buildReport(project: Project, segment: Segment, alternative: AlternativeDraft, data: Tccs39Data = loadTccs39Data()): ReportBuild {
   // construction-lifts chỉ phục vụ màn Tối ưu, không vào hồ sơ.
-  const used = Object.values(data).filter((f) => f.id !== "construction-lifts");
+  const old = alternative.base.type === "old-asphalt";
+  // deflection-processing chỉ dùng khi tấm đặt trên mặt đường nhựa cũ.
+  const used = Object.values(data).filter((f) => f.id !== "construction-lifts" && (old || f.id !== "deflection-processing"));
   const unreviewed = used.filter((f) => !f.reviewedByEngineer);
   if (unreviewed.length > 0) return { ok: false, problems: unreviewed.map((f) => `Bảng tra chưa được kỹ sư soát: ${f.title}`) };
 
-  const traffic = evaluateTraffic(segment.traffic, data);
-  const { resolved, evaluation: ev, trafficAlerts } = evaluateInSegment(alternative, traffic, data);
+  const sources = evaluateSources(segment, data);
+  const { traffic, deflection } = sources;
+  const { resolved, evaluation: ev, trafficAlerts, deflectionAlerts } = evaluateInSegment(alternative, sources, data);
   if (!ev.build.ok) return { ok: false, problems: [...ev.build.missing.map((m) => `Chưa nhập: ${fieldLabel(m)}`), ...ev.build.issues.map((i) => `${fieldLabel(i.path)}: ${i.message}`)] };
   const failed = [ev.strength, ev.constructive, ev.joints].flatMap((o) => (o !== null && !o.ok ? [o.message] : []));
   const overall = overallVerdict(ev);
@@ -55,6 +58,11 @@ export function buildReport(project: Project, segment: Segment, alternative: Alt
   if (!linked) gaps.push("Bảng quy đổi trục xe (N_e đang nhập trực tiếp)");
   else if ((segment.traffic?.sourceNote ?? "").trim() === "") gaps.push("Nguồn số liệu trục xe");
   gaps.push(...trafficAlerts.map((w) => `Xử lý cảnh báo số liệu trục xe: ${w.message}`));
+
+  if (old) {
+    if ((segment.deflection?.sourceNote ?? "").trim() === "") gaps.push("Nguồn số liệu đo võng");
+    gaps.push(...deflectionAlerts.map((w) => `Xử lý cảnh báo số liệu đo võng: ${w.message}`));
+  }
 
   let cost: RigidReportInput["cost"] = null;
   if (dossier.includeCost) {
@@ -88,6 +96,7 @@ export function buildReport(project: Project, segment: Segment, alternative: Alt
       constructiveTraffic: ev.build.traffic,
       joints: ev.joints.result,
       traffic: linked && traffic.build.ok && traffic.outcome?.ok === true ? { input: traffic.build.input, result: traffic.outcome.result, sourceNote: segment.traffic?.sourceNote ?? "" } : null,
+      deflection: old && deflection.build.ok && deflection.outcome?.ok === true ? { input: deflection.build.input, result: deflection.outcome.result, sourceNote: segment.deflection?.sourceNote ?? "" } : null,
       warnings: ev.warnings,
       trafficAlerts,
       overall,

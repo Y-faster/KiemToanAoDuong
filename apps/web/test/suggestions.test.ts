@@ -3,7 +3,7 @@ import { describe, expect, it } from "vitest";
 import { newAlternative } from "../lib/model";
 import { sampleProject } from "../lib/sample";
 import { fieldSuggestions, sci, trafficSuggestions } from "../lib/suggestions";
-import { evaluateTraffic, resolveAlternative } from "../lib/traffic";
+import { evaluateSources, resolveAlternative } from "../lib/traffic";
 
 const data = loadTccs39Data();
 
@@ -11,7 +11,7 @@ function g3Draft() {
   const segment = sampleProject().segments[0];
   const alt = segment?.alternatives[0];
   if (segment === undefined || alt === undefined) throw new Error("thiếu phương án");
-  return resolveAlternative(alt, evaluateTraffic(segment.traffic));
+  return resolveAlternative(alt, evaluateSources(segment));
 }
 
 describe("gợi ý nhập", () => {

@@ -1,8 +1,9 @@
 "use client";
 
 import { formatNumber, formatRatio } from "@kiemtoan/ui";
-import { useEffect, useMemo, useRef, useState, type PointerEvent, type ReactNode } from "react";
+import { useMemo, useState, type PointerEvent } from "react";
 import { planName, type PlanRow } from "../lib/optimize";
+import { Key, niceTicks, useWidth } from "./chart";
 
 /*
  * Tán xạ chi phí – tỷ lệ sử dụng lớn nhất của mọi phương án trong lưới, kèm đường Pareto. Hàng nghìn điểm vẽ gộp thành một
@@ -31,30 +32,6 @@ export interface ScatterChartProps {
   maxRatio: number | null;
   picked: number | null;
   onPick: (index: number) => void;
-}
-
-function niceTicks(min: number, max: number, count: number): number[] {
-  const raw = (max - min) / count;
-  const mag = 10 ** Math.floor(Math.log10(raw));
-  const step = [1, 2, 2.5, 5, 10].map((k) => k * mag).find((s) => s >= raw) ?? raw;
-  const out: number[] = [];
-  for (let k = Math.ceil(min / step - 1e-9); k * step <= max + step * 1e-9; k++) out.push(k * step);
-  return out;
-}
-
-function useWidth() {
-  const ref = useRef<HTMLDivElement>(null);
-  const [width, setWidth] = useState(0);
-  useEffect(() => {
-    const el = ref.current;
-    if (el === null) return;
-    const ro = new ResizeObserver(([entry]) => {
-      if (entry !== undefined) setWidth(Math.floor(entry.contentRect.width));
-    });
-    ro.observe(el);
-    return () => ro.disconnect();
-  }, []);
-  return { ref, width };
 }
 
 const STATUS_TEXT = { accepted: "Đạt", excluded: "Đạt, không xét theo lựa chọn", "over-limit": "Đạt, vượt ngưỡng đặt", infeasible: "Không đạt", unpriced: "Thiếu đơn giá", error: "Không tính được" } as const;
@@ -191,16 +168,5 @@ export function ScatterChart({ rows, lowerLayers, pareto, maxRatio, picked, onPi
       </div>
       {chart !== null && chart.hidden > 0 && <p className="text-caption text-ink-2">Không vẽ {formatNumber(chart.hidden)} phương án có tỷ lệ sử dụng trên 120%.</p>}
     </div>
-  );
-}
-
-function Key({ label, children }: { label: string; children: ReactNode }) {
-  return (
-    <li className="flex items-center gap-1.5">
-      <svg aria-hidden width={16} height={16} className="shrink-0">
-        {children}
-      </svg>
-      {label}
-    </li>
   );
 }

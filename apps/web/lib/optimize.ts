@@ -6,7 +6,7 @@ import { buildInput } from "./build-input";
 import { evaluateCost, type CostRow } from "./cost";
 import { evaluateAlternative, overallVerdict } from "./evaluate";
 import { TRAFFIC_CLASS_LABEL, fieldLabel } from "./labels";
-import type { AlternativeDraft, Pricing, SubbaseLayerDraft } from "./model";
+import type { AlternativeDraft, Pricing, ResolvedAlternative, SubbaseLayerDraft } from "./model";
 
 /*
  * Tối ưu phương án (KB5) cho TCCS 39: duyệt lưới f_r × h_c × h_b × h_sb quanh một phương án gốc, đánh giá từng phương án bằng
@@ -46,7 +46,7 @@ export interface SearchSpace {
   stressPm: Num;
 }
 
-/** Một phương án của lưới. hsb = 0: không có lớp móng dưới thứ nhất. */
+/** Một phương án của lưới. hsb = 0: không có lớp móng dưới thứ nhất; hb = 0: tấm đặt trên mặt đường nhựa cũ, không có móng mới. */
 export interface Plan {
   fr: number;
   hc: number;
@@ -130,7 +130,7 @@ function axis(name: string, r: RangeDraft, problems: string[]): number[] {
 }
 
 /** Dựng lưới; lưới rỗng, quá lớn hoặc phương án gốc chưa đủ số liệu thì báo lý do thay vì chạy. */
-export function buildGrid(base: AlternativeDraft, s: SearchSpace): GridBuild {
+export function buildGrid(base: ResolvedAlternative, s: SearchSpace): GridBuild {
   const problems: string[] = [];
   const first = s.fr[0];
   if (first === undefined) problems.push("Chọn ít nhất một mức f_r");
@@ -139,16 +139,19 @@ export function buildGrid(base: AlternativeDraft, s: SearchSpace): GridBuild {
     problems.push(`Phương án gốc dùng E_c thí nghiệm, chỉ đúng cho f_r = ${formatNumber(testedFr)} MPa: bỏ các mức f_r khác hoặc để trống E_c thí nghiệm`);
   }
   const hc = axis("h_c", s.hc, problems);
-  const hb = axis("h_b", s.hb, problems);
+  const old = base.base.type === "old-asphalt";
+  const hb = old ? [0] : axis("h_b", s.hb, problems);
   // Thiếu vật liệu thì lõi không kiểm tra được chiều dày (Điều 5.2.6) và không đếm được lớp thi công: phương án sẽ lọt bộ lọc.
-  const needMaterial = !s.allowOutsideRange || s.singleLiftOnly;
+  const needMaterial = !old && (!s.allowOutsideRange || s.singleLiftOnly);
   if (needMaterial) {
     base.subbaseLayers.forEach((l, i) => {
       if (l.material === null && !(s.subbase.vary && i === 0)) problems.push(`Lớp móng dưới thứ ${i + 1} giữ nguyên nhưng chưa khai báo vật liệu nên không kiểm tra được chiều dày và số lớp thi công: khai báo ở phương án gốc`);
     });
   }
   let hsb: number[];
-  if (s.subbase.vary) {
+  if (old) {
+    hsb = [0];
+  } else if (s.subbase.vary) {
     if (s.subbase.E === null) problems.push("Móng dưới: nhập mô đun E");
     if (s.subbase.material === null && needMaterial) problems.push("Móng dưới: chọn vật liệu để kiểm tra chiều dày và số lớp thi công (khai báo ở phương án gốc thì không phải chọn lại)");
     hsb = [...(s.subbase.allowNone ? [0] : []), ...axis("Móng dưới", s.subbase.range, problems)];
@@ -179,14 +182,16 @@ export function buildGrid(base: AlternativeDraft, s: SearchSpace): GridBuild {
 }
 
 /** Phương án gốc với f_r, h_c, h_b và lớp móng dưới thứ nhất thay theo lưới; mọi ô khác giữ nguyên. */
-export function applyPlan(base: AlternativeDraft, s: Pick<SearchSpace, "subbase">, p: Plan): AlternativeDraft {
+export function applyPlan(base: ResolvedAlternative, s: Pick<SearchSpace, "subbase">, p: Plan): ResolvedAlternative {
+  const slab = { ...base.slab, fr: p.fr, hc: p.hc };
+  if (base.base.type === "old-asphalt") return { ...base, slab };
   const [layer, ...rest] = base.subbaseLayers;
   const subbaseLayers = !s.subbase.vary
     ? base.subbaseLayers
     : p.hsb === 0
       ? rest
       : [{ id: layer?.id ?? "L1", h: p.hsb, E: s.subbase.E, material: s.subbase.material }, ...rest];
-  return { ...base, slab: { ...base.slab, fr: p.fr, hc: p.hc }, base: { ...base.base, hb: p.hb }, subbaseLayers };
+  return { ...base, slab, base: { ...base.base, hb: p.hb }, subbaseLayers };
 }
 
 export interface PlanAssessment extends Assessment {
@@ -219,7 +224,7 @@ export function strengthCheck(input: PavementInput): VariantCheck {
 
 export interface OptimizeRequest {
   /** Phương án gốc đã điền số giao thông của đoạn. */
-  base: AlternativeDraft;
+  base: ResolvedAlternative;
   space: SearchSpace;
   pricing: Pricing;
 }
@@ -313,7 +318,7 @@ export function optimize({ base, space, pricing }: OptimizeRequest): OptimizeOut
       if (k.fbrCheck === "fail") fbrShortOf = k.fbrMin;
       const outsideRange = k.hbCheck === "warning" || k.subbaseThicknessCheck === "warning";
       const lifts = {
-        baseLifts: draft.base.type === null || draft.base.hb === null ? null : constructionLifts(draft.base.type, draft.base.hb, data),
+        baseLifts: draft.base.type === null || draft.base.type === "old-asphalt" || draft.base.hb === null ? null : constructionLifts(draft.base.type, draft.base.hb, data),
         subbaseLifts: draft.subbaseLayers.map((l) => (l.material === null || l.h === null ? null : constructionLifts(l.material, l.h, data)))
       };
       const dropRange = outsideRange && !space.allowOutsideRange;
@@ -378,7 +383,7 @@ export const subbaseThicknesses = (p: Plan, lowerLayers: readonly number[]): num
 
 /** "f_r 5 · 22/15/18 cm": f_r (MPa) và chiều dày tấm / móng trên / các lớp móng dưới. */
 export function planName(p: Plan, lowerLayers: readonly number[]): string {
-  return `f_r ${formatNumber(p.fr)} · ${[p.hc, p.hb, ...subbaseThicknesses(p, lowerLayers)].map(cm).join("/")} cm`;
+  return `f_r ${formatNumber(p.fr)} · ${[p.hc, ...(p.hb === 0 ? [] : [p.hb]), ...subbaseThicknesses(p, lowerLayers)].map(cm).join("/")} cm`;
 }
 
 /** Ghi chú nguồn của phương án lưu từ kết quả tối ưu. */

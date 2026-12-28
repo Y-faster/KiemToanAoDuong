@@ -9,6 +9,7 @@ import { formatRoute, type Route } from "../lib/route";
 import { WORKSPACE_STORAGE_KEY, backupKey, readWorkspace, reduce, type Action, type Workspace } from "../lib/workspace";
 import { AlternativeView } from "./views/AlternativeView";
 import { CompareView } from "./views/CompareView";
+import { DeflectionView } from "./views/DeflectionView";
 import { NoticeBanner, type Notice } from "./views/NoticeBanner";
 import { OptimizeView } from "./views/OptimizeView";
 import { PriceBookView } from "./views/PriceBookView";
@@ -17,6 +18,12 @@ import { ProjectsView } from "./views/ProjectsView";
 import { ReportView } from "./views/ReportView";
 import { SegmentView } from "./views/SegmentView";
 import { TrafficView } from "./views/TrafficView";
+
+/** Phạm vi ảnh hưởng của các bảng tra chỉ dùng cho một phần tính toán. */
+const UNREVIEWED_SCOPE: Partial<Record<string, string>> = {
+  "construction-lifts": ": chỉ dùng để đếm lớp thi công ở màn Tối ưu, không ảnh hưởng ĐK1–3 và kiểm tra cấu tạo",
+  "deflection-processing": ": chỉ dùng cho phương án đặt tấm trên mặt đường nhựa cũ; các phương án khác không bị ảnh hưởng"
+};
 
 /** Vỏ ứng dụng: chỉ dựng trên trình duyệt vì dữ liệu nằm trong localStorage và file của người dùng. */
 export function App() {
@@ -109,7 +116,7 @@ function WorkspaceApp() {
           notice={{
             tone: "fail",
             title: "Bảng tra chưa được kỹ sư soát",
-            lines: unreviewed.map((f) => `${f.title} (phiên bản ${f.dataVersion})${f.id === "construction-lifts" ? ": chỉ dùng để đếm lớp thi công ở màn Tối ưu, không ảnh hưởng ĐK1–3 và kiểm tra cấu tạo" : ""}`).concat("Không dùng kết quả cho hồ sơ phát hành.")
+            lines: unreviewed.map((f) => `${f.title} (phiên bản ${f.dataVersion})${UNREVIEWED_SCOPE[f.id] ?? ""}`).concat("Không dùng kết quả liên quan cho hồ sơ phát hành.")
           }}
         />
       )}
@@ -130,6 +137,7 @@ function view(route: Route, ctx: AppContext): ReactNode {
   if (segment === undefined) return <NotFound what="đoạn tuyến" />;
   if (route.view === "segment") return <SegmentView ctx={ctx} project={project} segment={segment} />;
   if (route.view === "traffic") return <TrafficView key={segment.id} ctx={ctx} project={project} segment={segment} />;
+  if (route.view === "deflection") return <DeflectionView key={segment.id} ctx={ctx} project={project} segment={segment} />;
   if (route.view === "optimize") return <OptimizeView key={segment.id} ctx={ctx} project={project} segment={segment} />;
   if (route.view === "compare") return <CompareView key={segment.id} ctx={ctx} project={project} segment={segment} />;
   const alternative = segment.alternatives.find((a) => a.id === route.alternativeId);
@@ -160,6 +168,7 @@ function breadcrumbs(ws: Workspace, r: Route): Array<{ label: string; route: Rou
   out.push({ label: s?.name || "Đoạn chưa đặt tên", route: { view: "segment", projectId: r.projectId, segmentId: r.segmentId } });
   if (r.view === "segment") return out;
   if (r.view === "traffic") return [...out, { label: "Quy đổi trục xe", route: r }];
+  if (r.view === "deflection") return [...out, { label: "Đo võng mặt đường cũ", route: r }];
   if (r.view === "optimize") return [...out, { label: "Tối ưu", route: r }];
   if (r.view === "compare") return [...out, { label: "So sánh", route: r }];
   const a = s?.alternatives.find((x) => x.id === r.alternativeId);
