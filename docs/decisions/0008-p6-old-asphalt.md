@@ -29,9 +29,9 @@ Không có hồ sơ đo võng thực tế để đối chiếu.
 
 ## Kiểm chứng
 - Golden G7: số liệu giả định, agent độc lập tính lại từ tiêu chuẩn, không xem code; lệch ≤ 0,1%.
-- Agent độc lập đối chiếu `deflection-processing.json` với bản PDF: 204/204 giá trị khớp. Bảng E.1, n = 19, k = 5 in 0,209, nghi lỗi in của 0,219; giữ như bản in.
+- Agent độc lập đối chiếu `deflection-processing.json` với bản PDF: 204/204 giá trị khớp. Bảng E.1, n = 19, k = 5 in 0,209, nghi lỗi in của 0,219; giữ như bản in. Anh Yan ghi nhận đã soát 28/12/2026 theo báo cáo này.
 - Nhãn "chưa đối chiếu hồ sơ thực tế" hiện trên màn hình và ngoài vùng in của Excel thẩm tra. Thuyết minh nộp không nhắc phần mềm (ADR 0007 mục 11) nên không in nhãn này.
 
 ## Còn mở
-- Kỹ sư ký soát `deflection-processing.json`; chưa ký thì phần mềm chặn xuất hồ sơ KB3.
+- Chiều sâu cắt khe dọc trên mặt đường nhựa cũ (mục 16) chờ anh Yan xác nhận.
 - Đối chiếu với một hồ sơ đo võng thật khi có.

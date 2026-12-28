@@ -52,12 +52,10 @@ test.describe("/dev/ui: design system", () => {
     await expect(page.getByText("Hiểu là 4,5 (dấu chấm là dấu thập phân)")).toBeVisible();
   });
 
-  test("lõi tccs39 chạy trong trình duyệt: 13 bảng tra qua schema, chỉ bảng đo võng chờ soát", async ({ page }) => {
+  test("lõi tccs39 chạy trong trình duyệt: 13 bảng tra qua schema, đã soát", async ({ page }) => {
     const rows = page.getByTestId("core-data-table").locator("tbody tr");
     await expect(rows).toHaveCount(13);
-    // P6: deflection-processing chờ kỹ sư soát; soát xong thì trở lại 0.
-    await expect(rows.filter({ hasText: "Chưa soát" })).toHaveCount(1);
-    await expect(rows.filter({ hasText: "Chưa soát" })).toContainText("đo võng");
+    await expect(rows.getByText("Chưa soát")).toHaveCount(0);
   });
 
   test("công tắc Giảm hiệu ứng đặt data-fx, ghi nhớ và áp cả trang không có công tắc", async ({ page }) => {

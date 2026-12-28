@@ -11,7 +11,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 - Đã chốt, làm theo, không tự đổi:
   - KB3 (28/12/2026, anh Yan; ADR 0008): W₀ = W̄ + 1,04·S_w cho mọi cấp đường, hệ số K của TCVN 8867 chỉ hiện tham khảo từ cấp III trở lên; gợi ý chia đoạn, loại điểm đo do kỹ sư xác nhận; móng làm mới giữa mặt đường cũ và tấm ngoài phạm vi; không tự đặt ngưỡng hư hỏng, E_t tối thiểu. Giao diện không cho nhập tay E_t.
   - Nhãn "chưa đối chiếu hồ sơ thực tế" của KB3 giữ đến khi có dự án đo võng thật: hiện trên màn hình và ngoài vùng in của Excel, không in trong thuyết minh nộp.
-  - `data/deflection-processing.json` còn `reviewedByEngineer: false`: chặn xuất hồ sơ KB3, không chặn hồ sơ khác. Khi anh Yan ký: đổi cờ, sửa kỳ vọng ở `apps/web/e2e/dev-ui.spec.ts`, `deflection.spec.ts`.
+  - `data/deflection-processing.json` `reviewedByEngineer: true` (28/12/2026, anh Yan) theo báo cáo đối chiếu của agent độc lập (204/204 giá trị khớp TCVN 8867:2011, TCCS 39). Bảng E.1, n = 19, k = 5 giữ 0,209 như bản in.
   - U-10: ĐK2 dùng max(σ_tmax, 0) (engineeringJudgment, cảnh báo U-10); golden G5 dòng h_c = 0,35 m đã cập nhật kèm lý do trong `engineerDecisions`.
   - U-11: n/3000 là đầu vào bắt buộc khi tính N_e theo phổ trục, không có mặc định.
   - Khối lượng BTXM /m² mặc định theo h_c (chiều dày kiểm toán); h_tk = h_c + 6 mm chỉ khi người dùng chọn.

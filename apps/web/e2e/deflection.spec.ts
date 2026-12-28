@@ -64,9 +64,21 @@ test("phương án: kiểm toán mọi đoạn, chỉ rõ đoạn bất lợi nh
   await expect(rows).toHaveCount(3);
   await expect(page.getByTestId("section-checks").locator('tr[data-governing="true"]')).toHaveAttribute("data-section", "Đoạn 2");
   await expect(page.getByTestId("results")).toContainText("89,6%");
-  // Bảng tra đo võng chưa được kỹ sư soát thì chưa cho xuất hồ sơ.
+});
+
+test("xuất hồ sơ cải tạo: nhãn chỉ hiện trên màn hình, thuyết minh có phụ lục số liệu đo, tải được Word và Excel", async ({ page }) => {
+  await openRehab(page);
+  await page.getByRole("link", { name: /PA1/ }).click();
   await page.getByRole("link", { name: "Xuất hồ sơ" }).click();
-  await expect(page.getByTestId("report-problems")).toContainText("đo võng");
+  await expect(page.getByTestId("unverified")).toContainText(LABEL);
+  const memo = page.getByTestId("report-page");
+  await expect(memo).toContainText("Phụ lục C. Số liệu đo võng mặt đường nhựa cũ");
+  await expect(memo).toContainText("Đoạn bất lợi nhất: Đoạn 2");
+  await expect(memo).not.toContainText(LABEL);
+  for (const [button, ext] of [["Tải Word", "docx"], ["Tải Excel thẩm tra", "xlsx"]] as const) {
+    const [d] = await Promise.all([page.waitForEvent("download"), page.getByRole("button", { name: button }).click()]);
+    expect(d.suggestedFilename()).toMatch(new RegExp(`\\.${ext}$`));
+  }
 });
 
 test("đổi phương pháp đo rồi đổi lại không mất cách hiệu chỉnh; lỗi ranh giới không kẹt lại", async ({ page }) => {
