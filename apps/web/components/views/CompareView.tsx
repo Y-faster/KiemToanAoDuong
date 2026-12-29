@@ -4,7 +4,7 @@ import type { VariantOutcome } from "@kiemtoan/optimizer";
 import { NumberField, Panel, StatusBadge, UtilizationBar, displayStatus, formatNumber, formatRatio, type CoreVerdict } from "@kiemtoan/ui";
 import { useMemo, useState, type ReactNode } from "react";
 import { MAX_COMPARE, MIN_COMPARE, compareColumns, delta, otherDifferences, sensitivityOf, type CompareColumn } from "../../lib/compare";
-import { UNVERIFIED_LABEL, UNVERIFIED_NOTE } from "../../lib/deflection";
+import { SUPERSEDED_NOTE, UNVERIFIED_LABEL, UNVERIFIED_NOTE } from "../../lib/deflection";
 import type { OverallVerdict } from "../../lib/evaluate";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, ROAD_CLASS_LABEL, SHOULDER_LABEL, fieldLabel } from "../../lib/labels";
 import type { Project, Segment } from "../../lib/model";
@@ -188,7 +188,7 @@ function CompareTable({ columns, baseline, href }: { columns: readonly CompareCo
       )}
       {columns.some((c) => c.resolved.oldAsphaltSections !== undefined) && (
         <p className="mt-2 text-dense text-near">
-          {UNVERIFIED_LABEL}: {UNVERIFIED_NOTE} {[...new Set(columns.flatMap((c) => c.deflectionAlerts.map((w) => w.message)))].join(" ")}
+          {UNVERIFIED_LABEL}: {UNVERIFIED_NOTE} {SUPERSEDED_NOTE} {[...new Set(columns.flatMap((c) => c.deflectionAlerts.map((w) => w.message)))].join(" ")}
         </p>
       )}
       {columns.some((c) => c.trafficAlerts.length > 0) && <p className="mt-2 text-dense text-near">{[...new Set(columns.flatMap((c) => c.trafficAlerts.map((w) => w.message)))].join(" ")}</p>}
