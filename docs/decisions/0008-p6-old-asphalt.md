@@ -31,7 +31,7 @@ Không có hồ sơ đo võng thực tế để đối chiếu.
 ## Kiểm chứng
 - Golden G7: số liệu giả định, agent độc lập tính lại từ tiêu chuẩn, không xem code; lệch ≤ 0,1%.
 - Agent độc lập đối chiếu `deflection-processing.json` với bản PDF: 204/204 giá trị khớp. Bảng E.1, n = 19, k = 5 in 0,209, nghi lỗi in của 0,219; giữ như bản in. Anh Yan ghi nhận đã soát 28/12/2026 theo báo cáo này.
-- 29/12/2026 so với file Word TCVN 8867:2025: Bảng 1, D.2, E.1, hệ số K, Phụ lục F không đổi (Bảng E.1 vẫn in 0,209), chỉ K_t đổi. Golden G7 trường hợp A tính lại, thêm trường hợp C; agent độc lập đọc toán đồ riêng, không xem data của phần mềm. Data lấy trung bình lần đọc đó với lần đọc khi viết code nên G7 kiểm công thức chặt hơn kiểm số đọc; số đọc được agent thẩm tra thứ hai đọc lại 32 điểm, lệch không quá 0,008.
+- 29/12/2026 so với file Word TCVN 8867:2025: Bảng 1, D.2, E.1, hệ số K, Phụ lục F không đổi (Bảng E.1 vẫn in 0,209), chỉ K_t đổi. Golden G7 trường hợp A tính lại, thêm trường hợp C; agent độc lập đọc toán đồ riêng, không xem data của phần mềm. Data lấy trung bình lần đọc đó với lần đọc khi viết code nên G7 kiểm công thức chặt hơn kiểm số đọc; số đọc được agent thẩm tra thứ hai đọc lại 32 điểm, lệch không quá 0,008. Anh Yan ghi nhận đã soát bảng tra bản 2025 và chấp nhận hai nhận định ở mục 18 (29/12/2026).
 - Nhãn "chưa đối chiếu hồ sơ thực tế" hiện trên màn hình và ngoài vùng in của Excel thẩm tra. Thuyết minh nộp không nhắc phần mềm (ADR 0007 mục 11) nên không in nhãn này.
 
 ## Còn mở

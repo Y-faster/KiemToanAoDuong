@@ -6,7 +6,9 @@
   "source": "TCVN 8867:2025 mục 4.3, 5, 6, Phụ lục D, E, F; TCCS 39:2022 Điều 8.3.4",
   "extractedAt": "2026-12-29",
   "verifiedAgainst": "So với file Word TCVN 8867:2025 do kỹ sư cung cấp (29/12/2026): Bảng 1, Bảng D.2, Bảng E.1, hệ số K, Phụ lục F không đổi so với bản 2011 đã soát 28/12/2026; Hình D.1, D.2 đọc hai lần độc lập, hai đầu đường lệch nhau không quá 0,007; agent thẩm tra đọc lại 32 điểm giữa đường, lệch không quá 0,008",
-  "reviewedByEngineer": false,
+  "reviewedByEngineer": true,
+  "reviewedBy": "anh Yan (kỹ sư)",
+  "reviewedAt": "2026-12-29",
   "note": "Ngoài TCCS 39, trừ điều kiện đo FWD (Điều 8.3.4). Hệ số của BT (17)–(19) ở coefficients.json. records là giá trị C để xét loại sai số thô: n điểm đo, cột thứ k là số điểm nghi ngờ (k = 1, 2, …). Chỉ lấy mức α = 0,05: C nhỏ hơn mức 0,10 nên khó loại điểm hơn. Ô n = 19, k = 5 cả bản 2011 và 2025 đều ghi 0,209 (lệch nhịp cột so với 0,219); giữ như bản in, trị nhỏ hơn thì khó loại điểm hơn.",
   "outsideStandard": true,
   "records": [
