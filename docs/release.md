@@ -1,10 +1,10 @@
 # Quy trình phát hành
 
-Cách phát hành: web, đăng nhập bằng email (anh Yan chọn 29/12/2026). Chưa phát hành bản nào.
+Cách phát hành: web, đăng nhập bằng email (anh Yan chọn 29/12/2026). Bản đang dùng: 0.9.1+b4311dc, đưa lên 29/12/2026.
 - App là trang tĩnh trên Cloudflare Workers, Cloudflare Access đứng trước: chỉ email trong danh sách mở được, nhập mã gửi về hộp thư.
 - Access gắn vào cả Worker (loại đích `worker`), che mọi địa chỉ, kể cả `workers.dev` và địa chỉ xem trước.
 - Danh sách email chỉ nằm ở Cloudflare, không ghi vào repo.
-- Lần đầu cài Access trước, thử email ngoài danh sách không vào được, rồi mới đưa app lên. Access cài xong 29/12/2026 (chỉ mã một lần gửi qua email, phiên 24 giờ); Worker đang là trang chờ.
+- Lần đầu cài Access trước, thử email ngoài danh sách không vào được, rồi mới đưa app lên. Access cài xong 29/12/2026 (chỉ mã một lần gửi qua email, phiên 24 giờ).
 - Sửa danh sách email: Cloudflare, Zero Trust, Access controls, Policies.
 
 ## Đưa bản mới lên
