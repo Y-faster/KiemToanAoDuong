@@ -196,7 +196,7 @@ export default function GuidePage() {
         <Steps>
           <li>Ở màn đoạn tuyến, bấm “Nhập số liệu đo võng”. Chọn phương pháp đo FWD hoặc cần Benkelman, mỗi bảng chỉ một phương pháp và một làn. FWD phải có thêm lực đo và bán kính bản ép.</li>
           <li>Chọn loại lớp mặt nhựa cũ, nhập mô tả hư hỏng và trả lời “Có cào bóc, sửa chữa sau khi đo?”. Thiếu một trong các ô này thì ứng dụng chưa tính độ võng.</li>
-          <li>Chọn cách hiệu chỉnh nhiệt độ và hiệu chỉnh về mùa bất lợi. Cả hai ban đầu để là không hiệu chỉnh, kỹ sư phải tự chọn cho đúng điều kiện lúc đo. Đo cần Benkelman, chọn “Theo toán đồ, lớp nhựa cũ dày đến 30 cm” thì nhập thêm tổng chiều dày lớp nhựa cũ và móng trên của mặt đường cũ, hệ số K_t tự tính theo nhiệt độ từng điểm.</li>
+          <li>Chọn cách hiệu chỉnh nhiệt độ và hiệu chỉnh về mùa bất lợi. Cả hai ban đầu để là không hiệu chỉnh, kỹ sư phải tự chọn cho đúng điều kiện lúc đo. Đo cần Benkelman, chọn “Theo toán đồ, lớp nhựa cũ dày đến 30 cm” thì nhập thêm tổng chiều dày lớp nhựa cũ (cộng cả lớp móng xử lý nhựa nếu có) và móng trên của mặt đường cũ, hệ số K_t tự tính theo nhiệt độ từng điểm.</li>
           <li>Dán số liệu từ Excel theo thứ tự lý trình, độ võng (đơn vị 0,01 mm), nhiệt độ (với FWD có thể thêm cột lực đo) rồi bấm “Nhận số liệu”.</li>
           <li>Xem các điểm có ghi “Nên xem lại”. Chỉ loại điểm khi chắc là sai số đo; điểm võng lớn có thể là chỗ mặt đường yếu thật.</li>
           <li>Xem ranh giới đoạn đồng nhất được gợi ý, bấm “Dùng ranh giới gợi ý” hoặc tự nhập. Để trống thì cả tuyến tính là một đoạn.</li>

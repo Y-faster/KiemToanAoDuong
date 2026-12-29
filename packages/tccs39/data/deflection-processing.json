@@ -5,7 +5,7 @@
   "dataVersion": "0.4.0",
   "source": "TCVN 8867:2025 mục 4.3, 5, 6, Phụ lục D, E, F; TCCS 39:2022 Điều 8.3.4",
   "extractedAt": "2026-12-29",
-  "verifiedAgainst": "So với file Word TCVN 8867:2025 do kỹ sư cung cấp (29/12/2026): Bảng 1, Bảng D.2, Bảng E.1, hệ số K, Phụ lục F không đổi so với bản 2011 đã soát 28/12/2026; Hình D.1, D.2 đọc hai lần độc lập, lệch nhau không quá 0,005",
+  "verifiedAgainst": "So với file Word TCVN 8867:2025 do kỹ sư cung cấp (29/12/2026): Bảng 1, Bảng D.2, Bảng E.1, hệ số K, Phụ lục F không đổi so với bản 2011 đã soát 28/12/2026; Hình D.1, D.2 đọc hai lần độc lập, hai đầu đường lệch nhau không quá 0,007; agent thẩm tra đọc lại 32 điểm giữa đường, lệch không quá 0,008",
   "reviewedByEngineer": false,
   "note": "Ngoài TCCS 39, trừ điều kiện đo FWD (Điều 8.3.4). Hệ số của BT (17)–(19) ở coefficients.json. records là giá trị C để xét loại sai số thô: n điểm đo, cột thứ k là số điểm nghi ngờ (k = 1, 2, …). Chỉ lấy mức α = 0,05: C nhỏ hơn mức 0,10 nên khó loại điểm hơn. Ô n = 19, k = 5 cả bản 2011 và 2025 đều ghi 0,209 (lệch nhịp cột so với 0,219); giữ như bản in, trị nhỏ hơn thì khó loại điểm hơn.",
   "outsideStandard": true,
@@ -45,7 +45,7 @@
       "granular": { "cold": [1.177, 1.293, 1.335, 1.371], "hot": [0.782, 0.645, 0.5, 0.4], "source": "TCVN 8867:2025 Hình D.1" },
       "cemented": { "cold": [1.101, 1.143, 1.176, 1.238], "hot": [0.8, 0.646, 0.497, 0.4], "source": "TCVN 8867:2025 Hình D.2" },
       "engineeringJudgment": true,
-      "note": "Số đọc từ hình in: K(t) ở hai đầu trục hoành (30 °F và 120 °F) của từng đường chiều dày; mỗi đường là hai đoạn thẳng gặp nhau tại (20 °C; 1,0). Trung bình hai lần đọc độc lập, sai số đọc khoảng 0,005. Chiều dày giữa hai đường: nội suy tuyến tính. Nửa dưới 20 °C hình không ghi chiều dày, hiểu là lớp dày hơn thì dốc hơn như nửa trên 20 °C. Ví dụ của mục D.2.3 (10 cm, 40 °C) ra 0,868, đọc theo đường vẽ ra 0,860."
+      "note": "Số đọc từ hình in: K(t) ở hai đầu trục hoành (30 °F và 120 °F) của từng đường chiều dày; mỗi đường là hai đoạn thẳng gặp nhau tại (20 °C; 1,0). Trung bình hai lần đọc độc lập, sai số đọc dưới 0,01. Chiều dày tra: Hình D.1 là tổng bê tông nhựa và lớp xử lý nhựa, Hình D.2 là tổng bê tông nhựa; giữa hai đường nội suy tuyến tính. Nửa dưới 20 °C hình không ghi chiều dày, hiểu là lớp dày hơn thì dốc hơn như nửa trên 20 °C. Ví dụ của mục D.2.3 (10 cm, 40 °C) ra 0,868, đọc theo đường vẽ ra 0,860."
     },
     "source": "TCVN 8867:2025 mục 5.2.2, D.2.3 CT (D-2), Hình D.1, D.2",
     "note": "Lớp nhựa mỏng hơn 5 cm: mục 5.2.2 không yêu cầu đo nhiệt độ, lấy K_t = 1. Từ 5 đến 30 cm: K_t = K(t)/K(30), K tra Hình D.1 (móng trên bằng vật liệu hạt, vật liệu xử lý nhựa) hoặc Hình D.2 (móng trên gia cố xi măng, puzolan). Đo FWD: toán đồ Phụ lục D TCCS 37:2022, kỹ sư nhập hệ số."

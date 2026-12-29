@@ -60,7 +60,7 @@ describe("Thuyết minh áo đường cứng", () => {
       expect(h1(doc)).toContain("Phụ lục C. Số liệu đo võng mặt đường nhựa cũ");
       expect(has(doc, "Kết quả trên từng đoạn")).toBe(true);
       expect(has(doc, "Đoạn bất lợi nhất: Đoạn 2")).toBe(true);
-      expect(has(doc, "TCVN 8867:2025, xác định mô đun")).toBe(true);
+      expect(has(doc, "TCVN 8867:2025, áo đường mềm, xác định độ võng đàn hồi")).toBe(true);
       expect(has(doc, "Km0+825 – Km1+725")).toBe(true);
     });
     it("in mọi điểm đo, kể cả điểm đã loại", () => {

@@ -35,7 +35,7 @@ const noFactor = z.strictObject({ mode: z.literal("none") });
 export const oldUpperBaseSchema = z.enum(["granular", "cemented"]);
 export type OldUpperBase = z.infer<typeof oldUpperBaseSchema>;
 /** Hiệu chỉnh nhiệt độ K_t: "formula" = CT (D-2) với toán đồ đã số hóa, chỉ khi đo cần Benkelman; còn lại kỹ sư nhập hệ số. */
-export const temperatureCorrectionSchema = z.discriminatedUnion("mode", [z.strictObject({ mode: z.literal("formula"), asphaltThickness: positive, upperBase: oldUpperBaseSchema }), manualFactor, noFactor]);
+export const temperatureCorrectionSchema = z.discriminatedUnion("mode", [z.strictObject({ mode: z.literal("formula"), /** Hình D.1: tổng bê tông nhựa và lớp xử lý nhựa; Hình D.2: tổng bê tông nhựa (m). */ asphaltThickness: positive, upperBase: oldUpperBaseSchema }), manualFactor, noFactor]);
 export const seasonRegionSchema = z.enum(["north", "central", "south"]);
 export const seasonSurfaceSchema = z.enum(["sealed", "cracked"]);
 export const seasonMonthsSchema = z.enum(["feb-apr", "may-sep", "oct-jan"]);
@@ -327,8 +327,8 @@ function correct(inp: DeflectionInput, data: Tccs39Data, rec: Recorder): Correct
       const { source } = chart[t.upperBase];
       rec.record(`K(${chart.coldC.toFixed(1).replace(".", ",")} °C)`, line.cold, "-", "đọc toán đồ theo chiều dày lớp nhựa cũ, nội suy giữa hai đường", source, "engineer-choice");
       rec.record(`K(${chart.hotC.toFixed(1).replace(".", ",")} °C)`, line.hot, "-", "đọc toán đồ theo chiều dày lớp nhựa cũ, nội suy giữa hai đường; K_t = K(t)/K(30)", `${source}; CT (D-2)`, "engineer-choice");
-      if (t.upperBase === "cemented" && inp.points.some((p) => p.temperature !== undefined && p.temperature < chart.pivotC)) {
-        rec.warn({ code: "KT-COLD", message: `Có điểm đo dưới ${chart.pivotC} °C: ở nửa này Hình D.2 không ghi chiều dày trên từng đường, đang hiểu lớp nhựa dày hơn thì đường dốc hơn.`, clause: "TCVN 8867:2025 Hình D.2", engineeringJudgment: true });
+      if (inp.points.some((p) => p.temperature !== undefined && p.temperature < chart.pivotC)) {
+        rec.warn({ code: "KT-COLD", message: `Có điểm đo dưới ${chart.pivotC} °C: ở nửa này toán đồ không ghi chiều dày trên từng đường, đang hiểu lớp nhựa dày hơn thì đường dốc hơn.`, clause: source, engineeringJudgment: true });
       }
       ktAt = (T) => {
         if (T === undefined) throw new CalcError("INVALID_INPUT", "Có điểm đo chưa nhập nhiệt độ mặt đường nên không tính được K_t theo toán đồ.");

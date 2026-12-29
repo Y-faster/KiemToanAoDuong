@@ -102,12 +102,13 @@ describe("hiệu chỉnh từng điểm – TCVN 8867 CT (1)–(4), (D-2), Bản
     const thin = deflectionSections(survey(v, { temperature: formula(0.04) }));
     expect(thin.points.map((p) => p.corrected)).toEqual(v);
     expect(thin.warnings.map((w) => w.code)).toContain("KT-THIN");
-    const cold = (base: "granular" | "cemented") => {
+    const cold = (base: "granular" | "cemented", T = 18) => {
       const s = survey(v, { temperature: formula(0.1, base) });
-      return codes({ ...s, points: s.points.map((p) => ({ ...p, temperature: 18 })) });
+      return codes({ ...s, points: s.points.map((p) => ({ ...p, temperature: T })) });
     };
     expect(cold("cemented")).toContain("KT-COLD");
-    expect(cold("granular")).not.toContain("KT-COLD");
+    expect(cold("granular")).toContain("KT-COLD");
+    expect(cold("granular", 20)).not.toContain("KT-COLD");
   });
 
   it("Bảng D.2 theo miền, tình trạng, tháng; không dùng cho FWD", () => {

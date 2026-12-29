@@ -50,7 +50,7 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
     loadKN: { text: `BT (17) lập cho ${n(data.fwd.loadKN)} kN; lực khác thì độ võng quy đổi tuyến tính, kèm cảnh báo.`, source: "Điều 8.3.4", fills: [] },
     plateRadius: { text: `BT (17) chỉ dùng cho bản ép bán kính ${n(data.fwd.plateRadiusM * 1000)} mm.`, source: "Điều 8.3.4", fills: [{ label: `${n(data.fwd.plateRadiusM * 1000)} mm`, value: data.fwd.plateRadiusM }] },
     axleLoadKN: { text: `Xe đo tiêu chuẩn: trục sau ${n(data.standardAxle.loadKN)} kN. Để trống cả hai ô thì coi là xe tiêu chuẩn, K_q = 1.`, source: "TCVN 8867 mục 4.3", fills: [] },
-    asphaltThickness: { text: `Toán đồ có đường từ ${n(data.temperature.minThicknessM * 100)} đến ${n(data.temperature.maxThicknessM * 100)} cm; mỏng hơn lấy K_t = 1, dày hơn thì kỹ sư nhập K_t.`, source: "TCVN 8867 mục D.2.3", fills: [] }
+    asphaltThickness: { text: `Móng trên cũ xử lý nhựa thì cộng cả lớp đó; móng gia cố xi măng chỉ tính bê tông nhựa. Toán đồ có đường từ ${n(data.temperature.minThicknessM * 100)} đến ${n(data.temperature.maxThicknessM * 100)} cm; mỏng hơn lấy K_t = 1, dày hơn thì kỹ sư nhập K_t.`, source: "TCVN 8867 mục D.2.3", fills: [] }
   };
   const { bind, field } = useNumberBinding<DeflectionDraft>(suggestions, onChange, onFieldError);
   const fwd = d.method === "fwd";
