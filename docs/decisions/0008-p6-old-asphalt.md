@@ -33,4 +33,5 @@ Không có hồ sơ đo võng thực tế để đối chiếu.
 - Nhãn "chưa đối chiếu hồ sơ thực tế" hiện trên màn hình và ngoài vùng in của Excel thẩm tra. Thuyết minh nộp không nhắc phần mềm (ADR 0007 mục 11) nên không in nhãn này.
 
 ## Còn mở
+- TCVN 8867:2011 đã được thay bằng TCVN 8867:2025 (phát hiện 29/12/2026). Chưa đối chiếu; mọi kết quả cải tạo trên màn hình có cảnh báo (`SUPERSEDED_NOTE`), bỏ khi data và thuyết minh đã theo bản mới.
 - Đối chiếu với một hồ sơ đo võng thật khi có.
