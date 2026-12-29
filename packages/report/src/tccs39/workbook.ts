@@ -414,7 +414,7 @@ function detailTables(s: Sheet, data: Tccs39Data, oldAsphalt: boolean): void {
   const long = coefficient(data, "longitudinalCutDepthRatio");
   put("Cắt khe dọc, móng hạt", long.cases.granular, "h", long.source, "khe_doc_hat");
   put("Cắt khe dọc, móng có chất liên kết", long.cases.bound, "h", long.source, "khe_doc_lienket");
-  if (oldAsphalt) put("Cắt khe dọc, mặt đường nhựa cũ", data.deflectionProcessing.longitudinalCutDepth.ratio, "h", "Kỹ sư chọn; Điều 6.1.2 không quy định", "khe_doc_nhuacu");
+  if (oldAsphalt) put("Cắt khe dọc, mặt đường nhựa cũ", data.deflectionProcessing.longitudinalCutDepth.ratio, "h", "Hình 6(b), kỹ sư chọn", "khe_doc_nhuacu");
   const stop = coefficient(data, "constructionJointCutDepthRatio");
   put("Cắt khe ngừng thi công, từ", stop.min, "h", stop.source, "khe_ngung_min");
   put("Cắt khe ngừng thi công, đến", stop.max, "h", stop.source, "khe_ngung_max");

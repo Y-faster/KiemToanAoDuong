@@ -131,7 +131,7 @@ Nhận định của bảng tính (không có trong tiêu chuẩn): k_t = 0 khi 
 | Kích thước thanh truyền lực | Bảng 6, Điều 6.2.6 | KT D130 | dowel |
 | Thanh liên kết | Bảng 5, Điều 6.1.4 | KT D131 | tieBar |
 | Chiều sâu cắt khe co | Điều 6.2.4 | KT D132 | contractionCutDepth |
-| Chiều sâu cắt khe dọc | Điều 6.1.2 | KT D133 | longitudinalCutDepth |
+| Chiều sâu cắt khe dọc | Điều 6.1.2, Hình 6(b) | KT D133 | longitudinalCutDepth: 1/3·h móng hạt, 2/5·h móng gia cố (`coefficients.longitudinalCutDepthRatio`); mặt đường nhựa cũ 1/3·h, kỹ sư chọn (`deflection-processing.longitudinalCutDepth`, ADR 0008 mục 16; bảng tính không có) |
 | Khe dọc giả khi vệt rải > 4,5 m | Điều 6.1.2 | – (bảng tính không có) | longitudinalFalseJoint: `required` / `not-required` theo đầu vào `pavingWidth`; bỏ trống → `not-evaluated`, cảnh báo PAVING-WIDTH. Ngưỡng: `coefficients.longitudinalFalseJointPavingWidth` |
 | Khe ngang ngừng thi công | Điều 6.2.2, Hình 7 | – (bảng tính không có) | constructionJoint: thanh truyền lực theo `dowels.requiredWhen.joints`; cắt (1/5–1/4)·h_tk, rộng 3–8 mm (`constructionJointCutDepthRatio`, `constructionJointCutWidthMm`) dù có thanh – khác khe co giả có thanh (1/4–1/3)·h của Điều 6.2.4 |
 | Tấm làn ngoài +0,6 m | Điều 5.1.3 | KT D134 | outerSlabWidth |

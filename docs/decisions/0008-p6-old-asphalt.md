@@ -24,7 +24,7 @@ Không có hồ sơ đo võng thực tế để đối chiếu.
 13. Phần mềm đánh dấu tối đa hai điểm nghi sai số thô mỗi đoạn (`outlier.suggestMaxPoints`); kỹ sư quyết định loại hay giữ. Đoạn yếu ngắn bị gộp vẫn nêu riêng thành "đoạn yếu cục bộ".
 14. Mỗi bảng chỉ một phương pháp đo. Mô đun E_đh của TCVN 8867 không thay cho E_t.
 15. Tối ưu cho phương án cải tạo chỉ đổi f_r, h_c. Độ nhạy đổi E_t thay cho E_0.
-16. Chiều sâu cắt khe dọc giả trên mặt đường nhựa cũ lấy 1/4·h (anh Yan chọn 28/12/2026). Điều 6.1.2 không nói về mặt đường cũ, chỉ nêu 1/3 (cấp phối đá dăm) và 2/5 (móng gia cố); 1/4 thấp hơn cả hai nên lõi gắn cờ nhận định và cảnh báo OLD-LONG-CUT. Trị số ở `deflection-processing.json`.
+16. Chiều sâu cắt khe dọc giả trên mặt đường nhựa cũ lấy 1/3·h (anh Yan chốt 29/12/2026, thay mức 1/4·h chọn 28/12/2026). Hình 6(b) ghi chung (1/3–2/5)·h, không phân theo móng, nên 1/4 nằm ngoài tiêu chuẩn; Điều 6.1.2 chỉ nêu riêng 1/3 (cấp phối đá dăm) và 2/5 (móng gia cố). Việc chọn 1/3 trong khoảng là nhận định của kỹ sư: lõi gắn cờ, cảnh báo OLD-LONG-CUT, hồ sơ ghi căn cứ "Hình 6(b), kỹ sư chọn". Trị số ở `deflection-processing.json`.
 17. File dự án phiên bản 4 thêm bảng đo võng; vẫn đọc phiên bản 1–3.
 
 ## Kiểm chứng
