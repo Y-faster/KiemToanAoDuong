@@ -1,7 +1,7 @@
 "use client";
 
 import { loadTccs39Data, type DeflectionResult } from "@kiemtoan/tccs39";
-import { DEFLECTION_METHOD_LABEL, OLD_SURFACE_LABEL, chainageText } from "@kiemtoan/report";
+import { DEFLECTION_METHOD_LABEL, OLD_SURFACE_LABEL, OLD_UPPER_BASE_LABEL, chainageText } from "@kiemtoan/report";
 import { Button, ClauseHint, NumberField, Panel, StatusBadge, Sym, TabsList, TabsPanel, TabsRoot, TabsTab, cn, formatNumber } from "@kiemtoan/ui";
 import { ClipboardPaste, Plus, Trash2 } from "lucide-react";
 import { useId, useMemo, useState } from "react";
@@ -21,8 +21,10 @@ import { UnverifiedNote } from "../UnverifiedNote";
 function options<T extends string>(labels: Record<T, string>, keys: readonly T[]): Array<{ value: T; label: string }> {
   return keys.map((value) => ({ value, label: labels[value] }));
 }
+const upper = (s: string) => s.charAt(0).toUpperCase() + s.slice(1);
 const METHODS = options(DEFLECTION_METHOD_LABEL, ["fwd", "benkelman"]);
 const SURFACES = options(OLD_SURFACE_LABEL, ["dense", "other"]);
+const UPPER_BASES = options({ granular: `${upper(OLD_UPPER_BASE_LABEL.granular)} (Hình D.1)`, cemented: `${upper(OLD_UPPER_BASE_LABEL.cemented)} (Hình D.2)` }, ["granular", "cemented"]);
 const REGIONS = options(SEASON_REGION_LABEL, ["north", "central", "south"]);
 const SEASON_SURFACES = options(SEASON_SURFACE_LABEL, ["sealed", "cracked"]);
 const MONTHS = options(SEASON_MONTHS_LABEL, ["feb-apr", "may-sep", "oct-jan"]);
@@ -48,7 +50,7 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
     loadKN: { text: `BT (17) lập cho ${n(data.fwd.loadKN)} kN; lực khác thì độ võng quy đổi tuyến tính, kèm cảnh báo.`, source: "Điều 8.3.4", fills: [] },
     plateRadius: { text: `BT (17) chỉ dùng cho bản ép bán kính ${n(data.fwd.plateRadiusM * 1000)} mm.`, source: "Điều 8.3.4", fills: [{ label: `${n(data.fwd.plateRadiusM * 1000)} mm`, value: data.fwd.plateRadiusM }] },
     axleLoadKN: { text: `Xe đo tiêu chuẩn: trục sau ${n(data.standardAxle.loadKN)} kN. Để trống cả hai ô thì coi là xe tiêu chuẩn, K_q = 1.`, source: "TCVN 8867 mục 4.3", fills: [] },
-    asphaltThickness: { text: `Công thức dùng cho lớp nhựa đến ${n(data.temperature.maxThicknessM * 100)} cm; dày hơn thì tra toán đồ và nhập K_t.`, source: "TCVN 8867 mục D.2.3", fills: [] }
+    asphaltThickness: { text: `Móng trên cũ xử lý nhựa thì cộng cả lớp đó; móng gia cố xi măng chỉ tính bê tông nhựa. Toán đồ có đường từ ${n(data.temperature.minThicknessM * 100)} đến ${n(data.temperature.maxThicknessM * 100)} cm; mỏng hơn lấy K_t = 1, dày hơn thì kỹ sư nhập K_t.`, source: "TCVN 8867 mục D.2.3", fills: [] }
   };
   const { bind, field } = useNumberBinding<DeflectionDraft>(suggestions, onChange, onFieldError);
   const fwd = d.method === "fwd";
@@ -69,13 +71,13 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
               options={METHODS}
               required
               onChange={(method) => {
-                hide("loadKN", "plateRadius", "axleLoadKN", "contactAreaCm2", "asphaltThickness");
+                hide("loadKN", "plateRadius", "axleLoadKN", "contactAreaCm2", "asphaltThickness", "oldUpperBase");
                 onRemapErrors((p) => (/^points\.\d+\.loadKN$/.test(p) ? null : p));
                 onChange({ ...d, method });
               }}
               hint={<ClauseHint clause="Điều 8.3.4">Mỗi bảng một phương pháp, một làn. FWD dùng BT (17), cần Benkelman dùng BT (18).</ClauseHint>}
             />
-            <SelectField label="Loại lớp mặt nhựa cũ" value={d.surface} options={SURFACES} required onChange={(surface) => onChange({ ...d, surface })} hint={<ClauseHint clause="TCVN 8867 mục D.2.3, F.2">Quyết định hệ số nhiệt độ và mức gộp hai đoạn kề nhau.</ClauseHint>} />
+            <SelectField label="Loại lớp mặt nhựa cũ" value={d.surface} options={SURFACES} required onChange={(surface) => onChange({ ...d, surface })} hint={<ClauseHint clause="TCVN 8867 mục F.2">Quyết định mức gộp hai đoạn kề nhau.</ClauseHint>} />
             {fwd && (
               <>
                 <NumberField label="Lực đo" unit="kN" required {...field("loadKN", d.loadKN, (loadKN) => ({ ...d, loadKN }))} />
@@ -93,12 +95,17 @@ export function DeflectionView({ ctx, project, segment }: { ctx: AppContext; pro
               value={temperatureMode}
               options={temperatureModes}
               onChange={(mode) => {
-                hide("asphaltThickness", "Kt");
+                hide("asphaltThickness", "oldUpperBase", "Kt");
                 onChange({ ...d, temperatureMode: mode ?? "none" });
               }}
               hint={<ClauseHint clause="TCVN 8867 Phụ lục D">{data.temperature.note}</ClauseHint>}
             />
-            {temperatureMode === "formula" && <NumberField label="Tổng chiều dày lớp nhựa cũ" unit="cm" factor={100} required {...field("asphaltThickness", d.asphaltThickness, (asphaltThickness) => ({ ...d, asphaltThickness }))} />}
+            {temperatureMode === "formula" && (
+              <>
+                <NumberField label="Tổng chiều dày lớp nhựa cũ" unit="cm" factor={100} required {...field("asphaltThickness", d.asphaltThickness, (asphaltThickness) => ({ ...d, asphaltThickness }))} />
+                <SelectField label="Móng trên của mặt đường cũ" value={d.oldUpperBase} options={UPPER_BASES} required onChange={(oldUpperBase) => onChange({ ...d, oldUpperBase })} hint={<ClauseHint clause="TCVN 8867 mục D.2.3">Chọn toán đồ tra hệ số nhiệt độ.</ClauseHint>} />
+              </>
+            )}
             {temperatureMode === "manual" && (
               <>
                 <NumberField label={<>Hệ số nhiệt độ <Sym sub="t">K</Sym></>} required {...bind("Kt", d.Kt, (Kt) => ({ ...d, Kt }))} />

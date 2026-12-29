@@ -43,7 +43,9 @@ describe.each(Object.entries(golden.cases ?? {}))("G7 %s", (_, raw) => {
 
   it("hiệu số cộng dồn Z_x và ranh giới gợi ý trùng ranh giới đã chốt", () => {
     const s = suggestSections(input.doVong);
-    s.cumulative.forEach((p, i) => expect(Math.abs(p.Z - (independent.Zx[i]?.Z ?? Number.NaN)), `Z tại ${p.chainage}`).toBeLessThan(1e-6));
+    // K_t tra toán đồ: hai bên dùng hai lần đọc hình độc lập nên Z_x (hiệu của hai tổng lớn) lệch đến 0,15% trị lớn nhất, giới hạn 0,2%; hệ số nhập tay thì phải trùng.
+    const limit = input.doVong.temperature.mode === "formula" ? 0.002 * Math.max(...independent.Zx.map((p) => Math.abs(p.Z))) : 1e-6;
+    s.cumulative.forEach((p, i) => expect(Math.abs(p.Z - (independent.Zx[i]?.Z ?? Number.NaN)), `Z tại ${p.chainage}`).toBeLessThan(limit));
     expect(s.boundaries).toEqual(input.doVong.boundaries);
   });
 

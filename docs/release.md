@@ -41,14 +41,13 @@ Quay lui: ở Worker, mục Deployments, chọn bản trước rồi Rollback. F
 | Tài liệu | Tình trạng | Việc cần làm |
 | --- | --- | --- |
 | TCCS 39:2022/TCĐBVN | Không tìm thấy văn bản thay thế; danh mục TCCS trên drvn.gov.vn còn liệt kê (trang ngày 19/9/2024, không ghi tình trạng hiệu lực) | Rà lại trước khi phát hành |
-| **TCVN 8867:2011** | **Đã thay bằng TCVN 8867:2025** (Quyết định 563/QĐ-BKHCN, 14/4/2025) | Đối chiếu phần đo võng với bản 2025. Đến khi xong, màn hình cảnh báo chưa dùng cho hồ sơ nộp |
+| TCVN 8867:2025 | Thay TCVN 8867:2011 (Quyết định 563/QĐ-BKHCN, 14/4/2025); app theo bản 2025 từ 0.10.0 | – |
 | TCVN 8858:2023 | Còn hiệu lực | – |
 | TCVN 8859:2023, TCVN 1651-1:2018 | Chưa tra được | Rà lại |
 | Thông tư 12/2025/TT-BXD | Hiệu lực 1/7/2025, sửa đổi bởi Thông tư 19/2026/TT-BXD (hiệu lực 1/7/2026) | – |
 | Thông tư 38/2026/TT-BXD, 37/2026/TT-BXD (định mức, ca máy) | Chưa rà | Rà cùng lúc thay đơn giá mẫu |
 
 ## Còn mở trước bản 1.0
-- Đối chiếu TCVN 8867:2025.
 - Thay đồng bộ giá vật tư 2023 trong đơn giá mẫu.
 - Mở thử hồ sơ bằng Word và Excel thật.
 - Các dòng chưa đánh dấu ở "Tiêu chí nghiệm thu v1" của `plan.md`.

@@ -14,6 +14,7 @@ import {
   sampleStd,
   suggestSections,
   sweepThickness,
+  temperatureChartLine,
   temperatureFactor,
   type DeflectionInput,
   type PavementInput
@@ -21,7 +22,7 @@ import {
 import { readGoldenFile } from "../helpers/golden.js";
 
 const g1 = pavementInputSchema.parse(readGoldenFile("G1-B1.json").input);
-/** Ví dụ của Phụ lục E, TCVN 8867:2011. */
+/** Ví dụ của Phụ lục E, TCVN 8867:2025. */
 const annexE = [0.28, 0.38, 0.58, 0.65, 0.73, 0.79, 0.8, 0.94, 0.95, 1.05, 1.15, 1.23, 1.28, 1.29, 1.52, 1.57, 1.59, 1.63, 2.31, 2.63];
 
 const survey = (values: readonly number[], patch: Partial<DeflectionInput> = {}, step = 50): DeflectionInput => ({
@@ -63,27 +64,51 @@ describe("E_t từ độ võng – BT (17), (18), (19)", () => {
   });
 });
 
-describe("hiệu chỉnh từng điểm – TCVN 8867 CT (1)–(4), (D.1), Bảng D.2", () => {
+describe("hiệu chỉnh từng điểm – TCVN 8867 CT (1)–(4), (D-2), Bảng D.2", () => {
   it("K_q của trục 100 kN, vệt bánh đường kính 33 cm: 0,977 (Bảng 1 tự làm tròn nên không đúng bằng 1)", () => {
     expect(axleFactor(100, (33 / 1.13) ** 2)).toBeCloseTo(0.977, 3);
   });
 
-  it("K_t = 1 ở 30 °C, lớn hơn 1 khi mặt đường nguội hơn", () => {
-    expect(temperatureFactor(30, "dense")).toBe(1);
-    expect(errorOf(() => temperatureFactor(-60, "dense"))).toBe("INVALID_INPUT");
-    expect(temperatureFactor(15, "dense")).toBeCloseTo(1 / (1 - 0.35 / 2), 12);
-    expect(temperatureFactor(15, "other")).toBeCloseTo(1 / (1 - 0.3 / 2), 12);
+  it("K_t = K(T)/K(30) từ toán đồ: bằng 1 ở 30 °C, lớn hơn 1 khi mặt đường nguội hơn, hai đoạn thẳng gặp nhau ở 20 °C", () => {
+    const d1 = temperatureChartLine(0.1, "granular");
+    expect(d1).toEqual({ cold: 1.293, hot: 0.645 });
+    expect(temperatureFactor(30, d1)).toBe(1);
+    const K30 = 1 - (0.355 * 10) / 28.8889;
+    expect(temperatureFactor(20, d1)).toBeCloseTo(1 / K30, 12);
+    expect(temperatureFactor(10, d1)).toBeCloseTo((1 + (0.293 * 10) / 21.1111) / K30, 12);
+    // Đọc thẳng trên hình, lớp nhựa 10 cm: K(10) = 1,145; K(40) = 0,753; sai số đọc dưới 0,008.
+    expect(Math.abs(temperatureFactor(10, d1) * K30 - 1.145)).toBeLessThan(0.008);
+    expect(Math.abs(temperatureFactor(40, d1) * K30 - 0.753)).toBeLessThan(0.008);
+    // Ví dụ mục D.2.3: tiêu chuẩn đọc 0,77/0,887 = 0,868; theo đường vẽ thấp hơn khoảng 1%.
+    expect(Math.abs(temperatureFactor(40, d1) / (0.77 / 0.887) - 1)).toBeLessThan(0.012);
+    expect(errorOf(() => temperatureFactor(-5, d1))).toBe("OUT_OF_RANGE");
+    expect(errorOf(() => temperatureFactor(60, d1))).toBe("OUT_OF_RANGE");
   });
 
-  it("CT (D.1) chỉ cho cần Benkelman, lớp nhựa ≤ 10 cm, đủ nhiệt độ; mỏng hơn 5 cm lấy K_t = 1", () => {
-    const formula = (h: number): DeflectionInput["temperature"] => ({ mode: "formula", asphaltThickness: h });
+  it("chiều dày giữa hai đường nội suy tuyến tính; ngoài 5–30 cm không có đường", () => {
+    const mid = temperatureChartLine(0.15, "cemented");
+    expect(mid.cold).toBeCloseTo((1.143 + 1.176) / 2, 12);
+    expect(mid.hot).toBeCloseTo((0.646 + 0.497) / 2, 12);
+    expect(temperatureChartLine(0.3, "granular")).toEqual({ cold: 1.371, hot: 0.4 });
+    for (const h of [0.04, 0.31]) expect(errorOf(() => temperatureChartLine(h, "granular"))).toBe("OUT_OF_RANGE");
+  });
+
+  it("toán đồ chỉ cho cần Benkelman, lớp nhựa ≤ 30 cm, đủ nhiệt độ; mỏng hơn 5 cm lấy K_t = 1", () => {
+    const formula = (h: number, upperBase: "granular" | "cemented" = "granular"): DeflectionInput["temperature"] => ({ mode: "formula", asphaltThickness: h, upperBase });
     const v = [50, 60, 55];
-    expect(errorOf(() => deflectionSections(survey(v, { temperature: formula(0.12) })))).toBe("OUT_OF_RANGE");
+    expect(errorOf(() => deflectionSections(survey(v, { temperature: formula(0.32) })))).toBe("OUT_OF_RANGE");
     expect(errorOf(() => deflectionSections(survey(v, { temperature: formula(0.1) })))).toBe("INVALID_INPUT");
     expect(errorOf(() => deflectionSections(fwd(v, { temperature: formula(0.07) })))).toBe("INVALID_INPUT");
     const thin = deflectionSections(survey(v, { temperature: formula(0.04) }));
     expect(thin.points.map((p) => p.corrected)).toEqual(v);
     expect(thin.warnings.map((w) => w.code)).toContain("KT-THIN");
+    const cold = (base: "granular" | "cemented", T = 18) => {
+      const s = survey(v, { temperature: formula(0.1, base) });
+      return codes({ ...s, points: s.points.map((p) => ({ ...p, temperature: T })) });
+    };
+    expect(cold("cemented")).toContain("KT-COLD");
+    expect(cold("granular")).toContain("KT-COLD");
+    expect(cold("granular", 20)).not.toContain("KT-COLD");
   });
 
   it("Bảng D.2 theo miền, tình trạng, tháng; không dùng cho FWD", () => {

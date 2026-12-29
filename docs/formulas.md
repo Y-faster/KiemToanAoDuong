@@ -51,7 +51,7 @@ Cài đặt P2 (11/12/2026): `src/traffic.ts` (`computeNe`). Tính cả hai mụ
 
 - Mô hình 8.3: các lớp hạt gồm móng trên hạt + móng dưới. Mô hình 8.4: chỉ các lớp **dưới** móng trên (Điều 8.4.1).
 - Độ võng đưa vào BT (19) là độ võng đã xử lý (module `deflection`, trị số ở `data/deflection-processing.json`; TCCS 39 không quy định, anh Yan duyệt 28/12/2026, ADR 0008):
-  - Benkelman: W_i = (1/K_q)·K_m·K_t·W_đo. K_q = p·D^1,5/(p_tc·D_tc^1,5) (TCVN 8867:2011 CT (1), (2), (4)); K_t theo CT (D.1) cho lớp nhựa 5–10 cm; K_m theo Bảng D.2.
+  - Benkelman: W_i = (1/K_q)·K_m·K_t·W_đo. K_q = p·D^1,5/(p_tc·D_tc^1,5) (TCVN 8867:2025 CT (1), (2), (4)); K_t = K(t)/K(30) theo CT (D-2), K(t) là hai đoạn thẳng gặp nhau tại (20 °C; 1,0) đọc từ Hình D.1 (móng trên cũ bằng vật liệu hạt, xử lý nhựa) hoặc D.2 (gia cố xi măng, puzolan), nội suy theo chiều dày nhựa 5–30 cm, dưới 5 cm lấy 1; K_m theo Bảng D.2.
   - FWD: W_i = (50/P)·K_m·K_t·W_đo; K_t, K_m do kỹ sư nhập kèm nguồn; bán kính bản ép khác 150 mm → lỗi.
   - S_w chia cho n − 1 (TCVN 8867 CT (7)); sai số thô: Phụ lục E, chỉ đánh dấu, kỹ sư xác nhận; đoạn đồng nhất: Phụ lục F, chỉ gợi ý.
 - Tấm trên mặt đường nhựa cũ (KB3): mô hình 8.3, kiểm toán từng đoạn đồng nhất, lấy đoạn có tỷ lệ sử dụng lớn nhất. E_t nhỏ nhất chưa chắc bất lợi nhất: E_t lớn làm tăng ứng suất nhiệt (golden G7 trường hợp A).

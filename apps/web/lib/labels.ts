@@ -63,6 +63,7 @@ export const FIELD_LABEL: Record<string, string> = {
   contactAreaCm2: "Diện tích vệt bánh đôi",
   surface: "Loại lớp mặt nhựa cũ",
   asphaltThickness: "Tổng chiều dày lớp nhựa cũ",
+  oldUpperBase: "Móng trên của mặt đường cũ",
   Kt: "Hệ số nhiệt độ K_t",
   KtSource: "Nguồn hệ số K_t",
   seasonRegion: "Vùng (hệ số mùa)",
@@ -109,10 +110,10 @@ export const AXLE_SOURCE_LABEL: Record<TrafficInput["axleSource"], string> = {
 
 export const PRICE_UNIT_LABEL: Record<PriceUnit, string> = { m3: "m³", m2: "m²", m: "m", kg: "kg", t: "tấn", cái: "cái" };
 
-/** Lựa chọn của bảng đo võng (Điều 8.3.4 TCCS 39, TCVN 8867:2011 Phụ lục D). */
+/** Lựa chọn của bảng đo võng (Điều 8.3.4 TCCS 39, TCVN 8867:2025 Phụ lục D). */
 export const TEMPERATURE_MODE_LABEL: Record<DeflectionDraft["temperatureMode"], string> = {
-  formula: "Công thức (D.1), lớp nhựa cũ dày đến 10 cm",
-  manual: "Nhập hệ số K_t (tra toán đồ)",
+  formula: "Theo toán đồ, lớp nhựa cũ dày đến 30 cm",
+  manual: "Nhập hệ số K_t",
   none: "Chưa hiệu chỉnh, K_t = 1"
 };
 export const SEASON_MODE_LABEL: Record<DeflectionDraft["seasonMode"], string> = {

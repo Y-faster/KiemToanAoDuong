@@ -1,7 +1,7 @@
 import ExcelJS from "exceljs";
 import type { TraceEntry } from "@kiemtoan/pave-common";
 import { CalcError } from "@kiemtoan/pave-common";
-import { coefficient, hasInterlayer, loadTccs39Data, type CheckStatus, type Tccs39Data } from "@kiemtoan/tccs39";
+import { coefficient, hasInterlayer, loadTccs39Data, temperatureChartLine, type CheckStatus, type Tccs39Data } from "@kiemtoan/tccs39";
 import { BRAND, FALLBACK_FONT, PT, logoSize, readLogo } from "../brand.js";
 import { dateText, entered } from "../format.js";
 import { AGGREGATE_LABEL, BASE_TYPE_LABEL, CHECK_STATUS_TEXT, EB_BASIS, ROAD_CLASS_LABEL, SHOULDER_LABEL, SUBBASE_MATERIAL_LABEL, SUBGRADE_BASIS, TRAFFIC_CLASS_LABEL } from "./labels.js";
@@ -719,17 +719,25 @@ function deflectionSheet(s: Sheet, r: RigidReportInput, d: DeflectionReport, dat
     gaps.push(notPositive("Q_xedo"), notPositive("F_vetbanh"));
     const factor = first === undefined ? 1 : 1 / first.loadFactor;
     s.formula(s.row, 3, `(10*Q_xedo/(2*F_vetbanh))*(${a.contactDiameterFactor}*SQRT(F_vetbanh))^${a.diameterExponent}/(${a.pressureMPa}*${a.diameterCm}^${a.diameterExponent})`, factor, "K_q");
-    label("Hệ số quy đổi tải trọng trục", "K_q", "-", "TCVN 8867:2011 CT (1), (2), (4)");
+    label("Hệ số quy đổi tải trọng trục", "K_q", "-", "TCVN 8867:2025 CT (1), (2), (4)");
   }
-  const byPoint = input.temperature.mode === "formula" && !result.warnings.some((w) => w.code === "KT-THIN");
+  const t = input.temperature;
+  const byPoint = t.mode === "formula" && !result.warnings.some((w) => w.code === "KT-THIN");
   if (byPoint) {
-    constant("Hệ số của lớp mặt cũ", "A", dp.temperature.A[input.surface], "-", dp.temperature.source, "A_nhietdo");
+    const { chart } = dp.temperature;
+    const line = temperatureChartLine(t.asphaltThickness, t.upperBase, data);
+    const basis = `${chart[t.upperBase].source}, lớp nhựa cũ dày ${entered(t.asphaltThickness * 100)} cm`;
+    constant("K(t) tại đầu lạnh toán đồ", "K_1", line.cold, "-", basis, "K_lanh");
+    constant("K(t) tại đầu nóng toán đồ", "K_2", line.hot, "-", basis, "K_nong");
+    constant("Nhiệt độ đầu lạnh toán đồ", "t_1", chart.coldC, "°C", chart[t.upperBase].source, "T_lanh");
+    constant("Nhiệt độ đầu nóng toán đồ", "t_2", chart.hotC, "°C", chart[t.upperBase].source, "T_nong");
+    constant("Nhiệt độ có K(t) = 1", "t_0", chart.pivotC, "°C", "TCVN 8867:2025 CT (D-1)", "T_goc");
     constant("Nhiệt độ quy về", "T_c", dp.temperature.referenceC, "°C", dp.temperature.source, "T_chuan");
   } else {
     put("Hệ số hiệu chỉnh nhiệt độ", "K_t", first?.Kt ?? 1, "-", input.temperature.mode === "manual" ? input.temperature.source : "Không hiệu chỉnh", "K_t_chung");
     gaps.push(notPositive("K_t_chung"));
   }
-  put("Hệ số hiệu chỉnh mùa", "K_m", first?.Km ?? 1, "-", input.season.mode === "manual" ? input.season.source : input.season.mode === "table" ? "TCVN 8867:2011 Bảng D.2" : "Không hiệu chỉnh", "K_m");
+  put("Hệ số hiệu chỉnh mùa", "K_m", first?.Km ?? 1, "-", input.season.mode === "manual" ? input.season.source : input.season.mode === "table" ? "TCVN 8867:2025 Bảng D.2" : "Không hiệu chỉnh", "K_m");
   gaps.push(notPositive("K_m"));
   const w0 = coefficient(data, "deflectionCharacteristic");
   constant("Hệ số của S_w trong W_0", "-", w0.value.stdMultiplier, "-", w0.source, "hs_W0");
@@ -831,6 +839,8 @@ function deflectionSheet(s: Sheet, r: RigidReportInput, d: DeflectionReport, dat
   s.head(["Lý trình (m)", "Độ võng đo", "Nhiệt độ (°C)", "Lực (kN)", "Dùng", "Hệ số tải", "K_t", "K_m", "Độ võng tính toán", "Đoạn"]);
   if (s.row !== ptFrom) throw new CalcError("INVALID_INPUT", "Bảng điểm đo lệch vị trí dự kiến");
   const raw = new Map(input.points.map((p) => [p.chainage, p]));
+  // K(t) là hai đoạn thẳng gặp nhau tại (T_goc; 1); ngoài trục toán đồ → #N/A như lõi báo lỗi.
+  const chartK = (T: string) => `IF(${T}<T_lanh,NA(),IF(${T}>T_nong,NA(),IF(${T}<T_goc,1+(K_lanh-1)*(${T}-T_goc)/(T_lanh-T_goc),1+(K_nong-1)*(${T}-T_goc)/(T_nong-T_goc))))`;
   for (const p of points) {
     const n = s.row;
     const source = raw.get(p.chainage);
@@ -840,7 +850,7 @@ function deflectionSheet(s: Sheet, r: RigidReportInput, d: DeflectionReport, dat
     s.input(n, 4, m.method === "fwd" ? (source?.loadKN ?? m.loadKN) : null);
     s.input(n, 5, p.excluded ? 0 : 1);
     s.formula(n, 6, m.method === "fwd" ? `P_FWD_chuan/D${n}` : "1/K_q", p.loadFactor);
-    s.formula(n, 7, byPoint ? `1/(A_nhietdo*(C${n}/T_chuan-1)+1)` : "K_t_chung", p.Kt);
+    s.formula(n, 7, byPoint ? `${chartK(`C${n}`)}/${chartK("T_chuan")}` : "K_t_chung", p.Kt);
     s.formula(n, 8, "K_m", p.Km);
     s.formula(n, 9, `F${n}*G${n}*H${n}*B${n}`, p.corrected);
     s.formula(n, 10, `MATCH(A${n},${from},1)`, p.section + 1);

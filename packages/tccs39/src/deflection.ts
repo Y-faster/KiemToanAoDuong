@@ -31,8 +31,11 @@ export const deflectionPointSchema = z.strictObject({
 const manualFactor = z.strictObject({ mode: z.literal("manual"), factor: positive, source: text });
 const noFactor = z.strictObject({ mode: z.literal("none") });
 
-/** Hiệu chỉnh nhiệt độ K_t: CT (D.1) khi đo cần Benkelman, lớp nhựa ≤ 10 cm; còn lại kỹ sư tra toán đồ và nhập hệ số. */
-export const temperatureCorrectionSchema = z.discriminatedUnion("mode", [z.strictObject({ mode: z.literal("formula"), asphaltThickness: positive }), manualFactor, noFactor]);
+/** Móng trên của mặt đường cũ, chọn toán đồ K(t): vật liệu hạt hoặc xử lý nhựa (Hình D.1), gia cố xi măng, puzolan (Hình D.2). */
+export const oldUpperBaseSchema = z.enum(["granular", "cemented"]);
+export type OldUpperBase = z.infer<typeof oldUpperBaseSchema>;
+/** Hiệu chỉnh nhiệt độ K_t: "formula" = CT (D-2) với toán đồ đã số hóa, chỉ khi đo cần Benkelman; còn lại kỹ sư nhập hệ số. */
+export const temperatureCorrectionSchema = z.discriminatedUnion("mode", [z.strictObject({ mode: z.literal("formula"), /** Hình D.1: tổng bê tông nhựa và lớp xử lý nhựa; Hình D.2: tổng bê tông nhựa (m). */ asphaltThickness: positive, upperBase: oldUpperBaseSchema }), manualFactor, noFactor]);
 export const seasonRegionSchema = z.enum(["north", "central", "south"]);
 export const seasonSurfaceSchema = z.enum(["sealed", "cracked"]);
 export const seasonMonthsSchema = z.enum(["feb-apr", "may-sep", "oct-jan"]);
@@ -162,12 +165,34 @@ export function axleFactor(loadKN: number, contactAreaCm2: number, data: Tccs39D
   return (pb * Db ** s.diameterExponent) / (s.pressureMPa * s.diameterCm ** s.diameterExponent);
 }
 
-/** K_t theo TCVN 8867 CT (D.1): đưa độ võng ở T °C về 30 °C. */
-export function temperatureFactor(T: number, surface: DeflectionInput["surface"], data: Tccs39Data = loadTccs39Data()): number {
+/** K(t) ở hai đầu trục nhiệt độ của toán đồ ứng với chiều dày lớp nhựa, nội suy tuyến tính giữa các đường 5, 10, 20, 30 cm. */
+export function temperatureChartLine(thickness: number, upperBase: z.infer<typeof oldUpperBaseSchema>, data: Tccs39Data = loadTccs39Data()): { cold: number; hot: number } {
+  const { chart } = data.deflectionProcessing.temperature;
+  const lines = chart[upperBase];
+  const h = chart.thicknessM;
+  const exact = h.findIndex((x) => compareClose(x, thickness, EDGE).ok);
+  const i = exact >= 0 ? exact : h.findIndex((x, k) => x < thickness && thickness < (h[k + 1] ?? x));
+  const at = (ys: readonly number[]): number => {
+    const y0 = ys[i];
+    const y1 = ys[i + 1];
+    const x0 = h[i];
+    const x1 = h[i + 1];
+    if (y0 !== undefined && exact >= 0) return y0;
+    if (y0 === undefined || y1 === undefined || x0 === undefined || x1 === undefined) {
+      throw new CalcError("OUT_OF_RANGE", `Lớp nhựa cũ dày ${thickness * 100} cm nằm ngoài các đường của toán đồ Hình D.1, D.2 (TCVN 8867).`, { thickness });
+    }
+    return y0 + ((y1 - y0) * (thickness - x0)) / (x1 - x0);
+  };
+  return { cold: at(lines.cold), hot: at(lines.hot) };
+}
+
+/** K_t = K(T)/K(30) theo TCVN 8867 CT (D-2): đưa độ võng ở T °C về 30 °C. */
+export function temperatureFactor(T: number, line: { cold: number; hot: number }, data: Tccs39Data = loadTccs39Data()): number {
   const t = data.deflectionProcessing.temperature;
-  const denominator = t.A[surface] * (T / t.referenceC - 1) + 1;
-  if (!(denominator > 0)) throw new CalcError("INVALID_INPUT", `Nhiệt độ mặt đường ${T} °C nằm ngoài phạm vi của CT (D.1): hệ số K_t không dương. Kiểm tra lại số liệu nhiệt độ.`, { T });
-  return 1 / denominator;
+  const { pivotC, coldC, hotC } = t.chart;
+  if (T < coldC || T > hotC) throw new CalcError("OUT_OF_RANGE", `Nhiệt độ mặt đường ${T} °C nằm ngoài trục của toán đồ Hình D.1, D.2. Kiểm tra lại số liệu nhiệt độ.`, { T });
+  const K = (x: number): number => (x < pivotC ? 1 + ((line.cold - 1) * (x - pivotC)) / (coldC - pivotC) : 1 + ((line.hot - 1) * (x - pivotC)) / (hotC - pivotC));
+  return K(T) / K(t.referenceC);
 }
 
 /** L_k của CT (E.2)–(E.4): bỏ k1 giá trị lớn nhất và k2 giá trị nhỏ nhất. */
@@ -261,15 +286,15 @@ function correct(inp: DeflectionInput, data: Tccs39Data, rec: Recorder): Correct
   } else {
     if (inp.points.some((p) => p.loadKN !== undefined)) throw new CalcError("INVALID_INPUT", "Đo bằng cần Benkelman không nhập lực theo điểm; nhập tải trọng trục và diện tích vệt bánh của xe đo.");
     if (m.axle === undefined) {
-      rec.warn({ code: "AXLE-ASSUMED", message: "Chưa nhập tải trọng trục và diện tích vệt bánh của xe đo: coi là xe tiêu chuẩn, K_q = 1.", clause: "TCVN 8867:2011 mục 4.3, 6.1.1", engineeringJudgment: true });
+      rec.warn({ code: "AXLE-ASSUMED", message: "Chưa nhập tải trọng trục và diện tích vệt bánh của xe đo: coi là xe tiêu chuẩn, K_q = 1.", clause: "TCVN 8867:2025 mục 4.3, 6.1.1", engineeringJudgment: true });
     } else {
-      const Kq = rec.record("K_q", axleFactor(m.axle.loadKN, m.axle.contactAreaCm2, data), "-", "K_q = p_b·D_b^1,5/(p·D^1,5)", "TCVN 8867:2011 CT (1), (2), (4)");
+      const Kq = rec.record("K_q", axleFactor(m.axle.loadKN, m.axle.contactAreaCm2, data), "-", "K_q = p_b·D_b^1,5/(p·D^1,5)", "TCVN 8867:2025 CT (1), (2), (4)");
       axle = 1 / Kq;
       const { Db, pb } = axleParameters(m.axle.loadKN, m.axle.contactAreaCm2, data);
       const std = dp.standardAxle;
       const off = ([[m.axle.loadKN, std.loadKN], [pb, std.pressureMPa], [Db, std.diameterCm]] satisfies Array<[number, number]>).some(([x, ref]) => Math.abs(x / ref - 1) > std.tolerance + 1e-9);
       if (off) {
-        rec.warn({ code: "AXLE-TOLERANCE", message: `Xe đo có tải trọng trục, áp lực bánh hoặc đường kính vệt bánh lệch quá ${std.tolerance * 100}% so với xe đo tiêu chuẩn (${std.loadKN} kN; ${std.pressureMPa} MPa; ${std.diameterCm} cm).`, clause: "TCVN 8867:2011 mục 4.3" });
+        rec.warn({ code: "AXLE-TOLERANCE", message: `Xe đo có tải trọng trục, áp lực bánh hoặc đường kính vệt bánh lệch quá ${std.tolerance * 100}% so với xe đo tiêu chuẩn (${std.loadKN} kN; ${std.pressureMPa} MPa; ${std.diameterCm} cm).`, clause: "TCVN 8867:2025 mục 4.3" });
       }
     }
   }
@@ -282,34 +307,42 @@ function correct(inp: DeflectionInput, data: Tccs39Data, rec: Recorder): Correct
     if (row === undefined) throw new CalcError("MISSING_DATA", "Bảng D.2 thiếu trường hợp", { ...s });
     Km = rec.record("K_m", row.factors[s.months], "-", "tra theo miền, tình trạng mặt đường, tháng đo", row.source);
   } else if (s.mode === "manual") {
-    Km = rec.record("K_m", s.factor, "-", `kỹ sư nhập: ${s.source}`, "TCVN 8867:2011 mục 6.1.2", "engineer-choice");
+    Km = rec.record("K_m", s.factor, "-", `kỹ sư nhập: ${s.source}`, "TCVN 8867:2025 mục 6.1.2", "engineer-choice");
   } else {
-    rec.warn({ code: "KM-ASSUMED", message: "Chưa hiệu chỉnh độ võng về mùa bất lợi nhất (K_m = 1): chỉ đúng khi đo vào mùa bất lợi nhất hoặc nền mặt đường luôn khô ráo.", clause: "TCVN 8867:2011 mục D.2.2", engineeringJudgment: true });
+    rec.warn({ code: "KM-ASSUMED", message: "Chưa hiệu chỉnh độ võng về mùa bất lợi nhất (K_m = 1): chỉ đúng khi đo vào mùa bất lợi nhất hoặc nền mặt đường luôn khô ráo.", clause: "TCVN 8867:2025 mục D.2.2", engineeringJudgment: true });
   }
 
   const t = inp.temperature;
   let ktAt: (T: number | undefined) => number = () => 1;
   if (t.mode === "formula") {
-    if (m.method !== "benkelman") throw new CalcError("INVALID_INPUT", "CT (D.1) của TCVN 8867 lập cho đo cần Benkelman; đo FWD thì tra toán đồ Phụ lục D TCCS 37 và nhập K_t kèm nguồn.");
-    if (t.asphaltThickness > dp.temperature.maxThicknessM && !compareClose(t.asphaltThickness, dp.temperature.maxThicknessM, EDGE).ok) {
-      throw new CalcError("OUT_OF_RANGE", `Lớp nhựa cũ dày hơn ${dp.temperature.maxThicknessM * 100} cm: CT (D.1) không áp dụng, tra toán đồ Hình D.1 của TCVN 8867, tính K_t = K_t(10)/K_30(10) theo CT (D.2) và nhập kèm nguồn.`, { asphaltThickness: t.asphaltThickness });
+    if (m.method !== "benkelman") throw new CalcError("INVALID_INPUT", "Toán đồ Hình D.1, D.2 của TCVN 8867 dùng cho đo cần Benkelman; đo FWD thì tra toán đồ Phụ lục D TCCS 37 và nhập K_t kèm nguồn.");
+    const { minThicknessM, maxThicknessM, chart } = dp.temperature;
+    if (t.asphaltThickness > maxThicknessM && !compareClose(t.asphaltThickness, maxThicknessM, EDGE).ok) {
+      throw new CalcError("OUT_OF_RANGE", `Lớp nhựa cũ dày hơn ${maxThicknessM * 100} cm: toán đồ Hình D.1, D.2 của TCVN 8867 không có đường tương ứng, kỹ sư xác định K_t và nhập kèm nguồn.`, { asphaltThickness: t.asphaltThickness });
     }
-    if (t.asphaltThickness < dp.temperature.minThicknessM && !compareClose(t.asphaltThickness, dp.temperature.minThicknessM, EDGE).ok) {
-      rec.warn({ code: "KT-THIN", message: `Lớp nhựa cũ mỏng hơn ${dp.temperature.minThicknessM * 100} cm: tiêu chuẩn không yêu cầu đo nhiệt độ, lấy K_t = 1.`, clause: "TCVN 8867:2011 mục 5.2.2", engineeringJudgment: true });
+    if (t.asphaltThickness < minThicknessM && !compareClose(t.asphaltThickness, minThicknessM, EDGE).ok) {
+      rec.warn({ code: "KT-THIN", message: `Lớp nhựa cũ mỏng hơn ${minThicknessM * 100} cm: tiêu chuẩn không yêu cầu đo nhiệt độ, lấy K_t = 1.`, clause: "TCVN 8867:2025 mục 5.2.2", engineeringJudgment: true });
     } else {
+      const line = temperatureChartLine(t.asphaltThickness, t.upperBase, data);
+      const { source } = chart[t.upperBase];
+      rec.record(`K(${chart.coldC.toFixed(1).replace(".", ",")} °C)`, line.cold, "-", "đọc toán đồ theo chiều dày lớp nhựa cũ, nội suy giữa hai đường", source, "engineer-choice");
+      rec.record(`K(${chart.hotC.toFixed(1).replace(".", ",")} °C)`, line.hot, "-", "đọc toán đồ theo chiều dày lớp nhựa cũ, nội suy giữa hai đường; K_t = K(t)/K(30)", `${source}; CT (D-2)`, "engineer-choice");
+      if (inp.points.some((p) => p.temperature !== undefined && p.temperature < chart.pivotC)) {
+        rec.warn({ code: "KT-COLD", message: `Có điểm đo dưới ${chart.pivotC} °C: ở nửa này toán đồ không ghi chiều dày trên từng đường, đang hiểu lớp nhựa dày hơn thì đường dốc hơn.`, clause: source, engineeringJudgment: true });
+      }
       ktAt = (T) => {
-        if (T === undefined) throw new CalcError("INVALID_INPUT", "Có điểm đo chưa nhập nhiệt độ mặt đường nên không tính được K_t theo CT (D.1).");
-        return temperatureFactor(T, inp.surface, data);
+        if (T === undefined) throw new CalcError("INVALID_INPUT", "Có điểm đo chưa nhập nhiệt độ mặt đường nên không tính được K_t theo toán đồ.");
+        return temperatureFactor(T, line, data);
       };
     }
   } else if (t.mode === "manual") {
-    const factor = rec.record("K_t", t.factor, "-", `kỹ sư nhập: ${t.source}`, "TCVN 8867:2011 mục D.2.3; TCCS 37:2022 Phụ lục D", "engineer-choice");
+    const factor = rec.record("K_t", t.factor, "-", `kỹ sư nhập: ${t.source}`, "TCVN 8867:2025 mục D.2.3; TCCS 37:2022 Phụ lục D", "engineer-choice");
     ktAt = () => factor;
   } else {
-    rec.warn({ code: "KT-ASSUMED", message: `Chưa hiệu chỉnh độ võng về ${dp.temperature.referenceC} °C (K_t = 1): đo khi mặt đường nguội hơn sẽ cho E_t lớn hơn thực tế.`, clause: "TCVN 8867:2011 mục D.2.3", engineeringJudgment: true });
+    rec.warn({ code: "KT-ASSUMED", message: `Chưa hiệu chỉnh độ võng về ${dp.temperature.referenceC} °C (K_t = 1): đo khi mặt đường nguội hơn sẽ cho E_t lớn hơn thực tế.`, clause: "TCVN 8867:2025 mục D.2.3", engineeringJudgment: true });
   }
   if (inp.points.some((p) => p.temperature !== undefined && p.temperature > dp.temperature.maxMeasuringC)) {
-    rec.warn({ code: "HOT-SURFACE", message: `Có điểm đo khi mặt đường nóng hơn ${dp.temperature.maxMeasuringC} °C, tiêu chuẩn không cho đo trong điều kiện này.`, clause: "TCVN 8867:2011 mục 5.2.2" });
+    rec.warn({ code: "HOT-SURFACE", message: `Có điểm đo khi mặt đường nóng hơn ${dp.temperature.maxMeasuringC} °C, tiêu chuẩn không cho đo trong điều kiện này.`, clause: "TCVN 8867:2025 mục 5.2.2" });
   }
 
   return inp.points.map((p) => {
@@ -445,8 +478,8 @@ export function deflectionSections(input: DeflectionInput, data: Tccs39Data = lo
     const values = part.points.filter((p) => !p.excluded).map((p) => p.corrected);
     if (values.length < 2) throw new CalcError("INVALID_INPUT", `${name} (${part.from}–${part.to} m) chỉ còn ${values.length} điểm đo, không tính được độ lệch chuẩn: sửa ranh giới hoặc đo bổ sung.`, { from: part.from, to: part.to });
     const { mean, std, W0 } = characteristic(values, data);
-    rec.record(`${name}: W̄`, mean, "0,01 mm", "W̄ = ΣW_i/n", "BT (19); TCVN 8867:2011 CT (6)");
-    rec.record(`${name}: S_w`, std, "0,01 mm", "S_w = √[Σ(W_i − W̄)²/(n − 1)]", "BT (19); TCVN 8867:2011 CT (7)");
+    rec.record(`${name}: W̄`, mean, "0,01 mm", "W̄ = ΣW_i/n", "BT (19); TCVN 8867:2025 CT (6)");
+    rec.record(`${name}: S_w`, std, "0,01 mm", "S_w = √[Σ(W_i − W̄)²/(n − 1)]", "BT (19); TCVN 8867:2025 CT (7)");
     rec.record(`${name}: W_0`, W0, "0,01 mm", `W_0 = W̄ + ${String(multiplier).replace(".", ",")}·S_w`, "BT (19)");
     const Et = rec.record(`${name}: E_t`, deflectionModulus(method, W0, data), "MPa", etSource, method === "fwd" ? "BT (17)" : "BT (18)");
     const outlier = testExcluded(part.points, data);
@@ -473,10 +506,10 @@ export function deflectionSections(input: DeflectionInput, data: Tccs39Data = lo
     };
   });
 
-  if (short.length > 0) rec.warn({ code: "SECTION-SHORT", message: `${short.join(", ")} ngắn hơn ${dp.sections.minLengthM} m: thường nhập với đoạn kề, trừ đoạn quá yếu cần xử lý riêng.`, clause: "TCVN 8867:2011 mục F.2" });
-  if (few.length > 0) rec.warn({ code: "FEW-POINTS", message: `${few.join(", ")} có ít hơn ${dp.sections.minPointsPerLane} điểm đo trên một làn: độ võng đại diện chưa đủ tin cậy.`, clause: "TCVN 8867:2011 mục 5.1.2.2" });
-  if (unjustified.length > 0) rec.warn({ code: "EXCLUDED-UNJUSTIFIED", message: `${unjustified.join(", ")}: các điểm đã loại không đủ căn cứ theo tiêu chuẩn loại trừ giá trị cực trị (L_k không nhỏ hơn C, không phải giá trị cực trị, hoặc nhiều hơn số điểm Bảng E.1 cho phép xét). Khôi phục điểm đo hoặc ghi rõ lý do.`, clause: "TCVN 8867:2011 mục 6.1.3, Phụ lục E", engineeringJudgment: true });
-  if (points.some((p) => p.suspect)) rec.warn({ code: "OUTLIER-SUSPECT", message: "Có điểm đo có thể là sai số thô, cần xem lại trước khi dùng. Điểm võng lớn cũng có thể là chỗ mặt đường yếu thật, khi đó giữ lại hoặc tách đoạn xử lý riêng.", clause: "TCVN 8867:2011 mục 6.1.3, Phụ lục E" });
+  if (short.length > 0) rec.warn({ code: "SECTION-SHORT", message: `${short.join(", ")} ngắn hơn ${dp.sections.minLengthM} m: thường nhập với đoạn kề, trừ đoạn quá yếu cần xử lý riêng.`, clause: "TCVN 8867:2025 mục F.2" });
+  if (few.length > 0) rec.warn({ code: "FEW-POINTS", message: `${few.join(", ")} có ít hơn ${dp.sections.minPointsPerLane} điểm đo trên một làn: độ võng đại diện chưa đủ tin cậy.`, clause: "TCVN 8867:2025 mục 5.1.2.2" });
+  if (unjustified.length > 0) rec.warn({ code: "EXCLUDED-UNJUSTIFIED", message: `${unjustified.join(", ")}: các điểm đã loại không đủ căn cứ theo tiêu chuẩn loại trừ giá trị cực trị (L_k không nhỏ hơn C, không phải giá trị cực trị, hoặc nhiều hơn số điểm Bảng E.1 cho phép xét). Khôi phục điểm đo hoặc ghi rõ lý do.`, clause: "TCVN 8867:2025 mục 6.1.3, Phụ lục E", engineeringJudgment: true });
+  if (points.some((p) => p.suspect)) rec.warn({ code: "OUTLIER-SUSPECT", message: "Có điểm đo có thể là sai số thô, cần xem lại trước khi dùng. Điểm võng lớn cũng có thể là chỗ mặt đường yếu thật, khi đó giữ lại hoặc tách đoạn xử lý riêng.", clause: "TCVN 8867:2025 mục 6.1.3, Phụ lục E" });
   rec.warn({ code: "OLD-SURFACE-CONDITION", message: `Tình trạng mặt đường cũ do kỹ sư ghi nhận: ${inp.surfaceCondition}. TCCS 39 không quy định ngưỡng hư hỏng hay E_t tối thiểu; kỹ sư đánh giá việc đặt tấm trực tiếp.`, clause: "Điều 8.3.4", engineeringJudgment: true });
   return { points, sections, trace: rec.trace, warnings: rec.warnings };
 }

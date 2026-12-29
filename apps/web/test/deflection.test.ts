@@ -6,7 +6,7 @@ import { z } from "zod";
 import { compareColumns, otherDifferences, sensitivityOf } from "../lib/compare";
 import { buildDeflection, draftFromDeflection, evaluateDeflection, parseBoundaries, parseChainage, parsePastedPoints, suggestBoundaries } from "../lib/deflection";
 import { overallVerdict } from "../lib/evaluate";
-import { draftFromInput, newDeflection, projectSchema, type DeflectionDraft, type Segment } from "../lib/model";
+import { deflectionDraftSchema, draftFromInput, newDeflection, projectSchema, type DeflectionDraft, type Segment } from "../lib/model";
 import { buildGrid, optimize, planName, suggestSpace } from "../lib/optimize";
 import { parseProjectFile, serializeProject } from "../lib/project-file";
 import { buildReport } from "../lib/report";
@@ -62,6 +62,15 @@ describe("bảng đo võng của đoạn", () => {
     const fwd = buildDeflection({ ...d, method: "fwd", loadKN: 50, plateRadius: 0.15 }, null);
     expect(fwd.ok && [fwd.input.temperature.mode, fwd.input.season.mode]).toEqual(["none", "none"]);
     expect(d.temperatureMode).toBe("formula");
+  });
+
+  it("file cũ chưa có loại móng trên của mặt đường cũ: vẫn mở được, báo thiếu ô này", () => {
+    const { oldUpperBase, ...old } = draftOf("A_benkelman");
+    expect(oldUpperBase).toBe("granular");
+    const d = deflectionDraftSchema.parse(old);
+    expect(d.oldUpperBase).toBeNull();
+    expect(buildDeflection(d, null)).toMatchObject({ ok: false, missing: ["oldUpperBase"] });
+    expect(buildDeflection({ ...d, temperatureMode: "none" }, null).ok).toBe(true);
   });
 
   it("cào bóc sau khi đo: lõi từ chối", () => {
