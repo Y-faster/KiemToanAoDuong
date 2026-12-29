@@ -4,7 +4,20 @@ Cách phát hành: web, đăng nhập bằng email (anh Yan chọn 29/12/2026). 
 - App là trang tĩnh trên Cloudflare Workers, Cloudflare Access đứng trước: chỉ email trong danh sách mở được, nhập mã gửi về hộp thư.
 - Access gắn vào cả Worker (loại đích `worker`), che mọi địa chỉ, kể cả `workers.dev` và địa chỉ xem trước.
 - Danh sách email chỉ nằm ở Cloudflare, không ghi vào repo.
-- Lần đầu cài Access trước, thử email ngoài danh sách không vào được, rồi mới mở địa chỉ web.
+- Lần đầu cài Access trước, thử email ngoài danh sách không vào được, rồi mới đưa app lên. Access cài xong 29/12/2026 (chỉ mã một lần gửi qua email, phiên 24 giờ); Worker đang là trang chờ.
+- Sửa danh sách email: Cloudflare, Zero Trust, Access controls, Policies.
+
+## Đưa bản mới lên
+Cloudflare Workers Builds lấy mã từ nhánh main, tự build và đưa lên Worker `kiemtoan` (cấu hình ở `wrangler.jsonc`). Cài ở Worker, mục Settings, Builds:
+
+| Mục | Giá trị |
+| --- | --- |
+| Production branch | `main`, tắt build cho nhánh khác |
+| Build command | `! grep -l '"reviewedByEngineer": false' packages/*/data/*.json && pnpm build:web` |
+| Deploy command | `npx wrangler@4.177.0 deploy` |
+| Build watch paths (include) | `packages/tccs39/package.json` |
+
+Chỉ PR có đổi số phiên bản mới kích hoạt build, các PR khác không làm đổi bản đang dùng. Còn file data chưa soát thì build dừng. Không đổi `name` trong `wrangler.jsonc`: Access gắn vào Worker đó, Worker tên khác không có lớp đăng nhập.
 
 ## Đánh số phiên bản
 - Số ở `packages/tccs39/package.json`, hiện ở cuối màn hình, trang Hướng dẫn, màn Xuất hồ sơ và Excel thẩm tra, kèm mã commit (`0.9.0+b65fa11`).
@@ -18,10 +31,10 @@ Cách phát hành: web, đăng nhập bằng email (anh Yan chọn 29/12/2026). 
 3. Rà lại bảng hiệu lực bên dưới, ghi ngày rà.
 4. Giao diện có đổi: `pnpm build:web && node apps/web/scripts/guide-shots.mjs`, soát lại chữ của trang Hướng dẫn (`apps/web/app/huong-dan/page.tsx`), rồi build lại.
 5. Bố cục file G8 có đổi: nhập thử lại vào G8. Mẫu Word, Excel có đổi: mở thử bằng Word, Excel thật.
-6. Tăng số phiên bản, gắn tag `vX.Y.Z` đúng commit phát hành.
+6. Tăng số phiên bản trong PR (merge là đưa lên), gắn tag `vX.Y.Z` đúng commit phát hành.
 7. Sau khi đưa lên: mở dự án mẫu, PA1 phải ra ĐK1 97,9% và ĐK2 90,7%.
 
-Quay lui: phát hành lại commit của tag trước. File dự án do bản mới lưu có thể không mở được ở bản cũ khi phiên bản định dạng file tăng.
+Quay lui: ở Worker, mục Deployments, chọn bản trước rồi Rollback. File dự án do bản mới lưu có thể không mở được ở bản cũ khi phiên bản định dạng file tăng.
 
 ## Hiệu lực tài liệu viện dẫn (rà 29/12/2026 trên mạng, chưa xem văn bản gốc)
 
