@@ -2,6 +2,7 @@
 
 Cách phát hành: web, đăng nhập bằng email (anh Yan chọn 29/12/2026). Chưa phát hành bản nào.
 - App là trang tĩnh trên Cloudflare Workers, Cloudflare Access đứng trước: chỉ email trong danh sách mở được, nhập mã gửi về hộp thư.
+- Access gắn vào cả Worker (loại đích `worker`), che mọi địa chỉ, kể cả `workers.dev` và địa chỉ xem trước.
 - Danh sách email chỉ nằm ở Cloudflare, không ghi vào repo.
 - Lần đầu cài Access trước, thử email ngoài danh sách không vào được, rồi mới mở địa chỉ web.
 

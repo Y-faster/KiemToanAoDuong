@@ -2,11 +2,12 @@
 
 import { loadTccs39Data } from "@kiemtoan/tccs39";
 import { Button, FxToggle, Panel } from "@kiemtoan/ui";
-import { BookOpen, ChevronRight } from "lucide-react";
+import { BookOpen, ChevronRight, Download } from "lucide-react";
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
-import { claimTab, isActiveTab, useIsActiveTab } from "../lib/active-tab";
-import { navigate, useIsClient, useRoute } from "../lib/browser";
-import { coreVersion } from "../lib/project-file";
+import { claimTab, saveWorkspace, useIsActiveTab, useSaveState } from "../lib/active-tab";
+import { downloadText, navigate, useIsClient, useRoute } from "../lib/browser";
+import { coreVersion, serializeProject, suggestedFileName } from "../lib/project-file";
+import type { Project } from "../lib/model";
 import { formatRoute, type Route } from "../lib/route";
 import { WORKSPACE_STORAGE_KEY, backupKey, readWorkspace, reduce, type Action, type Workspace } from "../lib/workspace";
 import { AlternativeView } from "./views/AlternativeView";
@@ -46,7 +47,7 @@ function loadWorkspace(): Loaded {
   try {
     raw = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
   } catch {
-    return { workspace: readWorkspace(null).workspace, notice: { tone: "near", title: "Trình duyệt chặn lưu dữ liệu", lines: ["Dự án chỉ giữ trong phiên này: lưu file JSON để không mất."] } };
+    return { workspace: readWorkspace(null).workspace, notice: null };
   }
   const r = readWorkspace(raw);
   if (raw === null || (!r.broken && r.dropped === 0)) return { workspace: r.workspace, notice: null };
@@ -80,21 +81,17 @@ function WorkspaceApp() {
   const [notice, setNotice] = useState<Notice | null>(initial.notice);
   const route = useRoute();
   const active = useIsActiveTab();
+  const save = useSaveState();
 
   useEffect(() => {
-    if (!isActiveTab()) return;
-    try {
-      window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(workspace));
-    } catch {
-      // Trình duyệt chặn lưu (chế độ riêng tư, hết dung lượng): vẫn làm việc được, nhắc lưu file JSON.
-    }
+    saveWorkspace(workspace);
   }, [workspace]);
 
   const unreviewed = useMemo(() => Object.values(loadTccs39Data()).filter((f) => !f.reviewedByEngineer), []);
   const ctx: AppContext = { workspace, dispatch, notify: setNotice };
   const crumbs = breadcrumbs(workspace, route);
 
-  if (!active) return <InactiveTab />;
+  if (!active) return <InactiveTab unsaved={workspace.projects.filter((p) => save.saved?.projects.includes(p) !== true)} />;
 
   return (
     <div className="mx-auto grid max-w-[96rem] grid-cols-1 gap-4 p-4 lg:p-6 print:block print:max-w-none print:p-0">
@@ -133,6 +130,15 @@ function WorkspaceApp() {
           }}
         />
       )}
+      {save.failed && (
+        <NoticeBanner
+          notice={{
+            tone: "fail",
+            title: "Trình duyệt không lưu được thay đổi",
+            lines: ["Bộ nhớ trình duyệt đã đầy hoặc bị chặn; dự án chỉ còn trong thẻ này. Bấm Lưu file JSON ở màn dự án trước khi đóng thẻ, rồi xóa bớt dự án hoặc logo không dùng."]
+          }}
+        />
+      )}
       {notice !== null && <NoticeBanner notice={notice} onClose={() => setNotice(null)} />}
       <main className="min-w-0">{view(route, ctx)}</main>
       <footer className="px-1 text-caption text-ink-2 print:hidden" data-testid="app-version">
@@ -143,12 +149,22 @@ function WorkspaceApp() {
 }
 
 /** Thẻ cũ sau khi app được mở ở thẻ khác: khóa lại, không ghi đè dữ liệu của thẻ mới. */
-function InactiveTab() {
+function InactiveTab({ unsaved }: { unsaved: readonly Project[] }) {
   return (
     <div className="mx-auto max-w-[48rem] p-4 lg:p-6" data-testid="inactive-tab">
       <Panel title="Ứng dụng đang mở ở thẻ khác">
         <div className="grid justify-items-start gap-3 text-body text-ink-2">
-          <p>Mỗi lúc chỉ dùng được một thẻ, để hai thẻ không ghi đè dữ liệu của nhau. Dự án ở thẻ này đã lưu. Số đang gõ dở mà báo lỗi, khoảng tìm ở màn Tối ưu thì không giữ.</p>
+          <p>Mỗi lúc chỉ dùng được một thẻ, để hai thẻ không ghi đè dữ liệu của nhau. Những gì chưa đưa vào dự án (ô đang báo lỗi, bảng vừa dán chưa nhận, khoảng tìm và kết quả tối ưu, lựa chọn so sánh, diện tích G8) thì không giữ.</p>
+          {unsaved.length > 0 && (
+            <div className="grid justify-items-start gap-2 rounded-control border border-fail p-3 text-ink" data-testid="unsaved-projects">
+              <p>Trình duyệt chưa lưu được thay đổi mới nhất của các dự án dưới đây. Lưu ra file trước khi dùng tiếp, nếu không sẽ mất phần thay đổi đó.</p>
+              {unsaved.map((p) => (
+                <Button key={p.id} onClick={() => downloadText(suggestedFileName(p), serializeProject(p))}>
+                  <Download aria-hidden size={16} /> Lưu file JSON: {p.name || "Dự án chưa đặt tên"}
+                </Button>
+              ))}
+            </div>
+          )}
           <Button variant="primary" onClick={() => window.location.reload()}>
             Dùng ở thẻ này
           </Button>
