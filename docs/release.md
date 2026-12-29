@@ -1,6 +1,6 @@
 # Quy trình phát hành
 
-Cách phát hành: web, đăng nhập bằng email (anh Yan chọn 29/12/2026). Bản đang dùng: 0.9.1+b4311dc, đưa lên 29/12/2026. Anh Yan thử trên web 29/12/2026, đạt: đúng phiên bản, dự án mẫu PA1 ra ĐK1 97,9%, ĐK2 90,7%, email ngoài danh sách không vào được.
+Cách phát hành: web, đăng nhập bằng email (anh Yan chọn 29/12/2026). Bản đang dùng: 0.10.0+61f426f, đưa lên 29/12/2026 (trước đó 0.9.1+b4311dc). Anh Yan thử trên web 29/12/2026, đạt: đúng phiên bản, dự án mẫu PA1 ra ĐK1 97,9%, ĐK2 90,7%, bảng đo võng mẫu ra E_t 214 / 131,6 / 185,2 MPa, email ngoài danh sách không vào được.
 - App là trang tĩnh trên Cloudflare Workers, Cloudflare Access đứng trước: chỉ email trong danh sách mở được, nhập mã gửi về hộp thư.
 - Access gắn vào cả Worker (loại đích `worker`), che mọi địa chỉ, kể cả `workers.dev` và địa chỉ xem trước.
 - Danh sách email chỉ nằm ở Cloudflare, không ghi vào repo.
