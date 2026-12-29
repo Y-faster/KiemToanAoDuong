@@ -61,7 +61,7 @@ export default function GuidePage() {
           <li>
             Dự án lưu trên trình duyệt của chính máy đang dùng, không gửi lên máy chủ. Xóa dữ liệu trình duyệt là mất dự án, nên bấm “Lưu file JSON” sau mỗi buổi làm việc.
           </li>
-          <li>Dùng Chrome hoặc Edge trên máy tính. Chỉ mở ứng dụng ở một thẻ. Mở hai thẻ, kể cả với hai dự án khác nhau, thì thẻ ghi sau đè toàn bộ dữ liệu của thẻ kia.</li>
+          <li>Dùng Chrome hoặc Edge trên máy tính. Mỗi lúc chỉ dùng được một thẻ: mở ứng dụng ở thẻ mới thì thẻ cũ tạm khóa, bấm “Dùng ở thẻ này” để quay lại thẻ cũ với dữ liệu mới nhất.</li>
         </List>
       </Section>
 

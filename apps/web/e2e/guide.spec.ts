@@ -10,6 +10,6 @@ test("mở hướng dẫn từ app: ảnh tải được, có phiên bản, khô
     await expect.poll(() => image.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
   }
   expect(await guide.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  // App ghi cả danh sách dự án vào một khóa: hai thẻ cùng chạy app sẽ đè dữ liệu của nhau.
+  // Mở app ở thẻ thứ hai sẽ khóa thẻ đang làm việc.
   await expect(guide.locator('a[href="../"], a[href="/"]')).toHaveCount(0);
 });

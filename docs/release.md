@@ -1,6 +1,10 @@
 # Quy trình phát hành
 
-Cách phát hành (web có đăng nhập, web mở theo link, hay gói cài từng máy) chờ anh Yan chọn; chưa phát hành bản nào.
+Cách phát hành: web, đăng nhập bằng email (anh Yan chọn 29/12/2026). Chưa phát hành bản nào.
+- App là trang tĩnh trên Cloudflare Workers, Cloudflare Access đứng trước: chỉ email trong danh sách mở được, nhập mã gửi về hộp thư.
+- Access gắn vào cả Worker (loại đích `worker`), che mọi địa chỉ, kể cả `workers.dev` và địa chỉ xem trước.
+- Danh sách email chỉ nằm ở Cloudflare, không ghi vào repo.
+- Lần đầu cài Access trước, thử email ngoài danh sách không vào được, rồi mới mở địa chỉ web.
 
 ## Đánh số phiên bản
 - Số ở `packages/tccs39/package.json`, hiện ở cuối màn hình, trang Hướng dẫn, màn Xuất hồ sơ và Excel thẩm tra, kèm mã commit (`0.9.0+b65fa11`).
@@ -31,7 +35,6 @@ Quay lui: phát hành lại commit của tag trước. File dự án do bản m�
 | Thông tư 38/2026/TT-BXD, 37/2026/TT-BXD (định mức, ca máy) | Chưa rà | Rà cùng lúc thay đơn giá mẫu |
 
 ## Còn mở trước bản 1.0
-- Hai thẻ cùng mở app đè dữ liệu của nhau (cả danh sách dự án nằm trong một khóa lưu trữ). Hiện chỉ nhắc trong Hướng dẫn; nên cảnh báo ngay trên màn hình.
 - Đối chiếu TCVN 8867:2025.
 - Thay đồng bộ giá vật tư 2023 trong đơn giá mẫu.
 - Mở thử hồ sơ bằng Word và Excel thật.

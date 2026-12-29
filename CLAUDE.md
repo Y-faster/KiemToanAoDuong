@@ -7,7 +7,7 @@ Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.
 
 ## Hiện trạng (P5 xong, P6 còn phát hành nội bộ; cập nhật 29/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
 - Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007), file nhập G8 và bộ đơn giá mẫu (ADR 0007, ADR 0005, phần bổ sung 27/12/2026), kiểm tra f_br tối thiểu theo Bảng 3 (U-16).
-- P6 phần cải tạo (KB3, ADR 0008): tấm BTXM trên mặt đường nhựa cũ, E_t từ đo võng. Hướng dẫn sử dụng trong app và quy trình phát hành (`docs/release.md`) xong 29/12/2026; phát hành nội bộ chờ anh Yan chọn cách.
+- P6 phần cải tạo (KB3, ADR 0008): tấm BTXM trên mặt đường nhựa cũ, E_t từ đo võng. Hướng dẫn sử dụng trong app và quy trình phát hành (`docs/release.md`) xong 29/12/2026; phát hành nội bộ dạng web, đăng nhập bằng email (anh Yan chọn 29/12/2026), chưa đưa lên.
 - Đổi tên nút, tên ô trên giao diện thì sửa trang Hướng dẫn (`apps/web/app/huong-dan/page.tsx`, có test đối chiếu) và chụp lại ảnh bằng `apps/web/scripts/guide-shots.mjs`.
 - TCVN 8867:2011 (căn cứ xử lý đo võng của KB3) đã được thay bằng TCVN 8867:2025, chưa đối chiếu: giữ cảnh báo `SUPERSEDED_NOTE` trên màn hình đến khi xong.
 - Đã chốt, làm theo, không tự đổi:
