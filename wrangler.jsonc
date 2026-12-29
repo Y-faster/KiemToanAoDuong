@@ -1,0 +1,12 @@
+{
+  // Bản web nội bộ: trang tĩnh trên Cloudflare Workers, Cloudflare Access đứng trước (docs/release.md).
+  // "name" phải trùng tên Worker: Access gắn vào Worker này, đổi tên là mất lớp đăng nhập.
+  "name": "kiemtoan",
+  "compatibility_date": "2026-12-01",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": "./apps/web/out",
+    "not_found_handling": "404-page"
+  }
+}
