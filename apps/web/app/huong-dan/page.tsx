@@ -35,10 +35,7 @@ export default function GuidePage() {
         <p className="text-caption font-semibold text-std-rigid">TCCS 39:2022/TCĐBVN · áo đường cứng BTXM</p>
         <h1 className="text-title font-semibold">Hướng dẫn sử dụng</h1>
         <p className="text-dense text-ink-2">
-          Phiên bản {coreVersion()} ·{" "}
-          <a href="../" className="text-primary-text underline-offset-4 hover:underline">
-            Mở ứng dụng
-          </a>
+          Phiên bản {coreVersion()} · Đọc xong thì đóng thẻ này để quay lại ứng dụng.
         </p>
       </header>
 
@@ -64,7 +61,7 @@ export default function GuidePage() {
           <li>
             Dự án lưu trên trình duyệt của chính máy đang dùng, không gửi lên máy chủ. Xóa dữ liệu trình duyệt là mất dự án, nên bấm “Lưu file JSON” sau mỗi buổi làm việc.
           </li>
-          <li>Dùng Chrome hoặc Edge trên máy tính. Không mở cùng một dự án ở hai thẻ: thẻ ghi sau sẽ đè thẻ ghi trước.</li>
+          <li>Dùng Chrome hoặc Edge trên máy tính. Chỉ mở ứng dụng ở một thẻ. Mở hai thẻ, kể cả với hai dự án khác nhau, thì thẻ ghi sau đè toàn bộ dữ liệu của thẻ kia.</li>
         </List>
       </Section>
 
@@ -72,7 +69,7 @@ export default function GuidePage() {
         <Steps>
           <li>Ở màn “Danh sách dự án”, bấm “Mở dự án mẫu”.</li>
           <li>Mở Đoạn 1, rồi mở phương án PA1. Kết quả đúng là ĐK1 97,9% và ĐK2 90,7%, đều đạt.</li>
-          <li>Đổi chiều dày tấm h_c từ 0,24 thành 0,22 và xem kết luận thay đổi ngay khi gõ. Đổi lại 0,24 khi xem xong.</li>
+          <li>Đổi chiều dày tấm h_c từ 0,24 thành 0,22 và xem kết luận thay đổi ngay khi gõ. Với 0,22 thì cả hai điều kiện không đạt. Đổi lại 0,24 khi xem xong.</li>
           <li>Bấm “Xuất hồ sơ” để xem trước thuyết minh.</li>
         </Steps>
         <P>Số liệu của dự án mẫu chỉ để làm quen, không dùng làm giá trị mặc định cho công trình khác.</P>
@@ -123,7 +120,7 @@ export default function GuidePage() {
           ]}
         />
         <P>
-          Ô viền đỏ là giá trị sai, kết quả tạm ẩn đến khi sửa. Ô màu vàng là giá trị ngoài khoảng khuyến nghị, vẫn tính được nhưng cần có lý do. Nên khai báo vật liệu móng dưới và
+          Ô viền đỏ là ô bắt buộc còn trống hoặc giá trị sai; kết quả tạm ẩn đến khi nhập đúng. Ô viền vàng (γ_r, hệ số phân chiều) là giá trị ngoài khoảng của tiêu chuẩn, vẫn tính được nhưng cần có lý do. Nên khai báo vật liệu móng dưới và
           chiều rộng vệt rải, nếu không ứng dụng chưa kiểm tra được chiều dày móng dưới và khe dọc.
         </P>
         <Figure name="phuong-an" alt="Màn phương án: bên trái là các nhóm ô nhập liệu, bên phải là kết luận ĐK1, ĐK2, ĐK3">
@@ -138,14 +135,14 @@ export default function GuidePage() {
             ["ĐK1", "Mỏi do tải trọng và nhiệt trong suốt thời hạn phục vụ, so với f_r"],
             ["ĐK2", "Trục nặng nhất cùng ứng suất nhiệt lớn nhất, so với f_r"],
             ["ĐK3", "Mỏi của móng, chỉ xét khi móng trên là bê tông nghèo"],
-            ["Cấu tạo", "Cấp đường, loại và chiều dày móng, kích thước tấm, lề, cường độ tối thiểu"]
+            ["Cấu tạo", "Hệ số tin cậy, thời hạn phục vụ, cường độ tối thiểu, loại móng, kích thước tấm, lề, tải trọng trục nặng nhất. Chiều dày móng ngoài khoảng của tiêu chuẩn chỉ cảnh báo"]
           ]}
         />
         <div className="grid gap-2 text-body text-ink-2">
-          <p className="flex flex-wrap items-center gap-2"><StatusBadge status="pass" /> Đạt, tỷ lệ sử dụng dưới 95%.</p>
-          <p className="flex flex-wrap items-center gap-2"><StatusBadge status="near" /> Vẫn đạt nhưng từ 95% trở lên. Mức 95% là quy ước hiển thị, không phải quy định của tiêu chuẩn.</p>
+          <p className="flex flex-wrap items-center gap-2"><StatusBadge status="pass" /> Đạt, tỷ lệ sử dụng của điều kiện đó dưới 95%.</p>
+          <p className="flex flex-wrap items-center gap-2"><StatusBadge status="near" /> Vẫn đạt nhưng từ 95% trở lên. Mức 95% là quy ước hiển thị, không phải quy định của tiêu chuẩn. Dòng kết luận chung vẫn ghi ĐẠT, nên xem cả từng điều kiện.</p>
           <p className="flex flex-wrap items-center gap-2"><StatusBadge status="fail" /> Không đạt. Phương án chỉ đạt khi cả cường độ và cấu tạo đều đạt.</p>
-          <p className="flex flex-wrap items-center gap-2"><StatusBadge status="na" label="Chưa đủ dữ liệu" /> Còn thiếu ô bắt buộc hoặc số liệu giao thông, danh sách nằm ngay bên dưới.</p>
+          <p className="flex flex-wrap items-center gap-2"><StatusBadge status="na" label="Chưa đủ dữ liệu" /> Còn thiếu ô bắt buộc, danh sách nằm ngay bên dưới.</p>
         </div>
         <P>
           Thẻ “Cảnh báo” liệt kê những chỗ cần kỹ sư xem lại. Thẻ “Truy vết” ghi từng đại lượng, công thức và điều khoản để đối chiếu. Nhãn “Nhận định kỹ thuật” đánh dấu quy tắc
@@ -164,8 +161,8 @@ export default function GuidePage() {
           <li>Thống nhất tất cả đơn giá cùng gồm hoặc cùng chưa gồm VAT.</li>
         </Steps>
         <P>
-          Nút “Dùng đơn giá mẫu (tạm tính)” nạp bộ giá để so sánh sơ bộ, trong đó vật tư theo mặt bằng giá năm 2023. Bộ giá này chỉ có BTXM f_r = 5 MPa và chỉ gán được khi vật liệu móng dưới đã khai báo. Kết quả dùng giá giả định hoặc hết hiệu lực luôn có nhãn SƠ BỘ
-          và không dùng để lập dự toán. Chi phí chưa gồm thanh liên kết khe dọc, khe dãn và phần nền; cần thì thêm ở “Thêm hạng mục”.
+          Nút “Dùng đơn giá mẫu (tạm tính)” nạp bộ giá để so sánh sơ bộ, trong đó vật tư theo mặt bằng giá năm 2023. Bộ giá chỉ áp dụng cho BTXM f_r = 5 MPa, móng trên cấp phối đá dăm gia cố xi măng E_b = 1300 MPa và móng dưới vật liệu hạt E = 260 MPa đã khai báo vật liệu; công tác khác vật liệu hoặc mô đun thì để trống, phải nhập giá riêng mới có tổng. Kết quả dùng giá giả định hoặc hết hiệu lực luôn có nhãn SƠ BỘ
+          và không dùng để lập dự toán. Chi phí chưa gồm thanh liên kết khe dọc, khe dãn, khe với lề gia cố, mở rộng móng và phần nền; cần thì thêm ở “Thêm hạng mục”.
         </P>
         <Figure name="chi-phi" alt="Bảng chi phí trực tiếp cho 1 m²: công tác, khối lượng, đơn giá áp dụng, thành tiền">
           Chi phí trực tiếp cho 1 m², tính bằng đơn giá mẫu.
@@ -174,7 +171,7 @@ export default function GuidePage() {
 
       <Section id="toi-uu">
         <P>
-          Bấm “Tối ưu” ở màn đoạn tuyến và chọn phương án gốc. Ứng dụng chỉ đổi f_r, chiều dày tấm, chiều dày móng trên và lớp móng dưới thứ nhất, các số khác giữ như phương án gốc.
+          Bấm “Tối ưu” ở màn đoạn tuyến và chọn phương án gốc. Ứng dụng chỉ đổi f_r, chiều dày tấm, chiều dày móng trên và lớp móng dưới thứ nhất (chiều dày, mô đun, vật liệu), các số khác giữ như phương án gốc. Phương án cải tạo chỉ đổi f_r và chiều dày tấm.
         </P>
         <Steps>
           <li>Xem lại khoảng tìm. Muốn có dự phòng thì đặt “Tỷ lệ sử dụng tối đa cho phép” dưới 100%, ví dụ 95%.</li>
@@ -198,10 +195,12 @@ export default function GuidePage() {
           <p>{UNVERIFIED_NOTE}</p>
         </div>
         <Steps>
-          <li>Ở màn đoạn tuyến, bấm “Nhập số liệu đo võng”. Chọn phương pháp đo FWD hoặc cần Benkelman, mỗi bảng chỉ một phương pháp và một làn.</li>
-          <li>Dán số liệu từ Excel theo thứ tự lý trình, độ võng (đơn vị 0,01 mm), nhiệt độ rồi bấm “Nhận số liệu”.</li>
+          <li>Ở màn đoạn tuyến, bấm “Nhập số liệu đo võng”. Chọn phương pháp đo FWD hoặc cần Benkelman, mỗi bảng chỉ một phương pháp và một làn. FWD phải có thêm lực đo và bán kính bản ép.</li>
+          <li>Chọn loại lớp mặt nhựa cũ, nhập mô tả hư hỏng và trả lời “Có cào bóc, sửa chữa sau khi đo?”. Thiếu một trong các ô này thì ứng dụng chưa tính độ võng.</li>
+          <li>Chọn cách hiệu chỉnh nhiệt độ và hiệu chỉnh về mùa bất lợi. Cả hai ban đầu để là không hiệu chỉnh, kỹ sư phải tự chọn cho đúng điều kiện lúc đo.</li>
+          <li>Dán số liệu từ Excel theo thứ tự lý trình, độ võng (đơn vị 0,01 mm), nhiệt độ (với FWD có thể thêm cột lực đo) rồi bấm “Nhận số liệu”.</li>
           <li>Xem các điểm có ghi “Nên xem lại”. Chỉ loại điểm khi chắc là sai số đo; điểm võng lớn có thể là chỗ mặt đường yếu thật.</li>
-          <li>Xem ranh giới đoạn đồng nhất ứng dụng gợi ý, sửa nếu cần rồi xác nhận.</li>
+          <li>Xem ranh giới đoạn đồng nhất được gợi ý, bấm “Dùng ranh giới gợi ý” hoặc tự nhập. Để trống thì cả tuyến tính là một đoạn.</li>
           <li>Trong phương án, chọn loại móng trên là mặt đường nhựa cũ. E_t tự lấy từ bảng đo võng, không nhập tay.</li>
         </Steps>
         <P>Ứng dụng kiểm toán mọi đoạn đồng nhất và kết luận theo đoạn bất lợi nhất. Cào bóc mặt đường sau khi đo thì phải đo lại. Ứng dụng không đánh giá mức độ hư hỏng của mặt đường cũ.</P>
@@ -231,7 +230,7 @@ export default function GuidePage() {
           <li>“Lưu file JSON” ở màn dự án tải về một file .kcad.json chứa toàn bộ dự án. Lưu file này cùng hồ sơ của công trình.</li>
           <li>Mở trên máy khác bằng “Mở file dự án”. File trùng dự án đang có thì ứng dụng hỏi ghi đè hay mở thành bản sao.</li>
           <li>
-            File ghi kèm phiên bản lúc lưu. Mở bằng phiên bản khác thì ứng dụng tính lại theo phiên bản hiện hành và báo những gì đã đổi. Với hồ sơ đã nộp, đối chiếu lại số trước khi
+            File ghi kèm phiên bản lúc lưu. Mở bằng phiên bản khác thì ứng dụng tính lại theo phiên bản hiện hành và báo phiên bản, bảng tra nào khác; ứng dụng không liệt kê kết quả nào đã đổi. Với hồ sơ đã nộp, đối chiếu lại số trước khi
             phát hành bản sửa.
           </li>
         </List>
@@ -241,9 +240,10 @@ export default function GuidePage() {
         <Table
           head={["Hiện tượng", "Cách xử lý"]}
           rows={[
-            ["Kết luận ghi chưa đủ dữ liệu", "Xem danh sách “Còn thiếu”; thường là thiếu thời hạn phục vụ, η hoặc trục đơn nặng nhất"],
+            ["Kết luận ghi chưa đủ dữ liệu", "Nhập các ô trong danh sách “Còn thiếu” ở khung Kết luận"],
+            ["Cấu tạo ghi “Chưa đánh giá”", "Mở thẻ “Cấu tạo” để xem ô thiếu, thường là thời hạn phục vụ, η hoặc trục đơn nặng nhất"],
             ["Không thấy chi phí", "Còn công tác chưa gán đơn giá hoặc đơn giá sai đơn vị"],
-            ["Tối ưu không ra phương án nào", "Kiểm tra vật liệu móng dưới, ngưỡng tỷ lệ sử dụng và khoảng chiều dày"],
+            ["Tối ưu không ra phương án nào", "Thường do thiếu đơn giá: bấm “Tạo đơn giá cho công tác chưa gán” rồi nhập giá. Sau đó kiểm tra vật liệu móng dưới, ngưỡng tỷ lệ sử dụng, khoảng chiều dày và f_br của móng bê tông nghèo"],
             ["Mất dự án sau khi đổi máy hoặc đổi trình duyệt", "Dự án nằm ở trình duyệt cũ; mở lại từ file .kcad.json"],
             ["Nghi ngờ kết quả sai", "Lưu file dự án, ghi phiên bản ở cuối màn hình và số tính tay, gửi cho người phụ trách ứng dụng"]
           ]}

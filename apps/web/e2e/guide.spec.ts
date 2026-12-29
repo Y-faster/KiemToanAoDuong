@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-test("mở hướng dẫn từ app: ảnh tải được, có phiên bản, quay lại app được", async ({ page, context }) => {
+test("mở hướng dẫn từ app: ảnh tải được, có phiên bản, không mở app thứ hai", async ({ page, context }) => {
   await page.goto("/");
   await expect(page.getByTestId("app-version")).toContainText(/Phiên bản \d+\.\d+\.\d+\+/);
   const [guide] = await Promise.all([context.waitForEvent("page"), page.getByRole("link", { name: "Hướng dẫn sử dụng" }).click()]);
@@ -10,6 +10,6 @@ test("mở hướng dẫn từ app: ảnh tải được, có phiên bản, quay
     await expect.poll(() => image.evaluate((e: HTMLImageElement) => e.naturalWidth)).toBeGreaterThan(0);
   }
   expect(await guide.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await guide.getByRole("link", { name: "Mở ứng dụng" }).click();
-  await expect(guide.getByRole("button", { name: "Dự án mới" })).toBeVisible();
+  // App ghi cả danh sách dự án vào một khóa: hai thẻ cùng chạy app sẽ đè dữ liệu của nhau.
+  await expect(guide.locator('a[href="../"], a[href="/"]')).toHaveCount(0);
 });

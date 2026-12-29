@@ -31,6 +31,7 @@ Quay lui: phát hành lại commit của tag trước. File dự án do bản m�
 | Thông tư 38/2026/TT-BXD, 37/2026/TT-BXD (định mức, ca máy) | Chưa rà | Rà cùng lúc thay đơn giá mẫu |
 
 ## Còn mở trước bản 1.0
+- Hai thẻ cùng mở app đè dữ liệu của nhau (cả danh sách dự án nằm trong một khóa lưu trữ). Hiện chỉ nhắc trong Hướng dẫn; nên cảnh báo ngay trên màn hình.
 - Đối chiếu TCVN 8867:2025.
 - Thay đồng bộ giá vật tư 2023 trong đơn giá mẫu.
 - Mở thử hồ sơ bằng Word và Excel thật.

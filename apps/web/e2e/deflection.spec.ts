@@ -8,6 +8,7 @@ async function openRehab(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Mở dự án mẫu" }).click();
   await page.getByRole("link", { name: /Đoạn 2/ }).click();
+  await expect(page.getByTestId("unverified")).toContainText("TCVN 8867:2025");
 }
 
 const et = (page: Page, section: string) =>
