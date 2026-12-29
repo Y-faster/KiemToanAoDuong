@@ -37,7 +37,7 @@ export default tseslint.config(
     rules: { ...reactHooks.configs.recommended.rules, "no-restricted-syntax": noColorLiteral }
   },
   {
-    files: ["apps/web/e2e/**/*.mjs"],
+    files: ["apps/web/e2e/**/*.mjs", "apps/web/scripts/**/*.mjs"],
     languageOptions: { globals: { process: "readonly", console: "readonly" } }
   }
 );

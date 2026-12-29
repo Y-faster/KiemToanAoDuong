@@ -2,9 +2,10 @@
 
 import { loadTccs39Data } from "@kiemtoan/tccs39";
 import { FxToggle } from "@kiemtoan/ui";
-import { ChevronRight } from "lucide-react";
+import { BookOpen, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
 import { navigate, useIsClient, useRoute } from "../lib/browser";
+import { coreVersion } from "../lib/project-file";
 import { formatRoute, type Route } from "../lib/route";
 import { WORKSPACE_STORAGE_KEY, backupKey, readWorkspace, reduce, type Action, type Workspace } from "../lib/workspace";
 import { AlternativeView } from "./views/AlternativeView";
@@ -109,7 +110,13 @@ function WorkspaceApp() {
             ))}
           </nav>
         </div>
-        <FxToggle />
+        <div className="flex flex-wrap items-center gap-4">
+          {/* Đường dẫn tương đối để dùng được khi app đặt ở thư mục con; mở thẻ mới để không mất ô đang nhập ở màn Tối ưu. */}
+          <a href="huong-dan/" target="_blank" rel="noopener" className="inline-flex items-center gap-1.5 text-dense text-primary-text underline-offset-4 hover:underline">
+            <BookOpen aria-hidden size={16} /> Hướng dẫn sử dụng
+          </a>
+          <FxToggle />
+        </div>
       </header>
       {unreviewed.length > 0 && (
         <NoticeBanner
@@ -122,6 +129,9 @@ function WorkspaceApp() {
       )}
       {notice !== null && <NoticeBanner notice={notice} onClose={() => setNotice(null)} />}
       <main className="min-w-0">{view(route, ctx)}</main>
+      <footer className="px-1 text-caption text-ink-2 print:hidden" data-testid="app-version">
+        Phiên bản {coreVersion()} · Công cụ hỗ trợ tính toán, kỹ sư thiết kế chịu trách nhiệm về hồ sơ.
+      </footer>
     </div>
   );
 }
