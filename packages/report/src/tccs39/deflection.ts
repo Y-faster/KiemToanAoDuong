@@ -1,5 +1,5 @@
 import { compareClose } from "@kiemtoan/pave-common";
-import type { DeflectionInput } from "@kiemtoan/tccs39";
+import type { DeflectionInput, OldUpperBase } from "@kiemtoan/tccs39";
 import { verbatim, type Block, type Cell } from "../document.js";
 import { entered, fixed, num, ratioText, upTo } from "../format.js";
 import type { DeflectionReport, RigidReportInput } from "./types.js";
@@ -13,6 +13,11 @@ export const DEFLECTION_METHOD_LABEL: Record<DeflectionInput["measurement"]["met
 export const OLD_SURFACE_LABEL: Record<DeflectionInput["surface"], string> = {
   dense: "BTN chặt có bột đá",
   other: "BTN không bột đá, thấm nhập nhựa hoặc loại thấp hơn"
+};
+
+export const OLD_UPPER_BASE_LABEL: Record<OldUpperBase, string> = {
+  granular: "vật liệu hạt hoặc xử lý nhựa",
+  cemented: "gia cố xi măng hoặc puzolan"
 };
 
 const center = (text: string, tone: Cell["tone"] = "normal"): Cell => ({ text, align: "center", tone });
@@ -44,9 +49,9 @@ export function correctionText({ input: d, result }: DeflectionReport): { load: 
   const t = d.temperature;
   const temperature =
     t.mode === "formula" && result.warnings.some((w) => w.code === "KT-THIN")
-      ? `K_t = 1; lớp nhựa cũ dày ${entered(t.asphaltThickness * 100)} cm, TCVN 8867:2011 mục 5.2.2 không yêu cầu đo nhiệt độ`
+      ? `K_t = 1; lớp nhựa cũ dày ${entered(t.asphaltThickness * 100)} cm, TCVN 8867:2025 mục 5.2.2 không yêu cầu đo nhiệt độ`
       : t.mode === "formula"
-      ? `K_t theo nhiệt độ từng điểm, lớp nhựa cũ dày ${entered(t.asphaltThickness * 100)} cm`
+      ? `K_t = K(t)/K(30) theo nhiệt độ từng điểm, tra ${t.upperBase === "granular" ? "Hình D.1" : "Hình D.2"} TCVN 8867:2025; lớp nhựa cũ dày ${entered(t.asphaltThickness * 100)} cm, móng trên cũ: ${OLD_UPPER_BASE_LABEL[t.upperBase]}`
       : t.mode === "manual"
         ? `K_t = ${entered(t.factor)}; ${verbatim(t.source)}`
         : "K_t = 1 (chưa hiệu chỉnh)";
@@ -93,7 +98,7 @@ export function sectionModulusBlocks(d: DeflectionReport): Block[] {
   if (sections.some((s) => s.reference !== null)) {
     blocks.push({
       kind: "bullets",
-      items: sections.flatMap((s) => (s.reference === null ? [] : [`Tham khảo, ${s.name}: hệ số độ tin cậy K = ${entered(s.reference.K)} của TCVN 8867:2011 cho W_0 = ${fixed(s.reference.W0, 2)}, E_t = ${fixed(s.reference.Et, 1)} MPa; không dùng để kiểm toán.`]))
+      items: sections.flatMap((s) => (s.reference === null ? [] : [`Tham khảo, ${s.name}: hệ số độ tin cậy K = ${entered(s.reference.K)} của TCVN 8867:2025 cho W_0 = ${fixed(s.reference.W0, 2)}, E_t = ${fixed(s.reference.Et, 1)} MPa; không dùng để kiểm toán.`]))
     });
   }
   return blocks;
@@ -133,7 +138,7 @@ export function pointsTable({ input, result }: DeflectionReport): Block[] {
     const o = s.outlier;
     if (o === null) return [];
     const test = o.L === null || o.C === null ? "không phải các giá trị cực trị hoặc ngoài Bảng E.1" : `L_k = ${fixed(o.L, 3)}, C = ${fixed(o.C, 3)} (α = 0,05)`;
-    return [`${s.name}: loại ${o.k1 + o.k2} điểm; ${test}; ${o.verdict === "justified" ? "đủ căn cứ loại" : "chưa đủ căn cứ loại"} theo Phụ lục E TCVN 8867:2011.`];
+    return [`${s.name}: loại ${o.k1 + o.k2} điểm; ${test}; ${o.verdict === "justified" ? "đủ căn cứ loại" : "chưa đủ căn cứ loại"} theo Phụ lục E TCVN 8867:2025.`];
   });
   return [
     { kind: "paragraph", text: "Độ võng tính bằng 0,01 mm. Độ võng tính toán = hệ số tải × K_m × K_t × độ võng đo." },

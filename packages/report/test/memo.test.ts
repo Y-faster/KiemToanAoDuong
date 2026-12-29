@@ -60,7 +60,7 @@ describe("Thuyết minh áo đường cứng", () => {
       expect(h1(doc)).toContain("Phụ lục C. Số liệu đo võng mặt đường nhựa cũ");
       expect(has(doc, "Kết quả trên từng đoạn")).toBe(true);
       expect(has(doc, "Đoạn bất lợi nhất: Đoạn 2")).toBe(true);
-      expect(has(doc, "TCVN 8867:2011, xác định mô đun")).toBe(true);
+      expect(has(doc, "TCVN 8867:2025, xác định mô đun")).toBe(true);
       expect(has(doc, "Km0+825 – Km1+725")).toBe(true);
     });
     it("in mọi điểm đo, kể cả điểm đã loại", () => {
@@ -90,7 +90,7 @@ describe("Thuyết minh áo đường cứng", () => {
       expect(() => buildRigidWorkbook({ ...r, deflection: null })).toThrow(/đo võng/);
     });
     it("lớp nhựa mỏng hơn 5 cm: ghi K_t = 1, không ghi hiệu chỉnh theo nhiệt độ", () => {
-      const thin = buildRigidMemo(oldAsphaltReport("A_benkelman", (d) => ({ ...d, temperature: { mode: "formula", asphaltThickness: 0.03 } })));
+      const thin = buildRigidMemo(oldAsphaltReport("A_benkelman", (d) => ({ ...d, temperature: { mode: "formula", asphaltThickness: 0.03, upperBase: "granular" } })));
       expect(has(thin, "K_t = 1; lớp nhựa cũ dày 3 cm")).toBe(true);
       expect(has(thin, "theo nhiệt độ từng điểm")).toBe(false);
     });

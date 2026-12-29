@@ -4,8 +4,8 @@
   "title": "KB3: tấm BTXM trên mặt đường nhựa cũ, E_t từ đo võng (số liệu giả định, chưa đối chiếu hồ sơ thực tế)",
   "source": {
     "type": "independent-calculation",
-    "description": "Số liệu đo giả định. Agent thẩm tra độc lập tính từ PDF TCCS 39:2022, TCVN 8867:2011 bằng Python, không xem lõi TypeScript (tools/golden-extract/independent_g7.py); script tái lập được Ví dụ B.1 và ví dụ Phụ lục E TCVN 8867.",
-    "extractedAt": "2026-12-28"
+    "description": "Số liệu đo giả định. Agent thẩm tra độc lập tính từ PDF TCCS 39:2022, TCVN 8867:2025 bằng Python, không xem lõi TypeScript (tools/golden-extract/independent_g7.py); script tái lập được Ví dụ B.1 và ví dụ Phụ lục E TCVN 8867. K_t đọc độc lập (mù) từ ảnh Hình D.1, D.2 TCVN 8867:2025, agent không xem số liệu toán đồ của app.",
+    "extractedAt": "2026-12-29"
   },
   "tolerance": {
     "rel": 0.001,
@@ -17,6 +17,12 @@
       "decidedBy": "anh Yan (kỹ sư)",
       "decidedAt": "2026-12-28",
       "decision": "W_0 = W̄ + 1,04·S_w (BT 19) cho mọi cấp đường; K của TCVN 8867 chỉ để tham khảo; S_w với n − 1; FWD khác 50 kN quy tuyến tính. Dùng số liệu giả định thay hồ sơ thực tế."
+    },
+    {
+      "id": "P6-KT-2025",
+      "decidedBy": "anh Yan (kỹ sư)",
+      "decidedAt": "2026-12-29",
+      "decision": "K_t theo TCVN 8867:2025 (toán đồ Hình D.1, D.2 đã số hóa) thay CT (D.1) của bản 2011 đã hết hiệu lực; vì vậy số của trường hợp A đổi (E_t đoạn 1/2/3: 213,533/131,718/185,783 thành 214,021/131,590/185,201 MPa). Thêm trường hợp C (móng trên cũ gia cố xi măng, nhựa 15 cm, đo 14–36 °C)."
     }
   ],
   "cases": {
@@ -34,7 +40,8 @@
           "surface": "dense",
           "temperature": {
             "mode": "formula",
-            "asphaltThickness": 0.07
+            "asphaltThickness": 0.07,
+            "upperBase": "granular"
           },
           "season": {
             "mode": "table",
@@ -371,248 +378,248 @@
         "points": [
           {
             "chainage": 0,
-            "Kt": 1.0375237765865468,
-            "corrected": 44.29929650821097
+            "Kt": 1.032299949886608,
+            "corrected": 44.07625405548816
           },
           {
             "chainage": 50,
-            "Kt": 1.0362694300518136,
-            "corrected": 42.9049595154838
+            "Kt": 1.031258016019298,
+            "corrected": 42.69747050736971
           },
           {
             "chainage": 100,
-            "Kt": 1.0350181128169742,
-            "corrected": 46.87063376430046
+            "Kt": 1.030216082151988,
+            "corrected": 46.65317455480803
           },
           {
             "chainage": 150,
-            "Kt": 1.0350181128169742,
-            "corrected": 45.531472799606156
+            "Kt": 1.030216082151988,
+            "corrected": 45.320226710384944
           },
           {
             "chainage": 200,
-            "Kt": 1.0300429184549356,
-            "corrected": 50.643504252128466
+            "Kt": 1.0260483466827484,
+            "corrected": 50.4471055303804
           },
           {
             "chainage": 250,
-            "Kt": 1.0300429184549356,
-            "corrected": 45.31260906769389
+            "Kt": 1.0260483466827484,
+            "corrected": 45.13688389560351
           },
           {
             "chainage": 300,
-            "Kt": 1.023890784982935,
-            "corrected": 60.93913671797118
+            "Kt": 1.0208386773461986,
+            "corrected": 60.75748374552436
           },
           {
             "chainage": 350,
-            "Kt": 1.0190217391304348,
-            "corrected": 50.101632518452504
+            "Kt": 1.016670941876959,
+            "corrected": 49.98605227556236
           },
           {
             "chainage": 400,
-            "Kt": 1.0190217391304348,
-            "corrected": 46.14624047752204
+            "Kt": 1.016670941876959,
+            "corrected": 46.039784990649544
           },
           {
             "chainage": 450,
-            "Kt": 1.0141987829614605,
-            "corrected": 51.17672893525713
+            "Kt": 1.012503206407719,
+            "corrected": 51.091169710440845
           },
           {
             "chainage": 500,
-            "Kt": 1.009421265141319,
-            "corrected": 50.935654169074894
+            "Kt": 1.0083354709384795,
+            "corrected": 50.88086471701508
           },
           {
             "chainage": 550,
-            "Kt": 1.010611419909045,
-            "corrected": 58.841203479026156
+            "Kt": 1.0093774048057893,
+            "corrected": 58.769354960044055
           },
           {
             "chainage": 600,
-            "Kt": 1.0070493454179255,
-            "corrected": 40.39217849652876
+            "Kt": 1.0062516032038595,
+            "corrected": 40.36018150844533
           },
           {
             "chainage": 650,
-            "Kt": 1.0118043844856661,
-            "corrected": 35.34639713878363
+            "Kt": 1.0104193386730993,
+            "corrected": 35.298011917196284
           },
           {
             "chainage": 700,
-            "Kt": 1.009421265141319,
-            "corrected": 50.935654169074894
+            "Kt": 1.0083354709384795,
+            "corrected": 50.88086471701508
           },
           {
             "chainage": 750,
-            "Kt": 1.010611419909045,
-            "corrected": 52.30329198135658
+            "Kt": 1.0093774048057893,
+            "corrected": 52.239426631150266
           },
           {
             "chainage": 800,
-            "Kt": 1.0046885465505693,
-            "corrected": 49.396921009485645
+            "Kt": 1.0041677354692398,
+            "corrected": 49.371314602471635
           },
           {
             "chainage": 850,
-            "Kt": 1.0023387905111927,
-            "corrected": 86.89087529674255
+            "Kt": 1.00208386773462,
+            "corrected": 86.86877651796719
           },
           {
             "chainage": 900,
-            "Kt": 1.0058675607711651,
-            "corrected": 79.388111123605
+            "Kt": 1.0052096693365495,
+            "corrected": 79.33618703304334
           },
           {
             "chainage": 950,
-            "Kt": 0.9953550099535502,
-            "corrected": 88.86114992550874
+            "Kt": 0.9958322645307603,
+            "corrected": 88.90375722653603
           },
           {
             "chainage": 1000,
-            "Kt": 0.9988346928583318,
-            "corrected": 60.740212631870136
+            "Kt": 0.9989580661326902,
+            "corrected": 60.74771509345983
           },
           {
             "chainage": 1050,
-            "Kt": 0.9942004971002485,
-            "corrected": 79.75363694525878
+            "Kt": 0.9947903306634504,
+            "corrected": 79.800952725119
           },
           {
             "chainage": 1100,
-            "Kt": 0.9873292743129835,
-            "corrected": 98.36431473582844
+            "Kt": 0.9885387274595908,
+            "corrected": 98.48480850935088
           },
           {
             "chainage": 1150,
-            "Kt": 0.9896091044037606,
-            "corrected": 84.50695421638927
+            "Kt": 0.9906225951942107,
+            "corrected": 84.59350052992477
           },
           {
             "chainage": 1200,
-            "Kt": 0.99304865938431,
-            "corrected": 74.52180313063644
+            "Kt": 0.9937483967961405,
+            "corrected": 74.57431384413955
           },
           {
             "chainage": 1250,
-            "Kt": 0.9896091044037606,
-            "corrected": 176.69635881608667
+            "Kt": 0.9906225951942107,
+            "corrected": 176.8773192898427
           },
           {
             "chainage": 1300,
-            "Kt": 0.9896091044037606,
-            "corrected": 78.10491223029918
+            "Kt": 0.9906225951942107,
+            "corrected": 78.18490200493046
           },
           {
             "chainage": 1350,
-            "Kt": 0.9783140388064568,
-            "corrected": 68.35288929821849
+            "Kt": 0.9802032565211114,
+            "corrected": 68.48488524654152
           },
           {
             "chainage": 1400,
-            "Kt": 0.9771986970684038,
-            "corrected": 78.38977181834474
+            "Kt": 0.9791613226538015,
+            "corrected": 78.54721141815766
           },
           {
             "chainage": 1450,
-            "Kt": 0.9839291571006887,
-            "corrected": 73.83744416453023
+            "Kt": 0.985412925857661,
+            "corrected": 73.9487912995911
           },
           {
             "chainage": 1500,
-            "Kt": 0.9828009828009827,
-            "corrected": 81.38238021118794
+            "Kt": 0.984370991990351,
+            "corrected": 81.5123872899559
           },
           {
             "chainage": 1550,
-            "Kt": 0.9816753926701571,
-            "corrected": 71.12802720723816
+            "Kt": 0.9833290581230412,
+            "corrected": 71.24784477850729
           },
           {
             "chainage": 1600,
-            "Kt": 0.9760858955588092,
-            "corrected": 69.46012464263978
+            "Kt": 0.9781193887864915,
+            "corrected": 69.6048318796744
           },
           {
             "chainage": 1650,
-            "Kt": 0.9760858955588092,
-            "corrected": 80.82632685688993
+            "Kt": 0.9781193887864915,
+            "corrected": 80.99471345998477
           },
           {
             "chainage": 1700,
-            "Kt": 0.967273899725939,
-            "corrected": 71.33606616201394
+            "Kt": 0.969783917848012,
+            "corrected": 71.5211790022082
           },
           {
             "chainage": 1750,
-            "Kt": 0.9629272989889264,
-            "corrected": 49.83544286524057
+            "Kt": 0.9656161823787723,
+            "corrected": 49.97460362502656
           },
           {
             "chainage": 1800,
-            "Kt": 0.9618467457518435,
-            "corrected": 60.97991175125194
+            "Kt": 0.9645742485114623,
+            "corrected": 61.15283210297893
           },
           {
             "chainage": 1850,
-            "Kt": 0.9618467457518435,
-            "corrected": 60.97991175125194
+            "Kt": 0.9645742485114623,
+            "corrected": 61.15283210297893
           },
           {
             "chainage": 1900,
-            "Kt": 0.9629272989889264,
-            "corrected": 57.310759295026656
+            "Kt": 0.9656161823787723,
+            "corrected": 57.47079416878054
           },
           {
             "chainage": 1950,
-            "Kt": 0.9650957053241113,
-            "corrected": 56.191125149586334
+            "Kt": 0.9677000501133921,
+            "corrected": 56.34275888205436
           },
           {
             "chainage": 2000,
-            "Kt": 0.9543502465404803,
-            "corrected": 60.50464283510572
+            "Kt": 0.9572807114402928,
+            "corrected": 60.69043073922866
           },
           {
             "chainage": 2050,
-            "Kt": 0.9575486753909991,
-            "corrected": 48.318150076760475
+            "Kt": 0.9604065130422227,
+            "corrected": 48.46235729261868
           },
           {
             "chainage": 2100,
-            "Kt": 0.95222980479289,
-            "corrected": 59.13816432185
+            "Kt": 0.9551968437056729,
+            "corrected": 59.32243206256794
           },
           {
             "chainage": 2150,
-            "Kt": 0.9586195877935771,
-            "corrected": 48.37218858938826
+            "Kt": 0.9614484469095326,
+            "corrected": 48.51493354097512
           },
           {
             "chainage": 2200,
-            "Kt": 0.9575486753909991,
-            "corrected": 53.27385777694104
+            "Kt": 0.9604065130422227,
+            "corrected": 53.432855476477
           },
           {
             "chainage": 2250,
-            "Kt": 0.9490667510281555,
-            "corrected": 52.801960270533456
+            "Kt": 0.9520710421037433,
+            "corrected": 52.96910600379452
           },
           {
             "chainage": 2300,
-            "Kt": 0.9543502465404803,
-            "corrected": 51.86112243009062
+            "Kt": 0.9572807114402928,
+            "corrected": 52.020369205053136
           },
           {
             "chainage": 2350,
-            "Kt": 0.9417673834562864,
-            "corrected": 68.23646245340444
+            "Kt": 0.9447775050325736,
+            "corrected": 68.45456307095469
           },
           {
             "chainage": 2400,
-            "Kt": 0.9501187648456058,
-            "corrected": 62.69499948202302
+            "Kt": 0.9531129759710532,
+            "corrected": 62.89257695539236
           }
         ],
         "Zx": [
@@ -622,187 +629,187 @@
           },
           {
             "chainage": 50,
-            "Z": -904.5159164190522
+            "Z": -917.2308656541982
           },
           {
             "chainage": 100,
-            "Z": -1744.748401435867
+            "Z": -1770.038718825399
           },
           {
             "chainage": 150,
-            "Z": -2519.3180543496237
+            "Z": -2557.27766692122
           },
           {
             "chainage": 200,
-            "Z": -3199.5659450676794
+            "Z": -3249.6683406277316
           },
           {
             "chainage": 250,
-            "Z": -3885.285429083544
+            "Z": -3946.642584703779
           },
           {
             "chainage": 300,
-            "Z": -4313.614101453339
+            "Z": -4385.857373401228
           },
           {
             "chainage": 350,
-            "Z": -4622.217187554168
+            "Z": -4703.842952599702
           },
           {
             "chainage": 400,
-            "Z": -5300.642679666224
+            "Z": -5389.771000670051
           },
           {
             "chainage": 450,
-            "Z": -5952.190761358168
+            "Z": -6048.071112868434
           },
           {
             "chainage": 500,
-            "Z": -6484.00350076129
+            "Z": -6585.344231907682
           },
           {
             "chainage": 550,
-            "Z": -6824.204376570182
+            "Z": -6930.662719706845
           },
           {
             "chainage": 600,
-            "Z": -7427.992144192733
+            "Z": -7538.9982877202565
           },
           {
             "chainage": 650,
-            "Z": -8619.150070321346
+            "Z": -8734.117431804854
           },
           {
             "chainage": 700,
-            "Z": -9546.7211046363
+            "Z": -9666.219495675214
           },
           {
             "chainage": 750,
-            "Z": -10050.369767886936
+            "Z": -10174.786191696723
           },
           {
             "chainage": 800,
-            "Z": -10592.4867601273
+            "Z": -10721.09164058182
           },
           {
             "chainage": 850,
-            "Z": -10269.914169483018
+            "Z": -10401.663342296488
           },
           {
             "chainage": 900,
-            "Z": -9197.561825985751
+            "Z": -9333.11323324687
           },
           {
             "chainage": 950,
-            "Z": -8075.952616769326
+            "Z": -8213.688606483032
           },
           {
             "chainage": 1000,
-            "Z": -7420.540869846278
+            "Z": -7558.975778208784
           },
           {
             "chainage": 1050,
-            "Z": -6992.81694742947
+            "Z": -7131.833062469952
           },
           {
             "chainage": 1100,
-            "Z": -5624.490472413709
+            "Z": -5761.263011333853
           },
           {
             "chainage": 1150,
-            "Z": -4137.3310656196845
+            "Z": -4270.879265077601
           },
           {
             "chainage": 1200,
-            "Z": -3246.234448955467
+            "Z": -3378.257885451647
           },
           {
             "chainage": 1300,
-            "Z": -1784.1433149315271
+            "Z": -1913.4450524494314
           },
           {
             "chainage": 1350,
-            "Z": -1207.3205937299936
+            "Z": -1333.274350888285
           },
           {
             "chainage": 1400,
-            "Z": -623.3763828273368
+            "Z": -744.0459139964514
           },
           {
             "chainage": 1450,
-            "Z": 97.68169973311888
+            "Z": -18.21982577838935
           },
           {
             "chainage": 1500,
-            "Z": 893.5549921146448
+            "Z": 781.7356592346478
           },
           {
             "chainage": 1550,
-            "Z": 1621.6928605638677
+            "Z": 1514.1674812205893
           },
           {
             "chainage": 1600,
-            "Z": 2051.7743397994054
+            "Z": 1948.9104179494752
           },
           {
             "chainage": 1650,
-            "Z": 2724.313310276222
+            "Z": 2627.3250717153132
           },
           {
             "chainage": 1700,
-            "Z": 3443.7508187373896
+            "Z": 3353.648403544503
           },
           {
             "chainage": 1750,
-            "Z": 3388.4162274073315
+            "Z": 3304.4689894997136
           },
           {
             "chainage": 1800,
-            "Z": 3074.177775808217
+            "Z": 2996.0809029742086
           },
           {
             "chainage": 1850,
-            "Z": 3038.551046359411
+            "Z": 2967.1485283975053
           },
           {
             "chainage": 1900,
-            "Z": 2911.1955055049475
+            "Z": 2846.165205465848
           },
           {
             "chainage": 1950,
-            "Z": 2664.120299608854
+            "Z": 2604.9300520110846
           },
           {
             "chainage": 2000,
-            "Z": 2496.892182214724
+            "Z": 2444.185812817508
           },
           {
             "chainage": 2050,
-            "Z": 2132.839687999949
+            "Z": 2086.431533888055
           },
           {
             "chainage": 2100,
-            "Z": 1734.6252309538104
+            "Z": 1694.4772880420933
           },
           {
             "chainage": 2150,
-            "Z": 1337.7617367233324
+            "Z": 1303.8374484050437
           },
           {
             "chainage": 2200,
-            "Z": 794.290578870161
+            "Z": 765.9581941156939
           },
           {
             "chainage": 2250,
-            "Z": 361.56371304558706
+            "Z": 339.4332513968402
           },
           {
             "chainage": 2300,
-            "Z": -106.48153645021375
+            "Z": -122.40384810758405
           },
           {
             "chainage": 2350,
-            "Z": -188.66423137427773
+            "Z": -197.1045209330332
           },
           {
             "chainage": 2400,
@@ -815,34 +822,34 @@
             "to": 825,
             "n": 17,
             "nUsed": 17,
-            "mean": 48.35750088235042,
-            "std": 6.213179051851298,
-            "W0": 54.819207096275775,
-            "Et": 213.53303061463723,
+            "mean": 48.235625001738214,
+            "std": 6.21481881308162,
+            "W0": 54.6990365673431,
+            "Et": 214.02093617495686,
             "refK": 1.3,
-            "refW0": 56.43463364975711,
-            "refEt": 207.17988372584819,
+            "refW0": 56.31488945874432,
+            "refEt": 207.6380578926301,
             "outlierL": null,
             "outlierC": null,
             "Dc": 46.44978687127025,
-            "r": 0.7277098569510508,
+            "r": 0.7271564471764324,
             "kf": 2.3946007450071223,
             "kr": 1.0,
             "kc": 1.05,
-            "sigmaPs": 1.3205091629228718,
-            "sigmaPr": 3.3201968365900325,
-            "sigmaPm": 2.2945502543819836,
-            "sigmaPmax": 2.409277767101083,
-            "t": 2.061261072214523,
-            "CL": 0.8866814186509174,
-            "BL": 0.47479275395924225,
-            "sigmaTmax": 1.6455367266719418,
-            "kt": 0.41739659008920627,
-            "sigmaTr": 0.6868414185794227,
-            "dk1Stress": 4.4077420806864005,
-            "dk1Ratio": 0.8815484161372801,
-            "dk2Stress": 4.460295943150327,
-            "dk2Ratio": 0.8920591886300654,
+            "sigmaPs": 1.319806126894833,
+            "sigmaPr": 3.318429171463698,
+            "sigmaPm": 2.2933286411268314,
+            "sigmaPmax": 2.407995073183173,
+            "t": 2.062829815818232,
+            "CL": 0.8874325129296683,
+            "BL": 0.4753059117429024,
+            "sigmaTmax": 1.647315228918551,
+            "kt": 0.4178258215510976,
+            "sigmaTr": 0.688290838876528,
+            "dk1Stress": 4.407392011374249,
+            "dk1Ratio": 0.8814784022748497,
+            "dk2Stress": 4.4608413323118965,
+            "dk2Ratio": 0.8921682664623793,
             "dk1": "pass",
             "dk2": "pass",
             "Ec": 31000.0,
@@ -853,34 +860,34 @@
             "to": 1725,
             "n": 18,
             "nUsed": 17,
-            "mean": 77.99088238807069,
-            "std": 8.88680012622891,
-            "W0": 87.23315451934876,
-            "Et": 131.71835028901197,
+            "mean": 78.07980928582893,
+            "std": 8.879681950416222,
+            "W0": 87.3146785142618,
+            "Et": 131.59045053665082,
             "refK": 1.3,
-            "refW0": 89.54372255216828,
-            "refEt": 128.18540285895213,
-            "outlierL": 0.12074440941645082,
+            "refW0": 89.62339582137002,
+            "refEt": 128.06689274094234,
+            "outlierL": 0.12037686592488799,
             "outlierC": 0.608,
             "Dc": 46.44978687127025,
-            "r": 0.8548656196127538,
+            "r": 0.8551424930388701,
             "kf": 2.3946007450071223,
             "kr": 1.0,
             "kc": 1.05,
-            "sigmaPs": 1.4780840641364497,
-            "sigmaPr": 3.7163922612225124,
-            "sigmaPm": 2.568356404173122,
-            "sigmaPmax": 2.6967742243817785,
-            "t": 1.754661745175208,
-            "CL": 0.7044577452005634,
-            "BL": 0.35029507231839174,
-            "sigmaTmax": 1.2140526616410823,
-            "kt": 0.2935298387659423,
-            "sigmaTr": 0.35636068202487,
-            "dk1Stress": 4.480028237572122,
-            "dk1Ratio": 0.8960056475144244,
-            "dk2Stress": 4.301909574625147,
-            "dk2Ratio": 0.8603819149250294,
+            "sigmaPs": 1.4784191526198183,
+            "sigmaPr": 3.7172347845110263,
+            "sigmaPm": 2.5689386624310293,
+            "sigmaPmax": 2.6973855955525807,
+            "t": 1.7540936302551604,
+            "CL": 0.7040573025163599,
+            "BL": 0.3500214844531632,
+            "sigmaTmax": 1.2131044608177732,
+            "kt": 0.2932087871204785,
+            "sigmaTr": 0.35569288760682133,
+            "dk1Stress": 4.480220439329632,
+            "dk1Ratio": 0.8960440878659265,
+            "dk2Stress": 4.3015390620073894,
+            "dk2Ratio": 0.8603078124014779,
             "dk1": "pass",
             "dk2": "pass",
             "Ec": 31000.0,
@@ -891,34 +898,34 @@
             "to": 2400,
             "n": 14,
             "nUsed": 14,
-            "mean": 56.46419278917532,
-            "std": 5.967969841213294,
-            "W0": 62.67088142403715,
-            "Et": 185.78330675572897,
+            "mean": 56.6323889449201,
+            "std": 5.988510788031978,
+            "W0": 62.86044016447336,
+            "Et": 185.20069370918003,
             "refK": 1.3,
-            "refW0": 64.2225535827526,
-            "refEt": 181.11734823363423,
+            "refW0": 64.41745296936168,
+            "refEt": 180.54748057882657,
             "outlierL": null,
             "outlierC": null,
             "Dc": 46.44978687127025,
-            "r": 0.762273898934348,
+            "r": 0.7630723945562606,
             "kf": 2.3946007450071223,
             "kr": 1.0,
             "kc": 1.05,
-            "sigmaPs": 1.3641067983244122,
-            "sigmaPr": 3.4298157133137637,
-            "sigmaPm": 2.3703066127700096,
-            "sigmaPmax": 2.48882194340851,
-            "t": 1.967796617589801,
-            "CL": 0.8385864847019945,
-            "BL": 0.44193364371338245,
-            "sigmaTmax": 1.5316536223818409,
-            "kt": 0.3884573243081952,
-            "sigmaTr": 0.5949820679174047,
-            "dk1Stress": 4.427277559354286,
-            "dk1Ratio": 0.8854555118708571,
-            "dk2Stress": 4.422523122369387,
-            "dk2Ratio": 0.8845046244738773,
+            "sigmaPs": 1.3651068897163745,
+            "sigmaPr": 3.432330273885645,
+            "sigmaPm": 2.3720443969689113,
+            "sigmaPmax": 2.490646616817357,
+            "t": 1.965737472225391,
+            "CL": 0.837452283031225,
+            "BL": 0.4411587417708944,
+            "sigmaTmax": 1.528967967229566,
+            "kt": 0.3877378881469841,
+            "sigmaTr": 0.5928388106579792,
+            "dk1Stress": 4.427685992997987,
+            "dk1Ratio": 0.8855371985995975,
+            "dk2Stress": 4.421576042451616,
+            "dk2Ratio": 0.8843152084903233,
             "dk1": "pass",
             "dk2": "pass",
             "Ec": 31000.0,
@@ -1744,6 +1751,915 @@
             "dk1Ratio": 0.8157878560085825,
             "dk2Stress": 4.516236239410689,
             "dk2Ratio": 0.9032472478821377,
+            "dk1": "pass",
+            "dk2": "pass",
+            "Ec": 31000.0,
+            "alphaC": 1e-05
+          }
+        ],
+        "governing": 1
+      }
+    },
+    "C_benkelman_cemented": {
+      "input": {
+        "doVong": {
+          "roadClass": "III",
+          "measurement": {
+            "method": "benkelman",
+            "axle": {
+              "loadKN": 98,
+              "contactAreaCm2": 850
+            }
+          },
+          "surface": "dense",
+          "temperature": {
+            "mode": "formula",
+            "asphaltThickness": 0.15,
+            "upperBase": "cemented"
+          },
+          "season": {
+            "mode": "table",
+            "region": "south",
+            "surface": "cracked",
+            "months": "oct-jan"
+          },
+          "surfaceCondition": "Nứt lưới nhẹ, không lún, không cao su (giả định)",
+          "milledAfterMeasurement": false,
+          "points": [
+            {
+              "chainage": 0,
+              "deflection": 33,
+              "temperature": 14.0,
+              "excluded": false
+            },
+            {
+              "chainage": 50,
+              "deflection": 32,
+              "temperature": 14.7,
+              "excluded": false
+            },
+            {
+              "chainage": 100,
+              "deflection": 35,
+              "temperature": 14.8,
+              "excluded": false
+            },
+            {
+              "chainage": 150,
+              "deflection": 34,
+              "temperature": 15.5,
+              "excluded": false
+            },
+            {
+              "chainage": 200,
+              "deflection": 38,
+              "temperature": 15.6,
+              "excluded": false
+            },
+            {
+              "chainage": 250,
+              "deflection": 34,
+              "temperature": 16.4,
+              "excluded": false
+            },
+            {
+              "chainage": 300,
+              "deflection": 46,
+              "temperature": 16.8,
+              "excluded": false
+            },
+            {
+              "chainage": 350,
+              "deflection": 38,
+              "temperature": 17.2,
+              "excluded": false
+            },
+            {
+              "chainage": 400,
+              "deflection": 35,
+              "temperature": 17.9,
+              "excluded": false
+            },
+            {
+              "chainage": 450,
+              "deflection": 39,
+              "temperature": 18.0,
+              "excluded": false
+            },
+            {
+              "chainage": 500,
+              "deflection": 39,
+              "temperature": 18.7,
+              "excluded": false
+            },
+            {
+              "chainage": 550,
+              "deflection": 45,
+              "temperature": 18.8,
+              "excluded": false
+            },
+            {
+              "chainage": 600,
+              "deflection": 31,
+              "temperature": 19.6,
+              "excluded": false
+            },
+            {
+              "chainage": 650,
+              "deflection": 27,
+              "temperature": 20.0,
+              "excluded": false
+            },
+            {
+              "chainage": 700,
+              "deflection": 39,
+              "temperature": 20.4,
+              "excluded": false
+            },
+            {
+              "chainage": 750,
+              "deflection": 40,
+              "temperature": 21.1,
+              "excluded": false
+            },
+            {
+              "chainage": 800,
+              "deflection": 38,
+              "temperature": 21.2,
+              "excluded": false
+            },
+            {
+              "chainage": 850,
+              "deflection": 67,
+              "temperature": 21.9,
+              "excluded": false
+            },
+            {
+              "chainage": 900,
+              "deflection": 61,
+              "temperature": 22.1,
+              "excluded": false
+            },
+            {
+              "chainage": 950,
+              "deflection": 69,
+              "temperature": 22.8,
+              "excluded": false
+            },
+            {
+              "chainage": 1000,
+              "deflection": 47,
+              "temperature": 23.2,
+              "excluded": false
+            },
+            {
+              "chainage": 1050,
+              "deflection": 62,
+              "temperature": 23.6,
+              "excluded": false
+            },
+            {
+              "chainage": 1100,
+              "deflection": 77,
+              "temperature": 24.3,
+              "excluded": false
+            },
+            {
+              "chainage": 1150,
+              "deflection": 66,
+              "temperature": 24.4,
+              "excluded": false
+            },
+            {
+              "chainage": 1200,
+              "deflection": 58,
+              "temperature": 25.1,
+              "excluded": false
+            },
+            {
+              "chainage": 1250,
+              "deflection": 138,
+              "temperature": 25.3,
+              "excluded": true
+            },
+            {
+              "chainage": 1300,
+              "deflection": 61,
+              "temperature": 26.0,
+              "excluded": false
+            },
+            {
+              "chainage": 1350,
+              "deflection": 54,
+              "temperature": 26.4,
+              "excluded": false
+            },
+            {
+              "chainage": 1400,
+              "deflection": 62,
+              "temperature": 26.8,
+              "excluded": false
+            },
+            {
+              "chainage": 1450,
+              "deflection": 58,
+              "temperature": 27.5,
+              "excluded": false
+            },
+            {
+              "chainage": 1500,
+              "deflection": 64,
+              "temperature": 27.6,
+              "excluded": false
+            },
+            {
+              "chainage": 1550,
+              "deflection": 56,
+              "temperature": 28.3,
+              "excluded": false
+            },
+            {
+              "chainage": 1600,
+              "deflection": 55,
+              "temperature": 28.5,
+              "excluded": false
+            },
+            {
+              "chainage": 1650,
+              "deflection": 64,
+              "temperature": 29.2,
+              "excluded": false
+            },
+            {
+              "chainage": 1700,
+              "deflection": 57,
+              "temperature": 29.6,
+              "excluded": false
+            },
+            {
+              "chainage": 1750,
+              "deflection": 40,
+              "temperature": 30.0,
+              "excluded": false
+            },
+            {
+              "chainage": 1800,
+              "deflection": 49,
+              "temperature": 30.7,
+              "excluded": false
+            },
+            {
+              "chainage": 1850,
+              "deflection": 49,
+              "temperature": 30.9,
+              "excluded": false
+            },
+            {
+              "chainage": 1900,
+              "deflection": 46,
+              "temperature": 31.5,
+              "excluded": false
+            },
+            {
+              "chainage": 1950,
+              "deflection": 45,
+              "temperature": 31.7,
+              "excluded": false
+            },
+            {
+              "chainage": 2000,
+              "deflection": 49,
+              "temperature": 32.4,
+              "excluded": false
+            },
+            {
+              "chainage": 2050,
+              "deflection": 39,
+              "temperature": 32.8,
+              "excluded": false
+            },
+            {
+              "chainage": 2100,
+              "deflection": 48,
+              "temperature": 33.2,
+              "excluded": false
+            },
+            {
+              "chainage": 2150,
+              "deflection": 39,
+              "temperature": 33.9,
+              "excluded": false
+            },
+            {
+              "chainage": 2200,
+              "deflection": 43,
+              "temperature": 34.1,
+              "excluded": false
+            },
+            {
+              "chainage": 2250,
+              "deflection": 43,
+              "temperature": 34.7,
+              "excluded": false
+            },
+            {
+              "chainage": 2300,
+              "deflection": 42,
+              "temperature": 34.9,
+              "excluded": false
+            },
+            {
+              "chainage": 2350,
+              "deflection": 56,
+              "temperature": 35.6,
+              "excluded": false
+            },
+            {
+              "chainage": 2400,
+              "deflection": 51,
+              "temperature": 36.0,
+              "excluded": false
+            }
+          ],
+          "boundaries": [
+            825,
+            1725
+          ]
+        },
+        "tam": {
+          "roadClass": "III",
+          "gammaR": 1.1,
+          "Ne": 4500000,
+          "Pm": 180,
+          "Tg": 86,
+          "L": 4.5,
+          "B": 3.5,
+          "carriagewayWidth": 7,
+          "pavingWidth": 3.5,
+          "shoulder": "flexible",
+          "slab": {
+            "hc": 0.26,
+            "fr": 5.0,
+            "EcTest": null,
+            "muC": 0.15,
+            "aggregate": "granite"
+          }
+        }
+      },
+      "independent": {
+        "Kq": 0.9583780394808816,
+        "Km": 1.24,
+        "points": [
+          {
+            "chainage": 0,
+            "Kt": 1.2283029947152087,
+            "corrected": 52.44502323005181
+          },
+          {
+            "chainage": 50,
+            "Kt": 1.2220140927774514,
+            "corrected": 50.59539889673837
+          },
+          {
+            "chainage": 100,
+            "Kt": 1.2211156782149148,
+            "corrected": 55.29803298000602
+          },
+          {
+            "chainage": 150,
+            "Kt": 1.214826776277158,
+            "corrected": 53.441434150126625
+          },
+          {
+            "chainage": 200,
+            "Kt": 1.2139283617146215,
+            "corrected": 59.68448988561578
+          },
+          {
+            "chainage": 250,
+            "Kt": 1.206741045214328,
+            "corrected": 53.08573482526149
+          },
+          {
+            "chainage": 300,
+            "Kt": 1.203147386964181,
+            "corrected": 71.60799196693814
+          },
+          {
+            "chainage": 350,
+            "Kt": 1.199553728714034,
+            "corrected": 58.97774090026282
+          },
+          {
+            "chainage": 400,
+            "Kt": 1.1932648267762773,
+            "corrected": 54.03681151765742
+          },
+          {
+            "chainage": 450,
+            "Kt": 1.1923664122137405,
+            "corrected": 60.16711289199652
+          },
+          {
+            "chainage": 500,
+            "Kt": 1.1860775102759837,
+            "corrected": 59.84977329824429
+          },
+          {
+            "chainage": 550,
+            "Kt": 1.185179095713447,
+            "corrected": 69.00512200449853
+          },
+          {
+            "chainage": 600,
+            "Kt": 1.1779917792131533,
+            "corrected": 47.24858263392724
+          },
+          {
+            "chainage": 650,
+            "Kt": 1.1743981209630066,
+            "corrected": 41.02645038813603
+          },
+          {
+            "chainage": 700,
+            "Kt": 1.1674221961244864,
+            "corrected": 58.908421394088506
+          },
+          {
+            "chainage": 750,
+            "Kt": 1.1552143276570759,
+            "corrected": 59.787086401549374
+          },
+          {
+            "chainage": 800,
+            "Kt": 1.1534703464474458,
+            "corrected": 56.71198680016071
+          },
+          {
+            "chainage": 850,
+            "Kt": 1.1412624779800353,
+            "corrected": 98.93390996515295
+          },
+          {
+            "chainage": 900,
+            "Kt": 1.1377745155607752,
+            "corrected": 89.79886935184084
+          },
+          {
+            "chainage": 950,
+            "Kt": 1.1255666470933647,
+            "corrected": 100.48590259588208
+          },
+          {
+            "chainage": 1000,
+            "Kt": 1.1185907222548446,
+            "corrected": 68.02270566250056
+          },
+          {
+            "chainage": 1050,
+            "Kt": 1.1116147974163242,
+            "corrected": 89.17247902681294
+          },
+          {
+            "chainage": 1100,
+            "Kt": 1.0994069289489137,
+            "corrected": 109.53023676638234
+          },
+          {
+            "chainage": 1150,
+            "Kt": 1.0976629477392839,
+            "corrected": 93.73413407056167
+          },
+          {
+            "chainage": 1200,
+            "Kt": 1.0854550792718733,
+            "corrected": 81.45630021272044
+          },
+          {
+            "chainage": 1250,
+            "Kt": 1.081967116852613,
+            "corrected": 193.18703623061532
+          },
+          {
+            "chainage": 1300,
+            "Kt": 1.0697592483852025,
+            "corrected": 84.43076345080517
+          },
+          {
+            "chainage": 1350,
+            "Kt": 1.0627833235466824,
+            "corrected": 74.25459308649515
+          },
+          {
+            "chainage": 1400,
+            "Kt": 1.055807398708162,
+            "corrected": 84.69567276045952
+          },
+          {
+            "chainage": 1450,
+            "Kt": 1.0435995302407517,
+            "corrected": 78.31531517100474
+          },
+          {
+            "chainage": 1500,
+            "Kt": 1.0418555490311217,
+            "corrected": 86.27248639367347
+          },
+          {
+            "chainage": 1550,
+            "Kt": 1.0296476805637111,
+            "corrected": 74.60389532409607
+          },
+          {
+            "chainage": 1600,
+            "Kt": 1.026159718144451,
+            "corrected": 73.02347288274613
+          },
+          {
+            "chainage": 1650,
+            "Kt": 1.0139518496770406,
+            "corrected": 83.96187670781364
+          },
+          {
+            "chainage": 1700,
+            "Kt": 1.0069759248385204,
+            "corrected": 74.26407475502931
+          },
+          {
+            "chainage": 1750,
+            "Kt": 1.0,
+            "corrected": 51.75410741555233
+          },
+          {
+            "chainage": 1800,
+            "Kt": 0.9877921315325896,
+            "corrected": 62.62481759747943
+          },
+          {
+            "chainage": 1850,
+            "Kt": 0.9843041691133296,
+            "corrected": 62.403685029887384
+          },
+          {
+            "chainage": 1900,
+            "Kt": 0.9738402818555492,
+            "corrected": 57.96026973565543
+          },
+          {
+            "chainage": 1950,
+            "Kt": 0.970352319436289,
+            "corrected": 56.497182942415556
+          },
+          {
+            "chainage": 2000,
+            "Kt": 0.9581444509688786,
+            "corrected": 60.74519077294698
+          },
+          {
+            "chainage": 2050,
+            "Kt": 0.9511685261303583,
+            "corrected": 47.99620611985208
+          },
+          {
+            "chainage": 2100,
+            "Kt": 0.9441926012918379,
+            "corrected": 58.63901436987307
+          },
+          {
+            "chainage": 2150,
+            "Kt": 0.9319847328244275,
+            "corrected": 47.02818702294401
+          },
+          {
+            "chainage": 2200,
+            "Kt": 0.9284967704051674,
+            "corrected": 51.657535709833155
+          },
+          {
+            "chainage": 2250,
+            "Kt": 0.9180328831473868,
+            "corrected": 51.07537037882549
+          },
+          {
+            "chainage": 2300,
+            "Kt": 0.9145449207281269,
+            "corrected": 49.698028866896834
+          },
+          {
+            "chainage": 2350,
+            "Kt": 0.9023370522607165,
+            "corrected": 65.37950821882757
+          },
+          {
+            "chainage": 2400,
+            "Kt": 0.8953611274221962,
+            "corrected": 59.081735354505945
+          }
+        ],
+        "Zx": [
+          {
+            "chainage": 0,
+            "Z": 0.0
+          },
+          {
+            "chainage": 50,
+            "Z": -774.5674410221386
+          },
+          {
+            "chainage": 100,
+            "Z": -1477.8096382954218
+          },
+          {
+            "chainage": 150,
+            "Z": -2109.900954233998
+          },
+          {
+            "chainage": 200,
+            "Z": -2632.330847532332
+          },
+          {
+            "chainage": 250,
+            "Z": -3163.653223952293
+          },
+          {
+            "chainage": 300,
+            "Z": -3396.888048339195
+          },
+          {
+            "chainage": 350,
+            "Z": -3482.8227208510652
+          },
+          {
+            "chainage": 400,
+            "Z": -4008.036904594952
+          },
+          {
+            "chainage": 450,
+            "Z": -4503.516788545494
+          },
+          {
+            "chainage": 500,
+            "Z": -4853.67262798137
+          },
+          {
+            "chainage": 550,
+            "Z": -4982.878239604688
+          },
+          {
+            "chainage": 600,
+            "Z": -5427.1136178359375
+          },
+          {
+            "chainage": 650,
+            "Z": -6570.815786476254
+          },
+          {
+            "chainage": 700,
+            "Z": -7423.021986112537
+          },
+          {
+            "chainage": 750,
+            "Z": -7806.21228541348
+          },
+          {
+            "chainage": 800,
+            "Z": -8244.313449562622
+          },
+          {
+            "chainage": 850,
+            "Z": -7703.744024621672
+          },
+          {
+            "chainage": 900,
+            "Z": -6336.002535888714
+          },
+          {
+            "chainage": 950,
+            "Z": -4929.461231387533
+          },
+          {
+            "chainage": 1000,
+            "Z": -4067.324019119864
+          },
+          {
+            "chainage": 1050,
+            "Z": -3488.0223960789153
+          },
+          {
+            "chainage": 1100,
+            "Z": -1871.0324954409152
+          },
+          {
+            "chainage": 1150,
+            "Z": -140.00121870922158
+          },
+          {
+            "chainage": 1200,
+            "Z": 889.1816441809497
+          },
+          {
+            "chainage": 1300,
+            "Z": 2482.37883897344
+          },
+          {
+            "chainage": 1350,
+            "Z": 3098.9347582140617
+          },
+          {
+            "chainage": 1400,
+            "Z": 3722.1134101960197
+          },
+          {
+            "chainage": 1450,
+            "Z": 4446.81011429074
+          },
+          {
+            "chainage": 1500,
+            "Z": 5210.927159215804
+          },
+          {
+            "chainage": 1550,
+            "Z": 5882.25870796814
+          },
+          {
+            "chainage": 1600,
+            "Z": 6222.364918947307
+          },
+          {
+            "chainage": 1650,
+            "Z": 6796.420664519421
+          },
+          {
+            "chainage": 1700,
+            "Z": 7401.491456898599
+          },
+          {
+            "chainage": 1750,
+            "Z": 7201.368016971246
+          },
+          {
+            "chainage": 1800,
+            "Z": 6710.26314810515
+          },
+          {
+            "chainage": 1850,
+            "Z": 6485.397719597415
+          },
+          {
+            "chainage": 1900,
+            "Z": 6143.918594544099
+          },
+          {
+            "chainage": 1950,
+            "Z": 5654.776917304
+          },
+          {
+            "chainage": 2000,
+            "Z": 5235.258265996148
+          },
+          {
+            "chainage": 2050,
+            "Z": 4603.215194124263
+          },
+          {
+            "chainage": 2100,
+            "Z": 3918.517712175497
+          },
+          {
+            "chainage": 2150,
+            "Z": 3209.619752804021
+          },
+          {
+            "chainage": 2200,
+            "Z": 2326.184826931567
+          },
+          {
+            "chainage": 2250,
+            "Z": 1543.929484956141
+          },
+          {
+            "chainage": 2300,
+            "Z": 712.6864719073055
+          },
+          {
+            "chainage": 2350,
+            "Z": 239.046904858551
+          },
+          {
+            "chainage": 2400,
+            "Z": 0.0
+          }
+        ],
+        "sections": [
+          {
+            "from": 0,
+            "to": 825,
+            "n": 17,
+            "nUsed": 17,
+            "mean": 56.58101142148586,
+            "std": 7.275677965514872,
+            "W0": 64.14771650562133,
+            "Et": 181.3371034210702,
+            "refK": 1.3,
+            "refW0": 66.03939277665519,
+            "refEt": 175.93811286039255,
+            "outlierL": null,
+            "outlierC": null,
+            "Dc": 46.44978687127025,
+            "r": 0.768453726125169,
+            "kf": 2.3946007450071223,
+            "kr": 1.0,
+            "kc": 1.05,
+            "sigmaPs": 1.3718386781006786,
+            "sigmaPr": 3.4492562166399443,
+            "sigmaPm": 2.383741723411888,
+            "sigmaPmax": 2.502928809582482,
+            "t": 1.9519717960944254,
+            "CL": 0.8297870845035499,
+            "BL": 0.4359217743234546,
+            "sigmaTmax": 1.5108176854502289,
+            "kt": 0.3828275059557157,
+            "sigmaTr": 0.5783825664746981,
+            "dk1Stress": 4.430402661426107,
+            "dk1Ratio": 0.8860805322852213,
+            "dk2Stress": 4.415121144535982,
+            "dk2Ratio": 0.8830242289071965,
+            "dk1": "pass",
+            "dk2": "pass",
+            "Ec": 31000.0,
+            "alphaC": 1e-05
+          },
+          {
+            "from": 825,
+            "to": 1725,
+            "n": 18,
+            "nUsed": 17,
+            "mean": 84.9974522461163,
+            "std": 11.133418786593845,
+            "W0": 96.5762077841739,
+            "Et": 118.49231091602611,
+            "refK": 1.3,
+            "refW0": 99.4708966686883,
+            "refEt": 114.90826025780775,
+            "outlierL": 0.15211341595778297,
+            "outlierC": 0.608,
+            "Dc": 46.44978687127025,
+            "r": 0.8855570721135301,
+            "kf": 2.3946007450071223,
+            "kr": 1.0,
+            "kc": 1.05,
+            "sigmaPs": 1.5150334715967648,
+            "sigmaPr": 3.8092952937861573,
+            "sigmaPm": 2.632560632865992,
+            "sigmaPmax": 2.7641886645092915,
+            "t": 1.693849043992161,
+            "CL": 0.6604524898321416,
+            "BL": 0.3202300858671406,
+            "sigmaTmax": 1.109853431598336,
+            "kt": 0.2558934783499251,
+            "sigmaTr": 0.28400425507029886,
+            "dk1Stress": 4.502629503742102,
+            "dk1Ratio": 0.9005259007484204,
+            "dk2Stress": 4.2614463057183904,
+            "dk2Ratio": 0.8522892611436781,
+            "dk1": "pass",
+            "dk2": "pass",
+            "Ec": 31000.0,
+            "alphaC": 1e-05
+          },
+          {
+            "from": 1725,
+            "to": 2400,
+            "n": 14,
+            "nUsed": 14,
+            "mean": 55.895774252535375,
+            "std": 5.956200502348485,
+            "W0": 62.0902227749778,
+            "Et": 187.59055865088342,
+            "refK": 1.3,
+            "refW0": 63.6388349055884,
+            "refEt": 182.84538982047826,
+            "outlierL": null,
+            "outlierC": null,
+            "Dc": 46.44978687127025,
+            "r": 0.7598180738635163,
+            "kf": 2.3946007450071223,
+            "kr": 1.0,
+            "kc": 1.05,
+            "sigmaPs": 1.3610289804961335,
+            "sigmaPr": 3.422077061205942,
+            "sigmaPm": 2.364958518353772,
+            "sigmaPmax": 2.4832064442714605,
+            "t": 1.974156777256973,
+            "CL": 0.842069355555249,
+            "BL": 0.44431318825045824,
+            "sigmaTmax": 1.5399006478384383,
+            "kt": 0.3906552367124111,
+            "sigmaTr": 0.6015702520949203,
+            "dk1Stress": 4.426012044630949,
+            "dk1Ratio": 0.8852024089261897,
+            "dk2Stress": 4.425417801320889,
+            "dk2Ratio": 0.8850835602641778,
             "dk1": "pass",
             "dk2": "pass",
             "Ec": 31000.0,

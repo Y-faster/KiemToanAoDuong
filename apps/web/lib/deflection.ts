@@ -11,14 +11,12 @@ import { newDeflection, newId, type DeflectionDraft, type DeflectionPointDraft }
 
 /** Nhãn bắt buộc hiện trên màn hình đến khi có dự án đo võng thật để đối chiếu (anh Yan (kỹ sư) chốt 27/12/2026). */
 export const UNVERIFIED_LABEL = "Chưa đối chiếu hồ sơ thực tế";
-/** Rà hiệu lực 29/12/2026: bản 2011 hết hiệu lực. Bỏ câu này khi data và thuyết minh đã theo bản 2025. */
-export const SUPERSEDED_NOTE = "Cách xử lý số đo võng đang theo TCVN 8867:2011, tiêu chuẩn này đã được thay bằng TCVN 8867:2025 và phần mềm chưa đối chiếu với bản mới. Chưa dùng kết quả này cho hồ sơ nộp.";
 export const UNVERIFIED_NOTE = "Phần cải tạo mặt đường nhựa cũ mới được kiểm chứng bằng số liệu giả định và tính lại độc lập từ tiêu chuẩn. Kỹ sư tự kiểm tra trước khi dùng cho hồ sơ.";
 
 export type DeflectionBuild = { ok: true; input: DeflectionInput } | { ok: false; missing: string[]; issues: InputIssue[] };
 type RoadClass = DeflectionInput["roadClass"];
 
-/** Cách hiệu chỉnh đang áp dụng. CT (D.1), Bảng D.2 chỉ cho cần Benkelman; đo FWD thì coi là chưa hiệu chỉnh, lựa chọn cũ vẫn giữ trong bản nháp. */
+/** Cách hiệu chỉnh đang áp dụng. Toán đồ Hình D.1, D.2 và Bảng D.2 chỉ cho cần Benkelman; đo FWD thì coi là chưa hiệu chỉnh, lựa chọn cũ vẫn giữ trong bản nháp. */
 export function effectiveModes(d: DeflectionDraft): Pick<DeflectionDraft, "temperatureMode" | "seasonMode"> {
   if (d.method !== "fwd") return { temperatureMode: d.temperatureMode, seasonMode: d.seasonMode };
   return { temperatureMode: d.temperatureMode === "formula" ? "none" : d.temperatureMode, seasonMode: d.seasonMode === "table" ? "none" : d.seasonMode };
@@ -42,7 +40,7 @@ export function buildDeflection(d: DeflectionDraft | null, roadClass: RoadClass)
     : { method: "benkelman", ...(axleGiven && d.method !== null ? { axle: { loadKN: need("axleLoadKN", d.axleLoadKN), contactAreaCm2: need("contactAreaCm2", d.contactAreaCm2) } } : {}) };
   const temperature =
     temperatureMode === "formula"
-      ? { mode: temperatureMode, asphaltThickness: need("asphaltThickness", d.asphaltThickness) }
+      ? { mode: temperatureMode, asphaltThickness: need("asphaltThickness", d.asphaltThickness), upperBase: need("oldUpperBase", d.oldUpperBase) }
       : temperatureMode === "manual"
         ? { mode: temperatureMode, factor: need("Kt", d.Kt), source: need("KtSource", d.KtSource) }
         : { mode: temperatureMode };
@@ -84,7 +82,7 @@ export function draftFromDeflection(i: DeflectionInput, sourceNote: string): Def
     ...(m.method === "fwd" ? { loadKN: m.loadKN, plateRadius: m.plateRadius } : { axleLoadKN: m.axle?.loadKN ?? null, contactAreaCm2: m.axle?.contactAreaCm2 ?? null }),
     surface: i.surface,
     temperatureMode: t.mode,
-    ...(t.mode === "formula" ? { asphaltThickness: t.asphaltThickness } : t.mode === "manual" ? { Kt: t.factor, KtSource: t.source } : {}),
+    ...(t.mode === "formula" ? { asphaltThickness: t.asphaltThickness, oldUpperBase: t.upperBase } : t.mode === "manual" ? { Kt: t.factor, KtSource: t.source } : {}),
     seasonMode: s.mode,
     ...(s.mode === "table" ? { seasonRegion: s.region, seasonSurface: s.surface, seasonMonths: s.months } : s.mode === "manual" ? { Km: s.factor, KmSource: s.source } : {}),
     surfaceCondition: i.surfaceCondition,

@@ -1,9 +1,9 @@
 """Golden G7: tính độc lập (agent thẩm tra viết từ PDF tiêu chuẩn, không xem lõi TypeScript) – tấm BTXM trên mặt đường nhựa cũ,
-Điều 8.3.4 TCCS 39:2022, xử lý số liệu đo võng theo TCVN 8867:2011 (28/12/2026). Số liệu đo là giả định.
+Điều 8.3.4 TCCS 39:2022, xử lý số liệu đo võng theo TCVN 8867:2025 (28/12/2026; hệ số nhiệt độ K_t theo Hình D.1, D.2 đọc độc lập từ ảnh toán đồ 29/12/2026). Số liệu đo là giả định.
 
 Chạy: python3 -I tools/golden-extract/independent_g7.py          tính lại `independent` của từng case trong G7-deflection.json
-      python3 -I tools/golden-extract/independent_g7.py --kiem   tái lập Ví dụ B.1 và ví dụ Phụ lục E để kiểm chính script này
-BT (n) = biểu thức TCCS 39; CT (n) = công thức TCVN 8867. Trang = trang in."""
+      python3 -I tools/golden-extract/independent_g7.py --kiem   tái lập Ví dụ B.1 và ví dụ Phụ lục E, D.2.3 để kiểm chính script này
+BT (n) = biểu thức TCCS 39; CT (n) = công thức TCVN 8867:2025. Trang = trang in của TCCS 39."""
 import json, sys
 from math import sqrt, exp, sin, cos, sinh, cosh, log
 from pathlib import Path
@@ -23,12 +23,16 @@ KR = {"same-thickness": 0.87, "thinner": 0.92, "flexible": 1.0}          # 8.3.1
 ALPHA_C = {"silic": 12e-6, "sandstone": 12e-6, "gravel": 11e-6, "granite": 10e-6, "limestone": 7e-6}  # Bang 10, tr.34
 EC = {1.0: 10e3, 1.5: 15e3, 2.0: 18e3, 2.5: 21e3, 3.0: 23e3, 3.5: 25e3, 4.0: 27e3, 4.5: 29e3, 5.0: 31e3, 5.5: 33e3}  # Bang 11, tr.38
 KT_SETS = [(0.841, 1.323, 0.058), (0.871, 1.287, 0.071)]                 # BT (24), tr.35
-P_STD, D_STD = 0.6, 33.0                      # Bang 1 TCVN 8867, tr.6 (MPa, cm)
-A_TEMP = {"dense": 0.35, "other": 0.30}       # CT (D.1), tr.21
+P_STD, D_STD = 0.6, 33.0                      # Bang 1 TCVN 8867:2025 (MPa, cm)
+T_LO, T_REF, T_HI = (30 - 32) / 1.8, 20.0, (120 - 32) / 1.8   # hai dau toan do 30, 120 do F; diem chung (20 do C; 1,0)
+K_LINES = {  # Hinh D.1, D.2 TCVN 8867:2025: chieu day BTN (cm) -> (K tai 30 do F, K tai 120 do F), doc tu anh toan do
+    # phia lanh khong ghi nhan chieu day: gan theo thu tu day hon = doc hon
+    "granular": {5: (1.177, 0.783), 10: (1.293, 0.644), 20: (1.335, 0.499), 30: (1.369, 0.400)},   # Hinh D.1
+    "cemented": {5: (1.102, 0.800), 10: (1.146, 0.647), 20: (1.177, 0.495), 30: (1.240, 0.400)}}   # Hinh D.2
 KM = {("south", "cracked", "feb-apr"): 1.47, ("south", "cracked", "may-sep"): 1.00,
-      ("south", "cracked", "oct-jan"): 1.24}  # Bang D.2, tr.20 (phan can dung)
-K_REF = {"expressway": 2.0, "I": 2.0, "II": 1.64, "III": 1.3, "IV": 1.04, "V": 1.04, "VI": 1.04}  # 6.2.3, tr.10
-C05 = {  # Bang E.1, alpha = 0,05, tr.26-27; cot k = 1, 2, ...
+      ("south", "cracked", "oct-jan"): 1.24}  # Bang D.2 (phan can dung)
+K_REF = {"expressway": 2.0, "I": 2.0, "II": 1.64, "III": 1.3, "IV": 1.04, "V": 1.04, "VI": 1.04}  # 6.2.3
+C05 = {  # Bang E.1, alpha = 0,05; cot k = 1, 2, ...
     3: [.003], 4: [.051, .001], 5: [.125, .018], 6: [.203, .055, .010], 7: [.273, .106, .032],
     8: [.326, .146, .064, .022], 9: [.372, .194, .099, .045], 10: [.418, .233, .129, .070, .034],
     11: [.454, .270, .162, .098, .054], 12: [.489, .305, .196, .125, .076, .042],
@@ -56,6 +60,21 @@ def outlier(values, k1, k2):
     return ss(s[k2:n - k1]) / ss(s), C05[row][k1 + k2 - 1]
 
 
+def chart_k(base, h_cm, T):
+    """K(T) tren Hinh D.1/D.2: hai doan thang gap nhau tai (20 do C; 1,0), noi suy tuyen tinh theo chieu day."""
+    lines = K_LINES[base]; hs = sorted(lines)
+    if not hs[0] - 1e-9 <= h_cm <= hs[-1] + 1e-9: raise ValueError(f"chieu day {h_cm} cm ngoai 5-30 cm")
+    if not T_LO <= T <= T_HI: raise ValueError(f"nhiet do {T} do C ngoai toan do")
+    def line(h):
+        cold, hot = lines[h]
+        return 1 + (cold - 1) * (T_REF - T) / (T_REF - T_LO) if T <= T_REF else 1 + (hot - 1) * (T - T_REF) / (T_HI - T_REF)
+    a, b = next((a, b) for a, b in zip(hs, hs[1:]) if h_cm <= b + 1e-9)
+    return line(a) + (line(b) - line(a)) * (h_cm - a) / (b - a)
+
+
+def kt_temperature(base, h_cm, T): return chart_k(base, h_cm, T) / chart_k(base, h_cm, 30.0)   # CT (D-2)
+
+
 def corrections(dv):
     m = dv["measurement"]; pts = dv["points"]
     if m["method"] == "benkelman":
@@ -71,12 +90,10 @@ def corrections(dv):
     s = dv["season"]
     Km = s["factor"] if s["mode"] == "manual" else KM[(s["region"], s["surface"], s["months"])]
     t = dv["temperature"]
-    if t["mode"] == "formula":
-        assert 0.05 <= t["asphaltThickness"] <= 0.10             # pham vi CT (D.1)
     out = []
     for p in pts:
         Kt = t["factor"] if t["mode"] == "manual" else \
-            1 / (A_TEMP[dv["surface"]] * (p["temperature"] / 30 - 1) + 1)   # CT (D.1)
+            kt_temperature(t["upperBase"], t["asphaltThickness"] * 100, p["temperature"])   # CT (D-2), m -> cm
         out.append({"chainage": p["chainage"], "Kt": Kt, "corrected": load(p) * Km * Kt * p["deflection"]})
     return Kq, Km, out
 
@@ -132,7 +149,7 @@ def solve(case):
         W, S = mean(used), sqrt(ss(used) / (len(used) - 1))
         W0 = W + 1.04 * S                                                # BT (19)
         Et = et_from(method, W0)
-        K = K_REF[dv["roadClass"]]; rW0 = W + K * S                      # CT (5) TCVN 8867
+        K = K_REF[dv["roadClass"]]; rW0 = W + K * S                      # CT (5) TCVN 8867:2025
         L = C = None
         if out:
             k1 = sum(v > W for v in out); k2 = len(out) - k1
@@ -157,6 +174,9 @@ def selftest():
     for s in KT_SETS: x = c["sigmaTmax"] / 4.5; print("B.1 kt bo", s, (s[0] * x ** s[1] - s[2]) / x)
     e = [.28, .38, .58, .65, .73, .79, .80, .94, .95, 1.05, 1.15, 1.23, 1.28, 1.29, 1.52, 1.57, 1.59, 1.63, 2.31, 2.63]
     print("Phu luc E: k1=2", outlier(e, 2, 0), "(0,435; 0,484)  k1=k2=2", outlier(e, 2, 2), "(0,274; 0,299)")
+    a, b = chart_k("granular", 10, 40), chart_k("granular", 10, 30)     # vi du D.2.3: BTN 10 cm, mong da dam, 40 -> 30 do C
+    for k, v, c in (("K(40)", .77, a), ("K(30)", .887, b), ("K_t", .868, a / b)):
+        print(f"D.2.3 {k:6s} tieu chuan {v:<6} script {c:.4f}  lech {100*(c/v-1):+.2f}%")
     # Sang loc them cho bai toan (khong dua vao ket qua): nghi ngo cuc tri con lai
     for name, case in cases().items():
         dv = case["doVong"]; r = solve(case)

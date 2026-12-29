@@ -78,7 +78,7 @@ export function report(base: PavementInput, traffic?: TrafficInput, patch: Parti
 }
 
 /** Hồ sơ KB3 dựng từ golden G7 (số liệu đo võng giả định). */
-export function oldAsphaltReport(name: "A_benkelman" | "B_fwd", edit: (d: DeflectionInput) => DeflectionInput = (d) => d, editSlab: (i: PavementInput) => PavementInput = (i) => i): RigidReportInput {
+export function oldAsphaltReport(name: "A_benkelman" | "B_fwd" | "C_benkelman_cemented", edit: (d: DeflectionInput) => DeflectionInput = (d) => d, editSlab: (i: PavementInput) => PavementInput = (i) => i): RigidReportInput {
   const g7 = z.looseObject({ cases: z.record(z.string(), z.looseObject({ input: z.strictObject({ doVong: z.unknown(), tam: z.looseObject({}) }) })) }).parse(read("G7-deflection.json"));
   const raw = g7.cases[name]?.input;
   const input = edit(deflectionInputSchema.parse(raw?.doVong));
@@ -129,6 +129,7 @@ export const CASES: Record<string, () => RigidReportInput> = {
   "đường cấp III, có bề rộng phần xe chạy, khai báo móng dưới": () =>
     report({ ...G3, roadClass: "III", gammaR: 1.1, carriagewayWidth: 7, subbaseLayers: [{ h: 0.15, E: 300, material: "granular" }], joints: { tieBars: true, dowels: true } }),
   "KB3 Benkelman (K_t theo điểm, ba đoạn)": () => oldAsphaltReport("A_benkelman"),
+  "KB3 Benkelman (Hình D.2, đo cả dưới 20 °C)": () => oldAsphaltReport("C_benkelman_cemented"),
   "KB3 FWD": () => oldAsphaltReport("B_fwd"),
   "KB3 FWD, lực khác 50 kN, một đoạn": () => oldAsphaltReport("B_fwd", (d) => ({ ...d, boundaries: [], points: d.points.map((p, i) => ({ ...p, loadKN: 48 + (i % 5) })) })),
   "KB3 Benkelman, xe tiêu chuẩn, không hiệu chỉnh": () =>

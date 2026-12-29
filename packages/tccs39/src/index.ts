@@ -13,6 +13,9 @@ export { constructionLifts } from "./lifts.js";
 export {
   axleFactor,
   deflectionInputSchema,
+  oldUpperBaseSchema,
+  temperatureChartLine,
+  type OldUpperBase,
   deflectionMeasurementSchema,
   deflectionModulus,
   deflectionPointSchema,

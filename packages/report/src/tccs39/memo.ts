@@ -260,7 +260,7 @@ function legalBases({ input, header, deflection }: RigidReportInput): string[] {
     "TCCS 39:2022/TCĐBVN, thiết kế mặt đường bê tông xi măng (các điều kiện giới hạn (6), (7), (8); Phụ lục A).",
     ...(deflection === null
       ? ["TCCS 38:2022/TCĐBVN, mô đun đàn hồi của nền đất và vật liệu các lớp móng."]
-      : ["TCVN 8867:2011, xác định mô đun đàn hồi chung của kết cấu áo đường mềm bằng cần Benkelman (hiệu chỉnh độ võng, chia đoạn đồng nhất, loại sai số thô)."]),
+      : ["TCVN 8867:2025, xác định mô đun đàn hồi chung của kết cấu áo đường mềm bằng cần Benkelman (hiệu chỉnh độ võng, chia đoạn đồng nhất, loại sai số thô)."]),
     ...(usesCement ? ["TCVN 8858:2023, móng cấp phối đá dăm gia cố xi măng."] : []),
     ...(usesGranular ? ["TCVN 8859:2023, lớp móng cấp phối đá dăm."] : []),
     "Thông tư 12/2025/TT-BXD, sửa đổi bởi Thông tư 19/2026/TT-BXD, giới hạn tải trọng trục xe.",

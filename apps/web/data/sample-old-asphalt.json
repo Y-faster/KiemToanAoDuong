@@ -12,6 +12,7 @@
     "surface": "dense",
     "temperature": {
       "mode": "formula",
+      "upperBase": "granular",
       "asphaltThickness": 0.07
     },
     "season": {

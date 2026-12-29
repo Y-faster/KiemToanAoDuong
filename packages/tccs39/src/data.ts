@@ -132,6 +132,8 @@ export const constructionLiftsSchema = dataFile(
   { outsideStandard: z.literal(true) }
 ).extend({ standard: z.literal("TCVN 8858:2023; TCVN 8859:2023") });
 
+const chartLines = z.strictObject({ cold: z.array(z.number().positive()), hot: z.array(z.number().positive()), source: src });
+
 /** Xử lý số liệu đo võng trước khi tính E_t (TCVN 8867): ngoài TCCS 39, bổ sung cho Điều 8.3.4. */
 export const deflectionProcessingSchema = dataFile(
   "deflection-processing",
@@ -143,7 +145,8 @@ export const deflectionProcessingSchema = dataFile(
     fwd: z.strictObject({ loadKN: z.number(), plateRadiusM: z.number(), source: src }),
     temperature: z.strictObject({
       referenceC: z.number(),
-      A: z.strictObject({ dense: z.number(), other: z.number() }),
+      /** K(t) đọc từ Hình D.1 (granular), D.2 (cemented): trị ở hai đầu trục nhiệt độ, theo thứ tự thicknessM. */
+      chart: z.strictObject({ pivotC: z.number(), coldC: z.number(), hotC: z.number(), thicknessM: z.array(z.number()).min(2), granular: chartLines, cemented: chartLines, engineeringJudgment: z.literal(true), note }),
       minThicknessM: z.number(),
       maxThicknessM: z.number(),
       maxMeasuringC: z.number(),
@@ -169,7 +172,7 @@ export const deflectionProcessingSchema = dataFile(
       note
     })
   }
-).extend({ standard: z.literal("TCVN 8867:2011") });
+).extend({ standard: z.literal("TCVN 8867:2025") });
 
 export const tieBarsSchema = dataFile(
   "tie-bars",
