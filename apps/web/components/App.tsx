@@ -1,9 +1,10 @@
 "use client";
 
 import { loadTccs39Data } from "@kiemtoan/tccs39";
-import { FxToggle } from "@kiemtoan/ui";
+import { Button, FxToggle, Panel } from "@kiemtoan/ui";
 import { BookOpen, ChevronRight } from "lucide-react";
 import { useEffect, useMemo, useReducer, useState, type ReactNode } from "react";
+import { claimTab, isActiveTab, useIsActiveTab } from "../lib/active-tab";
 import { navigate, useIsClient, useRoute } from "../lib/browser";
 import { coreVersion } from "../lib/project-file";
 import { formatRoute, type Route } from "../lib/route";
@@ -38,8 +39,9 @@ interface Loaded {
   notice: Notice | null;
 }
 
-/** Đọc dữ liệu trình duyệt; đọc không trọn vẹn thì sao lưu chuỗi gốc sang khóa riêng trước khi app ghi lại. */
+/** Nhận quyền ghi rồi đọc dữ liệu trình duyệt; đọc không trọn vẹn thì sao lưu chuỗi gốc sang khóa riêng trước khi app ghi lại. */
 function loadWorkspace(): Loaded {
+  claimTab();
   let raw: string | null;
   try {
     raw = window.localStorage.getItem(WORKSPACE_STORAGE_KEY);
@@ -77,8 +79,10 @@ function WorkspaceApp() {
   const [workspace, dispatch] = useReducer((ws: Workspace, a: Action) => reduce(ws, a), initial.workspace);
   const [notice, setNotice] = useState<Notice | null>(initial.notice);
   const route = useRoute();
+  const active = useIsActiveTab();
 
   useEffect(() => {
+    if (!isActiveTab()) return;
     try {
       window.localStorage.setItem(WORKSPACE_STORAGE_KEY, JSON.stringify(workspace));
     } catch {
@@ -89,6 +93,8 @@ function WorkspaceApp() {
   const unreviewed = useMemo(() => Object.values(loadTccs39Data()).filter((f) => !f.reviewedByEngineer), []);
   const ctx: AppContext = { workspace, dispatch, notify: setNotice };
   const crumbs = breadcrumbs(workspace, route);
+
+  if (!active) return <InactiveTab />;
 
   return (
     <div className="mx-auto grid max-w-[96rem] grid-cols-1 gap-4 p-4 lg:p-6 print:block print:max-w-none print:p-0">
@@ -132,6 +138,22 @@ function WorkspaceApp() {
       <footer className="px-1 text-caption text-ink-2 print:hidden" data-testid="app-version">
         Phiên bản {coreVersion()} · Công cụ hỗ trợ tính toán, kỹ sư thiết kế chịu trách nhiệm về hồ sơ.
       </footer>
+    </div>
+  );
+}
+
+/** Thẻ cũ sau khi app được mở ở thẻ khác: khóa lại, không ghi đè dữ liệu của thẻ mới. */
+function InactiveTab() {
+  return (
+    <div className="mx-auto max-w-[48rem] p-4 lg:p-6" data-testid="inactive-tab">
+      <Panel title="Ứng dụng đang mở ở thẻ khác">
+        <div className="grid justify-items-start gap-3 text-body text-ink-2">
+          <p>Mỗi lúc chỉ dùng được một thẻ, để hai thẻ không ghi đè dữ liệu của nhau. Dự án ở thẻ này đã lưu. Số đang gõ dở mà báo lỗi, khoảng tìm ở màn Tối ưu thì không giữ.</p>
+          <Button variant="primary" onClick={() => window.location.reload()}>
+            Dùng ở thẻ này
+          </Button>
+        </div>
+      </Panel>
     </div>
   );
 }
