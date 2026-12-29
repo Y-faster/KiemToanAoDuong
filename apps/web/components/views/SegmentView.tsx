@@ -6,6 +6,7 @@ import { useMemo } from "react";
 import { navigate } from "../../lib/browser";
 import { evaluateCost, type CostEvaluation } from "../../lib/cost";
 import { UNVERIFIED_LABEL } from "../../lib/deflection";
+import { UnverifiedNote } from "../UnverifiedNote";
 import { overallVerdict, type OverallVerdict } from "../../lib/evaluate";
 import { cloneAlternative, newAlternative, type Project, type Segment } from "../../lib/model";
 import { TRAFFIC_CLASS_LABEL } from "../../lib/labels";
@@ -138,6 +139,8 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
         {rows.length === 0 ? (
           <p className="text-ink-2">Chưa có phương án. Phương án mới để trống mọi ô: app không tự điền hệ số hay giá trị mặc định.</p>
         ) : (
+          <>
+          {rows.some(({ a }) => a.base.type === "old-asphalt") && <UnverifiedNote />}
           <div className="plate overflow-x-auto rounded-control">
             <table className="w-full text-dense" data-testid="alternative-list">
               <thead className="text-ink-2">
@@ -209,6 +212,7 @@ export function SegmentView({ ctx, project: p, segment: s }: { ctx: AppContext; 
               </tbody>
             </table>
           </div>
+          </>
         )}
       </Panel>
     </div>

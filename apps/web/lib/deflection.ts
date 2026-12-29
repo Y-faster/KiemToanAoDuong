@@ -11,6 +11,8 @@ import { newDeflection, newId, type DeflectionDraft, type DeflectionPointDraft }
 
 /** Nhãn bắt buộc hiện trên màn hình đến khi có dự án đo võng thật để đối chiếu (anh Yan (kỹ sư) chốt 27/12/2026). */
 export const UNVERIFIED_LABEL = "Chưa đối chiếu hồ sơ thực tế";
+/** Rà hiệu lực 29/12/2026: bản 2011 hết hiệu lực. Bỏ câu này khi data và thuyết minh đã theo bản 2025. */
+export const SUPERSEDED_NOTE = "Cách xử lý số đo võng đang theo TCVN 8867:2011, tiêu chuẩn này đã được thay bằng TCVN 8867:2025 và phần mềm chưa đối chiếu với bản mới. Chưa dùng kết quả này cho hồ sơ nộp.";
 export const UNVERIFIED_NOTE = "Phần cải tạo mặt đường nhựa cũ mới được kiểm chứng bằng số liệu giả định và tính lại độc lập từ tiêu chuẩn. Kỹ sư tự kiểm tra trước khi dùng cho hồ sơ.";
 
 export type DeflectionBuild = { ok: true; input: DeflectionInput } | { ok: false; missing: string[]; issues: InputIssue[] };

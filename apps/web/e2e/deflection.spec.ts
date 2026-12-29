@@ -8,6 +8,7 @@ async function openRehab(page: Page) {
   await page.goto("/");
   await page.getByRole("button", { name: "Mở dự án mẫu" }).click();
   await page.getByRole("link", { name: /Đoạn 2/ }).click();
+  await expect(page.getByTestId("unverified")).toContainText("TCVN 8867:2025");
 }
 
 const et = (page: Page, section: string) =>
@@ -18,6 +19,7 @@ test("bảng đo võng mẫu: E_t ba đoạn khớp số tính độc lập, có
   await page.getByRole("link", { name: "Mở bảng đo võng" }).click();
   await expect(page.getByTestId("deflection-results")).toHaveAttribute("data-state", "ok");
   await expect(page.getByTestId("unverified")).toContainText(LABEL);
+  await expect(page.getByTestId("unverified")).toContainText("TCVN 8867:2025");
   for (const [name, value] of [["Đoạn 1", 213.533], ["Đoạn 2", 131.7184], ["Đoạn 3", 185.7833]] as const) {
     expect(Math.abs((await et(page, name)) / value - 1)).toBeLessThan(1e-3);
   }
