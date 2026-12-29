@@ -120,7 +120,7 @@ export default function GuidePage() {
           ]}
         />
         <P>
-          Ô viền đỏ là ô bắt buộc còn trống hoặc giá trị sai; kết quả tạm ẩn đến khi nhập đúng. Ô viền vàng (γ_r, hệ số phân chiều) là giá trị ngoài khoảng của tiêu chuẩn, vẫn tính được nhưng cần có lý do. Nên khai báo vật liệu móng dưới và
+          Ô viền đỏ là ô bắt buộc còn trống hoặc giá trị sai; kết quả tạm ẩn đến khi nhập đúng. Ô viền vàng là giá trị ngoài khoảng của tiêu chuẩn, vẫn tính được. Hệ số phân chiều ngoài khoảng thì phải có số liệu riêng của tuyến; γ_r ngoài Bảng 9 thì phần cấu tạo không đạt. Nên khai báo vật liệu móng dưới và
           chiều rộng vệt rải, nếu không ứng dụng chưa kiểm tra được chiều dày móng dưới và khe dọc.
         </P>
         <Figure name="phuong-an" alt="Màn phương án: bên trái là các nhóm ô nhập liệu, bên phải là kết luận ĐK1, ĐK2, ĐK3">
@@ -171,7 +171,7 @@ export default function GuidePage() {
 
       <Section id="toi-uu">
         <P>
-          Bấm “Tối ưu” ở màn đoạn tuyến và chọn phương án gốc. Ứng dụng chỉ đổi f_r, chiều dày tấm, chiều dày móng trên và lớp móng dưới thứ nhất (chiều dày, mô đun, vật liệu), các số khác giữ như phương án gốc. Phương án cải tạo chỉ đổi f_r và chiều dày tấm.
+          Bấm “Tối ưu” ở màn đoạn tuyến và chọn phương án gốc. Ứng dụng chỉ đổi f_r, chiều dày tấm, chiều dày móng trên và chiều dày lớp móng dưới thứ nhất (mô đun, vật liệu của lớp này đặt ở khoảng tìm), các số khác giữ như phương án gốc. Phương án cải tạo chỉ đổi f_r và chiều dày tấm.
         </P>
         <Steps>
           <li>Xem lại khoảng tìm. Muốn có dự phòng thì đặt “Tỷ lệ sử dụng tối đa cho phép” dưới 100%, ví dụ 95%.</li>
