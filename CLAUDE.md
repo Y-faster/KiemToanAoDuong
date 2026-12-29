@@ -5,9 +5,9 @@ Web app kiểm toán kết cấu áo đường. Giai đoạn 1: áo đường c�
 Kế hoạch chi tiết: docs/plan.md (mục "Trạng thái" ở cuối ghi giai đoạn đã xong). Truy vết công thức: docs/formulas.md. Quyết định kỹ thuật: docs/decisions/.
 Việc tồn và điểm chưa có căn cứ: docs/decisions/0002-p0-unresolved.md (đọc trước khi bắt đầu mỗi giai đoạn).
 
-## Hiện trạng (P5 xong, P6 đã phát hành nội bộ 0.9.1; cập nhật 29/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
+## Hiện trạng (P5 xong, P6 đã phát hành nội bộ 0.10.0; cập nhật 29/12/2026; cập nhật khi kết thúc mỗi giai đoạn)
 - Đã xong: P0 (khung repo, data, golden), P1 (lõi KB1, KB2), P2 (cấu tạo, khe nối, N_e hai cách, sổ đơn giá, chi phí), P3 (giao diện MVP; anh Yan thử một dự án đã thực hiện, đạt, 24/12/2026), màn quy đổi N_e và chi phí (ADR 0005), P4 (tối ưu, so sánh, độ nhạy; ADR 0006), P5 phần thuyết minh Word/PDF và Excel thẩm tra (ADR 0007), file nhập G8 và bộ đơn giá mẫu (ADR 0007, ADR 0005, phần bổ sung 27/12/2026), kiểm tra f_br tối thiểu theo Bảng 3 (U-16).
-- P6 phần cải tạo (KB3, ADR 0008): tấm BTXM trên mặt đường nhựa cũ, E_t từ đo võng. Hướng dẫn sử dụng trong app và quy trình phát hành (`docs/release.md`) xong 29/12/2026; phát hành nội bộ dạng web, đăng nhập bằng email (anh Yan chọn 29/12/2026), bản 0.9.1 đã đưa lên 29/12/2026. Merge PR đổi `packages/tccs39/package.json` là đưa bản mới lên ngay.
+- P6 phần cải tạo (KB3, ADR 0008): tấm BTXM trên mặt đường nhựa cũ, E_t từ đo võng. Hướng dẫn sử dụng trong app và quy trình phát hành (`docs/release.md`) xong 29/12/2026; phát hành nội bộ dạng web, đăng nhập bằng email (anh Yan chọn 29/12/2026), bản 0.10.0 đang dùng (29/12/2026). Merge PR đổi `packages/tccs39/package.json` là đưa bản mới lên ngay.
 - Đổi tên nút, tên ô trên giao diện thì sửa trang Hướng dẫn (`apps/web/app/huong-dan/page.tsx`, có test đối chiếu) và chụp lại ảnh bằng `apps/web/scripts/guide-shots.mjs`.
 - Phần đo võng (KB3) theo TCVN 8867:2025 từ 0.10.0 (29/12/2026): K_t số hóa từ Hình D.1, D.2 (anh Yan chọn; ADR 0008 mục 18), không quay lại công thức A = 0,35/0,3 của bản 2011.
 - Đã chốt, làm theo, không tự đổi:
