@@ -109,12 +109,12 @@ export function designJoints(input: PavementInput, data: Tccs39Data = loadTccs39
   const old = inp.base.type === "old-asphalt" ? data.deflectionProcessing.longitudinalCutDepth : null;
   const lRatio = old !== null ? old.ratio : inp.base.type === "granular" ? lr.granular : lr.bound;
   const longitudinalCutDepth = { depthMm: hMm * lRatio, ratio: lRatio };
-  const cutBasis = old !== null ? "trên mặt đường nhựa cũ, kỹ sư chọn" : `theo móng trên ${inp.base.type}${hasInterlayer(inp.base) ? " (có lớp BTN cách ly, vẫn xét móng trên)" : ""}`;
-  rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h ${cutBasis}`, "Điều 6.1.2", "engineering-judgment");
   if (old !== null) {
-    // KB3 (kỹ sư chọn 28/12/2026): Điều 6.1.2 không nói về mặt đường nhựa cũ.
-    rec.warn({ code: "OLD-LONG-CUT", message: `Chiều sâu cắt khe dọc giả ${lRatio}·h do kỹ sư chọn: Điều 6.1.2 không quy định cho mặt đường nhựa cũ. Trị số này nhỏ hơn mức của móng cấp phối đá dăm và móng gia cố chất liên kết, cần cắt khe kịp thời để tránh nứt ngoài vị trí khe.`, clause: "Điều 6.1.2", engineeringJudgment: true });
+    // KB3 (kỹ sư chọn 29/12/2026): Hình 6(b) ghi chung (1/3–2/5)·h, Điều 6.1.2 không nêu riêng cho mặt đường nhựa cũ.
+    rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${old.ratioText}·h trên mặt đường nhựa cũ, kỹ sư chọn`, "Hình 6(b), kỹ sư chọn", "engineering-judgment");
+    rec.warn({ code: "OLD-LONG-CUT", message: `Chiều sâu cắt khe dọc giả ${old.ratioText}·h do kỹ sư chọn trong khoảng (1/3–2/5)·h của Hình 6(b): Điều 6.1.2 không nêu trị số riêng cho mặt đường nhựa cũ.`, clause: "Điều 6.1.2, Hình 6(b)", engineeringJudgment: true });
   } else {
+    rec.record("cắt khe dọc", longitudinalCutDepth.depthMm, "mm", `${lRatio}·h theo móng trên ${inp.base.type}${hasInterlayer(inp.base) ? " (có lớp BTN cách ly, vẫn xét móng trên)" : ""}`, "Điều 6.1.2", "engineering-judgment");
     rec.warn({ code: "U-06", message: "Chiều sâu cắt khe dọc xét theo lớp ngay dưới tấm (móng trên); có lớp BTN cách ly vẫn xét theo móng trên. Điều 6.1.2 ghi 'lớp móng dưới' – cách hiểu do kỹ sư chốt 14/12/2026.", clause: "Điều 6.1.2", engineeringJudgment: true });
   }
 

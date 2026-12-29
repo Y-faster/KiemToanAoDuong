@@ -254,13 +254,17 @@ describe("kiểm toán tấm trên mặt đường nhựa cũ (KB3)", () => {
     expect(pavementInputSchema.safeParse({ ...g1, E0: null }).success).toBe(false);
   });
 
-  it("cấu tạo móng không kết luận, kỹ sư xác nhận; khối lượng không có móng; cắt khe dọc 1/4·h do kỹ sư chọn", () => {
+  it("cấu tạo móng không kết luận, kỹ sư xác nhận; khối lượng không có móng; cắt khe dọc 1/3·h do kỹ sư chọn, trong khoảng Hình 6(b)", () => {
     const c = checkConstructive({ ...over(200), Ne: 5e6 }, { designLife: 20, eta: 0.35, maxAxleLoad: 100 });
     expect([c.values.baseCheck, c.values.subbaseCheck, c.values.hbCheck, c.values.interlayerCheck]).toEqual(["not-evaluated", "not-evaluated", "not-evaluated", "not-required"]);
     expect(c.warnings.map((w) => w.code)).toContain("OLD-BASE");
     expect(rigidQuantities(over(200)).some((q) => /^(base|subbase|separation|tack)/.test(q.work))).toBe(false);
     const joints = designJoints(over(200));
-    expect(joints.values.longitudinalCutDepth.ratio).toBe(0.25);
+    const { ratio } = joints.values.longitudinalCutDepth;
+    expect(ratio).toBeCloseTo(1 / 3, 12);
+    expect(ratio).toBeLessThanOrEqual(2 / 5);
+    const cut = joints.trace.find((t) => t.symbol === "cắt khe dọc");
+    expect([cut?.formula, cut?.clause, cut?.basis]).toEqual(["1/3·h trên mặt đường nhựa cũ, kỹ sư chọn", "Hình 6(b), kỹ sư chọn", "engineering-judgment"]);
     expect(joints.warnings.map((w) => w.code)).toContain("OLD-LONG-CUT");
     expect(joints.warnings.map((w) => w.code)).not.toContain("U-06");
   });

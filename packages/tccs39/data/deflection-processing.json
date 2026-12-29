@@ -2,7 +2,7 @@
   "id": "deflection-processing",
   "title": "Xử lý số liệu đo võng mặt đường nhựa cũ trước khi tính E_t (Điều 8.3.4 TCCS 39)",
   "standard": "TCVN 8867:2011",
-  "dataVersion": "0.2.0",
+  "dataVersion": "0.3.0",
   "source": "TCVN 8867:2011 mục 4.3, 5, 6, Phụ lục D, E, F; TCCS 39:2022 Điều 8.3.4",
   "extractedAt": "2026-12-28",
   "verifiedAgainst": "Đối chiếu lớp chữ và ảnh trang PDF TCVN 8867:2011 (bản đăng trên mạng); agent độc lập đối chiếu với ảnh trang 28/12/2026: 204/204 giá trị khớp (gồm 4 hệ số BT (17)–(19))",
@@ -56,6 +56,6 @@
     { "roadClasses": ["III"], "K": 1.3, "source": "TCVN 8867:2011 mục 6.2.3" },
     { "roadClasses": ["IV", "V", "VI"], "K": 1.04, "source": "TCVN 8867:2011 mục 6.2.3" }
   ],
-  "longitudinalCutDepth": { "ratio": 0.25, "engineeringJudgment": true, "source": "Kỹ sư chọn (anh Yan, 28/12/2026)", "note": "Chiều sâu cắt khe dọc giả (theo h) khi tấm đặt trên mặt đường nhựa cũ. Điều 6.1.2 TCCS 39 chỉ quy định cho móng cấp phối đá dăm (1/3) và móng gia cố chất liên kết (2/5)." },
+  "longitudinalCutDepth": { "ratio": 0.3333333333333333, "ratioText": "1/3", "engineeringJudgment": true, "source": "Kỹ sư chọn trong khoảng của Hình 6(b) TCCS 39 (anh Yan, 29/12/2026)", "note": "Chiều sâu cắt khe dọc giả (theo h) khi tấm đặt trên mặt đường nhựa cũ. Hình 6(b) ghi chung (1/3–2/5)·h; Điều 6.1.2 chỉ nêu riêng cho móng cấp phối đá dăm (1/3) và móng gia cố chất liên kết (2/5)." },
   "sections": { "minLengthM": 500, "minPointsPerLane": 20, "mergeTolerance": { "dense": 0.1, "other": 0.15 }, "source": "TCVN 8867:2011 mục 5.1.2.2 (20 điểm trên một làn), mục F.2 (500 m, 10%, 15%)", "note": "Mục F.2 gắn mức 10% với BTN chặt trên đường cao tốc, cấp I, II, trục chính đô thị; ở đây BTN chặt lấy 10% cho mọi cấp đường (ít gộp hơn), chỉ dùng để gợi ý ranh giới." }
 }

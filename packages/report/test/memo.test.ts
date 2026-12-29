@@ -76,6 +76,15 @@ describe("Thuyết minh áo đường cứng", () => {
       expect(has(doc, "Tiêu chuẩn không quy định cho mặt đường nhựa cũ, kỹ sư xác nhận")).toBe(true);
       expect(sectionLayers(r.input, 0.266).map((l) => l.name)).toEqual(["Tầng mặt BTXM", "Mặt đường nhựa cũ", "Móng và nền hiện hữu"]);
     });
+    it("chiều sâu cắt khe dọc giả ghi căn cứ Hình 6(b) và kỹ sư chọn, cả thuyết minh và Excel", () => {
+      const row = doc.blocks.flatMap((b) => (b.kind === "table" ? b.rows : [])).map((x) => x.map((c) => (typeof c === "string" ? c : c.text))).find((x) => x.includes("Chiều sâu cắt khe dọc giả"));
+      expect(row?.slice(-3)).toEqual(["89", "mm", "Hình 6(b), kỹ sư chọn"]);
+      const basis: unknown[] = [];
+      buildRigidWorkbook(r).getWorksheet("Cấu tạo")?.eachRow((x) => {
+        if (x.getCell(1).value === "Chiều sâu cắt khe dọc giả") basis.push(x.getCell(6).value);
+      });
+      expect(basis).toEqual(["Hình 6(b), kỹ sư chọn"]);
+    });
     it("thiếu số liệu đo võng thì không dựng hồ sơ", () => {
       expect(() => buildRigidMemo({ ...r, deflection: null })).toThrow(/đo võng/);
       expect(() => buildRigidWorkbook({ ...r, deflection: null })).toThrow(/đo võng/);
